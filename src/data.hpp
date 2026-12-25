@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include <cstdint>
+#include <functional>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "diff.hpp"
+
+namespace rsc {
+
+// Where a file states its own version.
+struct VersionRule {
+    std::string file;                 // file name, or "*"
+    std::string after;                // text right before the version, or
+    std::vector<std::string> macros;  // macros whose values are joined by dots
+};
+
+std::string stated_version(const VersionRule& rule, std::string_view file, std::string_view text);
+std::string stated_version(const std::vector<VersionRule>& rules, std::string_view file,
+                           std::string_view text);
+
+struct Release {
+    std::string tag;
+    std::string label;
+    std::int32_t day = 0;             // days since 1970, 0 if not trusted
+};
+
+// One distinct code content of an upstream file.
+struct Version {
+    std::int32_t base = -1;           // stored as edits to this version
+    std::uint32_t size = 0;           // units
+    std::uint64_t code = 0;
+    std::vector<std::uint32_t> texts; // seen with these comments (short hashes)
+    std::string commit;               // first commit with it, empty for archives
+    std::int32_t day = 0;
+    std::uint32_t stated = 0;         // index into Library::strings
+    std::uint32_t path = 0;           // same, empty if it is UpstreamFile::path
+    std::size_t edits = 0;            // offset into Library::bytes
+};
+
+struct ReleaseRun {
+    std::uint32_t first = 0, count = 0, version = 0;
+};
+
+struct UpstreamFile {
+    std::string path;
+    std::vector<Version> versions;    // oldest first
+    std::vector<ReleaseRun> runs;     // which releases carried which version
+};
+
+struct Library {
+    std::string name, home, browse, browse_commit;
+    std::vector<VersionRule> rules;
+    std::vector<Release> releases;    // oldest first
+    std::vector<std::string> strings;
+    std::vector<std::uint64_t> units;
+    std::vector<UpstreamFile> files;
+    std::string bytes;
+
+    std::optional<std::uint32_t> version_at(const UpstreamFile& f, std::uint32_t release) const;
+
+    // Calls fn(version index, unit ids) for every version, oldest first. Only the
+    // versions still needed as a base stay in memory.
+    void each_version(const UpstreamFile& f,
+                      const std::function<void(std::uint32_t, const std::vector<std::uint32_t>&)>& fn) const;
+    std::vector<std::uint32_t> version_units(const UpstreamFile& f, std::uint32_t version) const;
+
+    // Calls fn(unit id) for every unit any version of the file ever added.
+    void each_added_unit(const UpstreamFile& f, const std::function<void(std::uint32_t)>& fn) const;
+};
+
+struct Data {
+    std::int32_t day = 0;             // when it was built
+    std::vector<Library> libraries;
+};
+
+std::string encode_edits(const std::vector<Hunk>& hunks, const std::vector<std::uint32_t>& to);
+
+std::string write_data(const Data& d);
+Data read_data(std::string bytes);    // throws std::runtime_error if damaged
+
+std::string format_day(std::int32_t day);
+std::int32_t parse_day(std::string_view iso);
+
+} // namespace rsc

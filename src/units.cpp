@@ -1,0 +1,216 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "units.hpp"
+
+namespace rsc {
+namespace {
+
+constexpr std::uint64_t kSeed = 0xcbf29ce484222325ull;
+constexpr std::uint64_t kPrime = 0x100000001b3ull;
+
+std::uint64_t mix(std::uint64_t h) {
+    h ^= h >> 33;
+    h *= 0xff51afd7ed558ccdull;
+    h ^= h >> 33;
+    h *= 0xc4ceb9fe1a85ec53ull;
+    return h ^ (h >> 33);
+}
+
+bool blank(char c) { return c == ' ' || (c >= '\t' && c <= '\r'); }
+bool digit(char c) { return c >= '0' && c <= '9'; }
+bool word(char c) {
+    return digit(c) || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' ||
+           static_cast<unsigned char>(c) >= 0x80;
+}
+
+class Splitter {
+public:
+    explicit Splitter(std::string_view s) : s_(s) {}
+
+    Source run() {
+        if (s_.substr(0, 3) == "\xef\xbb\xbf") p_ = 3;
+        std::uint64_t text = kSeed;
+        for (std::size_t i = p_; i < s_.size(); ++i)
+            if (!blank(s_[i])) text = (text ^ static_cast<unsigned char>(s_[i])) * kPrime;
+        out_.text = mix(text);
+
+        while (p_ < s_.size()) step();
+        flush();
+
+        std::uint64_t code = kSeed;
+        for (const Unit& u : out_.units) code = mix(code ^ u.hash) * kPrime;
+        out_.code = mix(code);
+        return std::move(out_);
+    }
+
+private:
+    char at(std::size_t i) const { return i < s_.size() ? s_[i] : '\0'; }
+
+    // Length of a backslash-newline at i, or 0.
+    std::size_t splice(std::size_t i) const {
+        if (at(i) != '\\') return 0;
+        if (at(i + 1) == '\n') return 2;
+        return at(i + 1) == '\r' && at(i + 2) == '\n' ? 3 : 0;
+    }
+
+    void put(char c) {
+        if (unit_.empty()) first_ = line_;
+        // Keep "int a" apart from "inta" and "- -a" from "--a".
+        if (gap_ && !unit_.empty()) {
+            char l = unit_.back();
+            bool sticks = l == c && (c == '+' || c == '-' || c == '&');
+            if ((word(l) && word(c)) || sticks || name_gap()) unit_ += ' ';
+        }
+        gap_ = false;
+        unit_ += c;
+        end_ = line_;
+    }
+
+    // "#define A (x)" and "#define A(x)" mean different things.
+    bool name_gap() const {
+        return directive_ && unit_.compare(0, 8, "#define ") == 0 &&
+               unit_.find_first_of(" (", 8) == std::string::npos;
+    }
+
+    void flush() {
+        gap_ = false;
+        if (unit_.empty()) return;
+        Unit u;
+        u.hash = hash_bytes(unit_) & ((1ull << kUnitBits) - 1);
+        u.line = first_;
+        u.last = end_;
+        u.size = static_cast<std::uint32_t>(unit_.size());
+        u.include = unit_.compare(0, 8, "#include") == 0;
+        out_.units.push_back(u);
+        unit_.clear();
+    }
+
+    void newline() {
+        ++line_;
+        ++p_;
+        gap_ = true;
+        if (directive_) {
+            flush();
+            directive_ = false;
+        }
+        bol_ = true;
+    }
+
+    void comment_line() {
+        while (p_ < s_.size() && s_[p_] != '\n') {
+            if (std::size_t n = splice(p_)) {
+                p_ += n;
+                ++line_;
+            } else {
+                ++p_;
+            }
+        }
+        gap_ = true;
+    }
+
+    void comment_block() {
+        p_ += 2;
+        while (p_ < s_.size() && !(s_[p_] == '*' && at(p_ + 1) == '/')) {
+            if (s_[p_] == '\n') ++line_;
+            ++p_;
+        }
+        p_ = p_ < s_.size() ? p_ + 2 : p_;
+        gap_ = true;
+    }
+
+    void literal(char q) {
+        put(q);
+        ++p_;
+        while (p_ < s_.size() && s_[p_] != '\n') {
+            if (std::size_t n = splice(p_)) {
+                p_ += n;
+                ++line_;
+                continue;
+            }
+            char c = s_[p_++];
+            if (c == '\r' && at(p_) == '\n') break;
+            unit_ += c;
+            if (c == q) break;
+            if (c == '\\' && p_ < s_.size() && s_[p_] != '\n') unit_ += s_[p_++];
+        }
+        end_ = line_;
+    }
+
+    // Called with p_ on the quote of R"delim(...)delim".
+    bool raw_literal() {
+        std::size_t open = s_.find('(', p_);
+        if (open == std::string_view::npos || open - p_ > 17) return false;
+        std::string close = ")" + std::string(s_.substr(p_ + 1, open - p_ - 1)) + "\"";
+        std::size_t e = s_.find(close, open);
+        if (e == std::string_view::npos) return false;
+        e += close.size();
+        for (; p_ < e; ++p_) {
+            if (s_[p_] == '\n') ++line_;
+            if (s_[p_] != '\r') unit_ += s_[p_];
+        }
+        end_ = line_;
+        return true;
+    }
+
+    void word_run() {
+        bool number = digit(s_[p_]);
+        put(s_[p_++]);
+        while (p_ < s_.size()) {
+            char c = s_[p_];
+            if (word(c) || (number && (c == '.' || (c == '\'' && word(at(p_ + 1)))))) {
+                unit_ += c;
+                ++p_;
+            } else {
+                break;
+            }
+        }
+        if (at(p_) == '"' && unit_.back() == 'R') raw_literal();
+    }
+
+    void step() {
+        char c = s_[p_];
+        if (c == '\n') return newline();
+        if (blank(c)) {
+            gap_ = true;
+            ++p_;
+            return;
+        }
+        if (std::size_t n = splice(p_)) {
+            p_ += n;
+            ++line_;
+            gap_ = true;
+            return;
+        }
+        if (c == '/' && at(p_ + 1) == '/') return comment_line();
+        if (c == '/' && at(p_ + 1) == '*') return comment_block();
+        if (c == '#' && bol_ && !directive_) {
+            flush();
+            directive_ = true;
+        }
+        bol_ = false;
+        if (c == '"' || c == '\'') return literal(c);
+        if (word(c)) return word_run();
+        put(c);
+        ++p_;
+        if (directive_) return;
+        if (c == ';' || c == '{' || c == '}' || (c == ',' && unit_.size() >= 48)) flush();
+    }
+
+    std::string_view s_;
+    std::size_t p_ = 0;
+    std::uint32_t line_ = 1, first_ = 1, end_ = 1;
+    std::string unit_;
+    bool gap_ = false, bol_ = true, directive_ = false;
+    Source out_;
+};
+
+} // namespace
+
+std::uint64_t hash_bytes(std::string_view s) {
+    std::uint64_t h = kSeed;
+    for (char c : s) h = (h ^ static_cast<unsigned char>(c)) * kPrime;
+    return mix(h);
+}
+
+Source split_units(std::string_view text) { return Splitter(text).run(); }
+
+} // namespace rsc

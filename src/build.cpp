@@ -1,0 +1,573 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// rscopied-build: turns upstream histories into the data file rscopied reads.
+// Runs git, curl and cmake (to unpack archives).
+#include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <map>
+#include <regex>
+#include <set>
+#include <sstream>
+#include <stdexcept>
+#include <unordered_map>
+
+#include "data.hpp"
+#include "units.hpp"
+
+#ifdef _WIN32
+#define popen _popen
+#define pclose _pclose
+#endif
+
+namespace fs = std::filesystem;
+using namespace rsc;
+
+namespace {
+
+struct Join {
+    std::string path;
+    std::vector<std::pair<bool, std::string>> pieces; // true: a part, false: a line
+    std::vector<std::regex> drop;
+};
+
+struct GitSource {
+    std::string url;
+    std::optional<std::regex> tags;
+};
+
+struct Recipe {
+    std::string name, home, browse, browse_commit;
+    std::vector<GitSource> gits;
+    std::string archives;
+    std::regex files;
+    std::vector<std::pair<std::regex, std::string>> maps;
+    std::vector<VersionRule> rules;
+    std::vector<Join> joins;
+    std::int32_t dates_from = 0;
+};
+
+std::string read_file(const fs::path& p) {
+    std::ifstream f(p, std::ios::binary);
+    if (!f) throw std::runtime_error("cannot read " + p.string());
+    return {std::istreambuf_iterator<char>(f), {}};
+}
+
+std::vector<Recipe> read_recipes(const fs::path& p) {
+    std::ifstream in(p);
+    if (!in) throw std::runtime_error("cannot read " + p.string());
+    std::vector<Recipe> out;
+    std::string line;
+    int no = 0;
+    while (std::getline(in, line)) {
+        ++no;
+        std::size_t b = line.find_first_not_of(" \t");
+        if (b == std::string::npos || line[b] == '#') continue;
+        std::size_t sp = line.find(' ', b);
+        std::string key = line.substr(b, sp - b);
+        std::string value = sp == std::string::npos ? "" : line.substr(sp + 1);
+        auto fail = [&](const char* why) -> std::runtime_error {
+            return std::runtime_error(p.string() + ":" + std::to_string(no) + ": " + why);
+        };
+        if (key == "library") {
+            out.emplace_back().name = value;
+            continue;
+        }
+        if (out.empty()) throw fail("expected a library line first");
+        Recipe& r = out.back();
+        if (key == "home") r.home = value;
+        else if (key == "browse") r.browse = value;
+        else if (key == "browse-commit") r.browse_commit = value;
+        else if (key == "git") r.gits.push_back({value, {}});
+        else if (key == "tags" && !r.gits.empty()) r.gits.back().tags = std::regex(value);
+        else if (key == "archives") r.archives = value;
+        else if (key == "files") r.files = std::regex(value);
+        else if (key == "dates-from") r.dates_from = parse_day(value);
+        else if (key == "map") {
+            std::size_t a = value.find(" => ");
+            if (a == std::string::npos) throw fail("map needs =>");
+            r.maps.push_back({std::regex(value.substr(0, a)), value.substr(a + 4)});
+        } else if (key == "version") {
+            VersionRule v;
+            std::size_t a = value.find(' '), c = value.find(' ', a + 1);
+            if (a == std::string::npos || c == std::string::npos) throw fail("version needs FILE KIND TEXT");
+            v.file = value.substr(0, a);
+            std::string kind = value.substr(a + 1, c - a - 1), rest = value.substr(c + 1);
+            if (kind == "after") {
+                v.after = rest;
+            } else if (kind == "define") {
+                std::stringstream s(rest);
+                for (std::string m; std::getline(s, m, ',');) v.macros.push_back(m);
+            } else {
+                throw fail("version kind is define or after");
+            }
+            r.rules.push_back(std::move(v));
+        } else if (key == "join") {
+            r.joins.emplace_back().path = value;
+        } else if (!r.joins.empty() && key == "part") {
+            r.joins.back().pieces.push_back({true, value});
+        } else if (!r.joins.empty() && key == "line") {
+            r.joins.back().pieces.push_back({false, value});
+        } else if (!r.joins.empty() && key == "drop") {
+            r.joins.back().drop.push_back(std::regex(value));
+        } else {
+            throw fail("unknown line");
+        }
+    }
+    return out;
+}
+
+std::string quote(const std::string& s) {
+#ifdef _WIN32
+    return "\"" + s + "\"";
+#else
+    std::string o = "'";
+    for (char c : s) o += c == '\'' ? std::string("'\\''") : std::string(1, c);
+    return o + "'";
+#endif
+}
+
+class Pipe {
+public:
+    explicit Pipe(const std::string& cmd) : cmd_(cmd), f_(popen(cmd.c_str(), "r")) {
+        if (!f_) throw std::runtime_error("cannot run " + cmd);
+    }
+    Pipe(const Pipe&) = delete;
+    Pipe& operator=(const Pipe&) = delete;
+    ~Pipe() {
+        if (f_) pclose(f_);
+    }
+    bool line(std::string& out) {
+        out.clear();
+        for (int c; (c = std::fgetc(f_)) != EOF;) {
+            if (c == '\n') return true;
+            out += static_cast<char>(c);
+        }
+        return !out.empty();
+    }
+    std::string bytes(std::size_t n) {
+        std::string s(n, '\0');
+        if (std::fread(s.data(), 1, n, f_) != n) throw std::runtime_error("short read from " + cmd_);
+        return s;
+    }
+    void close() {
+        int rc = pclose(f_);
+        f_ = nullptr;
+        if (rc != 0) throw std::runtime_error("failed: " + cmd_);
+    }
+
+private:
+    std::string cmd_;
+    std::FILE* f_;
+};
+
+void run(const std::string& cmd) {
+    if (std::system(cmd.c_str()) != 0) throw std::runtime_error("failed: " + cmd);
+}
+
+// One state of one upstream file.
+struct Event {
+    std::string key, before; // content ids
+    std::string commit;
+    std::int32_t day = 0;
+    std::int32_t release = -1;
+    std::string path;        // before map lines
+};
+
+struct Content {
+    std::vector<std::uint32_t> units;
+    std::uint64_t code = 0, text = 0;
+    std::string stated;
+};
+
+class Builder {
+public:
+    Builder(const Recipe& r, fs::path cache, fs::path recipes)
+        : r_(r), cache_(std::move(cache)), recipes_(std::move(recipes)) {
+        lib_.name = r.name;
+        lib_.home = r.home;
+        lib_.browse = r.browse;
+        lib_.browse_commit = r.browse_commit;
+        lib_.rules = r.rules;
+        lib_.strings.push_back("");
+        strings_[""] = 0;
+    }
+
+    Library run() {
+        for (std::size_t i = 0; i < r_.gits.size(); ++i) scan_git(i);
+        if (!r_.archives.empty()) scan_archives();
+        sort_releases();
+        for (auto& [path, events] : events_) add_file(path, events);
+        std::cerr << lib_.name << ": " << lib_.releases.size() << " releases, " << lib_.files.size()
+                  << " files, " << versions_ << " versions, " << lib_.units.size() << " units, "
+                  << (lib_.bytes.size() + lib_.units.size() * kUnitBytes) / 1024 << " KiB\n";
+        return std::move(lib_);
+    }
+
+private:
+    std::string slug(const std::string& url) const {
+        std::string s = url.substr(url.find("//") + 2);
+        for (char& c : s)
+            if (c == '/' || c == ':') c = '_';
+        return s;
+    }
+
+    std::string usual_path(std::string path) const {
+        for (const auto& [re, to] : r_.maps) path = std::regex_replace(path, re, to);
+        return path;
+    }
+
+    std::int32_t add_release(const std::string& tag, const std::string& label, std::int32_t day) {
+        lib_.releases.push_back({tag, label, day >= r_.dates_from ? day : 0});
+        order_.push_back(day);
+        return static_cast<std::int32_t>(lib_.releases.size() - 1);
+    }
+
+    void scan_git(std::size_t index) {
+        const GitSource& src = r_.gits[index];
+        fs::path dir = cache_ / slug(src.url);
+        if (!fs::exists(dir)) {
+            fs::path part = dir.string() + ".part";
+            fs::remove_all(part);
+            ::run("git clone -q --bare " + quote(src.url) + " " + quote(part.string()));
+            fs::rename(part, dir);
+        }
+        const std::string git = "git -C " + quote(dir.string()) + " ";
+        std::map<std::string, std::vector<Event>> found;
+        std::vector<std::pair<std::string, std::int32_t>> commits;
+
+        // Merges only list files that differ from every parent.
+        Pipe log(git + "-c core.quotepath=off log --branches --tags --date-order --reverse --raw "
+                       "--no-abbrev --no-renames --diff-merges=combined --format=@%H%x20%cs");
+        std::string line, commit;
+        std::int32_t day = 0;
+        while (log.line(line)) {
+            if (line.empty()) continue;
+            if (line[0] == '@') {
+                commit = line.substr(1, 40);
+                day = parse_day(line.substr(42));
+                commits.push_back({commit, day});
+                continue;
+            }
+            std::size_t parents = line.find_first_not_of(':');
+            std::size_t tab = line.find('\t');
+            if (parents == 0 || tab == std::string::npos) continue;
+            std::string path = line.substr(tab + 1);
+            if (!std::regex_search(path, r_.files)) continue;
+            std::istringstream f(line.substr(parents, tab - parents));
+            std::string mode, before, id;
+            for (std::size_t i = 0; i <= parents; ++i) f >> mode;
+            for (std::size_t i = 0; i <= parents; ++i) {
+                before = i == 1 ? id : before;
+                f >> id;
+            }
+            if (mode.compare(0, 3, "100") != 0 || id.find_first_not_of('0') == std::string::npos) continue;
+            found[path].push_back({id, before, commit.substr(0, 10), day, -1, ""});
+        }
+        log.close();
+
+        std::vector<std::pair<std::int32_t, std::string>> tagged;
+        if (src.tags) {
+            std::vector<std::string> names;
+            Pipe refs(git + "for-each-ref --format=%\\(refname:strip=2\\) refs/tags");
+            while (refs.line(line)) names.push_back(line);
+            refs.close();
+            for (const std::string& tag : names) {
+                std::smatch m;
+                if (!std::regex_match(tag, m, *src.tags)) continue;
+                std::string label = tag;
+                for (std::size_t g = m.size(); g-- > 1;)
+                    if (m[g].matched) label = m[g];
+                Pipe when(git + "log -1 --format=%cs " + quote(tag));
+                when.line(line);
+                std::int32_t d = parse_day(line);
+                std::int32_t rel = add_release(tag, label, d);
+                tagged.push_back({rel, tag});
+                for (auto& [path, id] : tree(git, tag))
+                    if (std::regex_search(path, r_.files)) found[path].push_back({id, "", "", d, rel, ""});
+            }
+        }
+
+        // Read each content once, file by file.
+        std::string list;
+        std::vector<std::string> ids;
+        std::set<std::string> asked;
+        for (auto& [path, events] : found)
+            for (Event& e : events)
+                if (asked.insert(e.key).second) ids.push_back(e.key);
+        for (const auto& id : ids) list += id + "\n";
+        fs::path wanted = cache_ / "wanted.txt";
+        std::ofstream(wanted, std::ios::binary) << list;
+        Pipe cat(git + "cat-file --batch < " + quote(wanted.string()));
+        std::map<std::string, std::vector<std::string>> names_of; // content id -> file names
+        for (auto& [path, events] : found)
+            for (Event& e : events) names_of[e.key].push_back(fs::path(path).filename().string());
+        for (const auto& id : ids) {
+            cat.line(line);
+            std::size_t a = line.find(" blob ");
+            if (a == std::string::npos) throw std::runtime_error("git has no blob " + id);
+            std::string text = cat.bytes(std::stoull(line.substr(a + 6)));
+            cat.bytes(1);
+            store(id, names_of[id].front(), text);
+        }
+        cat.close();
+        fs::remove(wanted);
+        for (auto& [path, events] : found) {
+            for (Event& e : events) e.path = path;
+            auto& to = events_[usual_path(path)];
+            to.insert(to.end(), events.begin(), events.end());
+        }
+
+        if (index == 0)
+            for (const Join& j : r_.joins) add_joined(j, git, commits, tagged);
+    }
+
+    static std::vector<std::pair<std::string, std::string>> tree(const std::string& git, const std::string& at) {
+        std::vector<std::pair<std::string, std::string>> out;
+        Pipe ls(git + "-c core.quotepath=off ls-tree -r " + quote(at));
+        for (std::string line; ls.line(line);) {
+            std::size_t tab = line.find('\t'), id = line.rfind(' ', tab);
+            if (line.compare(0, 3, "100") == 0) out.push_back({line.substr(tab + 1), line.substr(id + 1, 40)});
+        }
+        ls.close();
+        return out;
+    }
+
+    void add_joined(const Join& j, const std::string& git,
+                    const std::vector<std::pair<std::string, std::int32_t>>& commits,
+                    const std::vector<std::pair<std::int32_t, std::string>>& tagged) {
+        std::unordered_map<std::string, std::string> blobs;
+        auto blob = [&](const std::string& id) -> const std::string& {
+            auto [it, fresh] = blobs.try_emplace(id);
+            if (fresh) {
+                Pipe p(git + "cat-file blob " + id);
+                std::string line;
+                while (p.line(line)) it->second += line + "\n";
+            }
+            return it->second;
+        };
+        std::string last;
+        auto at = [&](const std::string& rev, const std::string& commit, std::int32_t day, std::int32_t rel) {
+            std::map<std::string, std::string> have;
+            for (auto& [path, id] : tree(git, rev)) have[path] = id;
+            std::string key = "join " + j.path, text;
+            for (auto& [part, what] : j.pieces)
+                if (part) {
+                    if (!have.count(what)) return;
+                    key += " " + have[what];
+                }
+            if (!contents_.count(key)) {
+                for (auto& [part, what] : j.pieces) {
+                    if (!part) {
+                        text += what + "\n";
+                        continue;
+                    }
+                    std::istringstream in(blob(have[what]));
+                    for (std::string line; std::getline(in, line);) {
+                        std::string bare = line;
+                        while (!bare.empty() && (bare.back() == '\r' || bare.back() == ' ')) bare.pop_back();
+                        if (std::none_of(j.drop.begin(), j.drop.end(),
+                                         [&](const std::regex& d) { return std::regex_match(bare, d); }))
+                            text += line + "\n";
+                    }
+                }
+                store(key, fs::path(j.path).filename().string(), text);
+            }
+            if (rel >= 0 || key != last) events_[j.path].push_back({key, rel >= 0 ? "" : last, commit, day, rel, ""});
+            if (rel < 0) last = key;
+        };
+        for (auto& [commit, day] : commits) at(commit, commit.substr(0, 10), day, -1);
+        for (auto& [rel, tag] : tagged) at(tag, "", order_[rel], rel);
+    }
+
+    void scan_archives() {
+        std::ifstream in(recipes_ / "archives" / r_.archives);
+        if (!in) throw std::runtime_error("cannot read archives/" + r_.archives);
+        std::string label, date, url;
+        std::map<std::string, std::string> last;
+        while (in >> label >> date >> url) {
+            fs::path dir = cache_ / slug(url);
+            if (!fs::exists(dir)) {
+                fs::path part = dir.string() + ".part";
+                fs::remove_all(part);
+                fs::create_directories(part);
+                fs::path file = part / "archive";
+                ::run("curl -fsSL --retry 3 -o " + quote(file.string()) + " " + quote(url));
+                ::run("cd " + quote(part.string()) + " && cmake -E tar xf archive");
+                fs::remove(file);
+                fs::rename(part, dir);
+            }
+            std::int32_t day = parse_day(date), rel = add_release(url, label, day);
+            for (const auto& e : fs::recursive_directory_iterator(dir)) {
+                if (!e.is_regular_file()) continue;
+                std::string path = e.path().lexically_relative(dir).generic_string();
+                path = path.substr(path.find('/') + 1);
+                if (!std::regex_search(path, r_.files)) continue;
+                std::string key = "archive " + label + " " + path;
+                store(key, e.path().filename().string(), read_file(e.path()));
+                path = usual_path(path);
+                events_[path].push_back({key, last[path], "", day, rel, ""});
+                last[path] = key;
+            }
+        }
+    }
+
+    void store(const std::string& key, const std::string& name, const std::string& text) {
+        Source s = split_units(text);
+        Content c;
+        c.code = s.code;
+        c.text = s.text;
+        c.stated = stated_version(r_.rules, name, text);
+        c.units.reserve(s.units.size());
+        for (const Unit& u : s.units) {
+            auto [it, fresh] = unit_ids_.try_emplace(u.hash, static_cast<std::uint32_t>(lib_.units.size()));
+            if (fresh) lib_.units.push_back(u.hash);
+            c.units.push_back(it->second);
+        }
+        contents_[key] = std::move(c);
+    }
+
+    void sort_releases() {
+        std::vector<std::uint32_t> by(lib_.releases.size());
+        for (std::uint32_t i = 0; i < by.size(); ++i) by[i] = i;
+        std::stable_sort(by.begin(), by.end(), [&](auto a, auto b) {
+            if (order_[a] != order_[b]) return order_[a] < order_[b];
+            return natural_less(lib_.releases[a].label, lib_.releases[b].label);
+        });
+        place_.resize(by.size());
+        std::vector<Release> sorted;
+        for (std::uint32_t i = 0; i < by.size(); ++i) {
+            place_[by[i]] = i;
+            sorted.push_back(lib_.releases[by[i]]);
+        }
+        lib_.releases = std::move(sorted);
+    }
+
+    static bool natural_less(const std::string& a, const std::string& b) {
+        std::size_t i = 0, j = 0;
+        auto dig = [](char c) { return c >= '0' && c <= '9'; };
+        while (i < a.size() && j < b.size()) {
+            if (dig(a[i]) && dig(b[j])) {
+                std::size_t x = 0, y = 0;
+                while (i < a.size() && dig(a[i])) x = x * 10 + (a[i++] - '0');
+                while (j < b.size() && dig(b[j])) y = y * 10 + (b[j++] - '0');
+                if (x != y) return x < y;
+            } else if (a[i] != b[j]) {
+                return a[i] < b[j];
+            } else {
+                ++i, ++j;
+            }
+        }
+        return a.size() - i < b.size() - j;
+    }
+
+    void add_file(const std::string& path, std::vector<Event>& events) {
+        std::stable_sort(events.begin(), events.end(), [](const Event& a, const Event& b) { return a.day < b.day; });
+        UpstreamFile f;
+        f.path = path;
+        std::unordered_map<std::uint64_t, std::uint32_t> by_code;
+        std::vector<const std::vector<std::uint32_t>*> seqs;
+        std::map<std::uint32_t, std::uint32_t> at_release;
+        for (const Event& e : events) {
+            const Content& c = contents_.at(e.key);
+            if (c.units.empty()) continue;
+            auto [it, fresh] = by_code.try_emplace(c.code, static_cast<std::uint32_t>(f.versions.size()));
+            if (fresh) {
+                Version v;
+                v.code = c.code;
+                v.size = static_cast<std::uint32_t>(c.units.size());
+                v.commit = e.commit;
+                v.day = e.day;
+                v.stated = string_id(c.stated);
+                v.path = string_id(e.path == path ? "" : e.path);
+                static const std::vector<std::uint32_t> none;
+                v.base = static_cast<std::int32_t>(f.versions.size()) - 1;
+                if (auto b = contents_.find(e.before); b != contents_.end())
+                    if (auto k = by_code.find(b->second.code); k != by_code.end() && k != it)
+                        v.base = static_cast<std::int32_t>(k->second);
+                v.edits = lib_.bytes.size();
+                lib_.bytes += encode_edits(diff_ids(v.base >= 0 ? *seqs[v.base] : none, c.units), c.units);
+                f.versions.push_back(std::move(v));
+                seqs.push_back(&c.units);
+                ++versions_;
+            }
+            Version& v = f.versions[it->second];
+            if (v.commit.empty() && v.day == e.day) v.commit = e.commit;
+            auto text = static_cast<std::uint32_t>(c.text);
+            if (std::find(v.texts.begin(), v.texts.end(), text) == v.texts.end()) v.texts.push_back(text);
+            if (e.release >= 0) at_release[place_[e.release]] = it->second;
+        }
+        for (auto [rel, ver] : at_release) {
+            if (!f.runs.empty() && f.runs.back().version == ver && f.runs.back().first + f.runs.back().count == rel)
+                ++f.runs.back().count;
+            else
+                f.runs.push_back({rel, 1, ver});
+        }
+        if (!f.versions.empty()) lib_.files.push_back(std::move(f));
+    }
+
+    std::uint32_t string_id(const std::string& s) {
+        auto [it, fresh] = strings_.try_emplace(s, static_cast<std::uint32_t>(lib_.strings.size()));
+        if (fresh) lib_.strings.push_back(s);
+        return it->second;
+    }
+
+    static std::vector<Hunk> diff_ids(const std::vector<std::uint32_t>& a, const std::vector<std::uint32_t>& b) {
+        std::vector<std::uint64_t> x(a.begin(), a.end()), y(b.begin(), b.end());
+        return diff(x, y);
+    }
+
+    const Recipe& r_;
+    fs::path cache_, recipes_;
+    Library lib_;
+    std::unordered_map<std::uint64_t, std::uint32_t> unit_ids_;
+    std::unordered_map<std::string, std::uint32_t> strings_;
+    std::unordered_map<std::string, Content> contents_;
+    std::map<std::string, std::vector<Event>> events_;
+    std::vector<std::int32_t> order_;       // commit day of each release as added
+    std::vector<std::uint32_t> place_;      // release as added -> sorted place
+    std::size_t versions_ = 0;
+};
+
+int usage() {
+    std::cerr << "usage: rscopied-build --recipes FILE --cache DIR --out FILE [--only NAME]...\n";
+    return 2;
+}
+
+} // namespace
+
+int main(int argc, char** argv) try {
+    fs::path recipes, cache, out;
+    std::set<std::string> only;
+    for (int i = 1; i < argc; ++i) {
+        std::string a = argv[i];
+        if (i + 1 >= argc) return usage();
+        std::string v = argv[++i];
+        if (a == "--recipes") recipes = v;
+        else if (a == "--cache") cache = v;
+        else if (a == "--out") out = v;
+        else if (a == "--only") only.insert(v);
+        else return usage();
+    }
+    if (recipes.empty() || cache.empty() || out.empty()) return usage();
+    fs::create_directories(cache);
+    Data d;
+    d.day = static_cast<std::int32_t>(
+        std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now()).time_since_epoch().count());
+    for (const Recipe& r : read_recipes(recipes)) {
+        if (!only.empty() && !only.count(r.name)) continue;
+        d.libraries.push_back(Builder(r, cache, recipes.parent_path()).run());
+    }
+    std::string bytes = write_data(d);
+    read_data(bytes); // never leave a file we could not read back
+    std::ofstream f(out, std::ios::binary);
+    f << bytes;
+    if (!f.flush()) throw std::runtime_error("cannot write " + out.string());
+    std::cerr << out.string() << ": " << d.libraries.size() << " libraries, " << bytes.size() / 1024 << " KiB\n";
+} catch (const std::exception& e) {
+    std::cerr << "rscopied-build: " << e.what() << "\n";
+    return 2;
+}
