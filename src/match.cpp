@@ -41,6 +41,8 @@ struct Place {
 
 std::string base_name(const std::string& path) { return path.substr(path.rfind('/') + 1); }
 
+std::string folder_of(const std::string& path) { return path.substr(0, path.rfind('/') + 1); }
+
 // C code is often renamed to .cpp when it is pasted in.
 std::string stem(const std::string& path) {
     std::string n = base_name(path);
@@ -78,7 +80,8 @@ struct Candidate {
     Place at;
     std::uint32_t version = 0;
     std::uint32_t shared = 0;     // units in common, repeats counted
-    bool exact = false, same_name = false;
+    bool exact = false;
+    double name = 0;              // 1 if only the ending differs, 1.5 for the same name
     double alike = 0;
 };
 
@@ -130,9 +133,11 @@ Matcher::Matcher(const Data& d) : index_(std::make_unique<Index>()), data_(d) {
     for (std::uint32_t l = 0; l < d.libraries.size(); ++l) {
         const Library& lib = d.libraries[l];
         std::vector<std::uint32_t> seen(lib.units.size(), UINT32_MAX);
+        std::vector<char> foreign(lib.units.size());
+        for (std::uint32_t u : lib.borrowed) foreign[u] = 1;
         for (std::uint32_t f = 0; f < lib.files.size(); ++f) {
             lib.each_added_unit(lib.files[f], [&](std::uint32_t u) {
-                if (seen[u] == f) return;
+                if (seen[u] == f || foreign[u]) return;
                 seen[u] = f;
                 all.push_back({lib.units[u], {l, f}});
             });
@@ -250,7 +255,7 @@ Scan Matcher::scan(const fs::path& root) const {
             const UpstreamFile& uf = data_.libraries[at.lib].files[at.file];
             Candidate c;
             c.at = at;
-            c.same_name = stem(uf.path) == stem(name);
+            c.name = base_name(uf.path) == name ? 1.5 : stem(uf.path) == stem(name) ? 1 : 0;
             if (n == UINT32_MAX) {
                 c.exact = true;
                 c.alike = 1;
@@ -308,13 +313,16 @@ Scan Matcher::scan(const fs::path& root) const {
     std::map<std::pair<std::uint32_t, std::string>, std::size_t> placed;
     for (const Pending& x : found) {
         const Candidate* best = nullptr;
-        double top = -1;
+        double top = -1, most = 0;
         for (const Candidate& c : x.candidates) {
             std::string at = root_for(x, c);
-            double s = (c.alike >= kAlike ? 10 : 0) + (c.exact ? 20 : c.alike * 20) + (c.same_name ? 1 : 0);
+            double s = (c.alike >= kAlike ? 10 : 0) + (c.exact ? 20 : c.alike * 20) + c.name;
             if (data_.libraries[c.at.lib].fork && !c.exact) s -= 1;
-            if (heaviest[at] > 0) s += 3 * weight[{c.at.lib, at}] / heaviest[at];
-            if (s > top) top = s, best = &c;
+            if ((at == "." ? "" : at + "/") + data_.libraries[c.at.lib].files[c.at.file].path == x.path) s += 0.25;
+            double here = weight[{c.at.lib, at}];
+            if (heaviest[at] > 0) s += 3 * here / heaviest[at];
+            // One library can have the same file in two places.
+            if (s > top || (s == top && here > most)) top = s, most = here, best = &c;
         }
         picks.push_back(best);
         if (best->alike >= kAlike) ++placed[{best->at.lib, root_for(x, *best)}];
@@ -360,11 +368,27 @@ Scan Matcher::scan(const fs::path& root) const {
             m.state = State::part;
         } else {
             auto is_template = [](const std::string& n) { return n.size() > 3 && n.compare(n.size() - 3, 3, ".in") == 0; };
-            m.state = is_template(uf.path) && !is_template(x.path) ? State::generated : State::changed;
+            m.state = uf.built || (is_template(uf.path) && !is_template(x.path)) ? State::generated : State::changed;
             std::vector<std::uint64_t> theirs, mine;
             for (std::uint32_t u : lib.version_units(uf, m.version)) theirs.push_back(lib.units[u]);
             for (const Unit& u : x.source.units) mine.push_back(u.hash);
             std::vector<Hunk> hunks = diff(theirs, mine);
+            if (!lib.settings.empty()) {
+                auto allowed = [&](std::uint64_t from, std::uint64_t to) {
+                    return std::any_of(lib.settings.begin(), lib.settings.end(), [&](const Setting& s) {
+                        return s.from == from && s.to == to && s.file == base_name(uf.path);
+                    });
+                };
+                std::erase_if(hunks, [&](const Hunk& h) {
+                    std::uint32_t a = h.a0;
+                    for (std::uint32_t b = h.b0; b < h.b1; ++b) {
+                        if (a < h.a1 && allowed(theirs[a], mine[b])) ++a;
+                        else if (!allowed(0, mine[b])) return false;
+                    }
+                    return a == h.a1;
+                });
+                if (hunks.empty()) m.state = State::generated;
+            }
 
             // Did upstream later make the same change?
             std::unordered_set<std::uint64_t> before(theirs.begin(), theirs.end());
@@ -403,7 +427,24 @@ Scan Matcher::scan(const fs::path& root) const {
         c.files.push_back(std::move(m));
     }
 
+    // Files from two places upstream can end up in one folder. They are one copy.
+    std::map<std::pair<const Library*, std::string>, Copy*> owner;
+    std::vector<Copy*> large;
+    for (auto& [key, c] : copies) large.push_back(&c);
+    std::stable_sort(large.begin(), large.end(), [](const Copy* a, const Copy* b) { return a->files.size() > b->files.size(); });
+    for (Copy* c : large) {
+        Copy* into = nullptr;
+        for (const FileMatch& m : c->files)
+            if (m.state != State::part && !into)
+                if (auto o = owner.find({c->library, folder_of(m.path)}); o != owner.end()) into = o->second;
+        if (into) std::move(c->files.begin(), c->files.end(), std::back_inserter(into->files)), c->files.clear();
+        for (const FileMatch& m : into ? into->files : c->files)
+            if (m.state != State::part) owner.try_emplace({c->library, folder_of(m.path)}, into ? into : c);
+    }
+    std::erase_if(copies, [](const auto& c) { return c.second.files.empty(); });
+
     for (auto& [key, c] : copies) {
+        std::sort(c.files.begin(), c.files.end(), [](const FileMatch& a, const FileMatch& b) { return a.path < b.path; });
         // The release most files agree on. Edited files only break ties.
         const Library& lib = *c.library;
         std::vector<double> score(lib.releases.size());

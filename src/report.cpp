@@ -219,7 +219,7 @@ void print_text(std::ostream& o, const Data& d, const Scan& s, const std::filesy
             o << shown(folder(c)) << ": " << lib.name << " " << copy_version(c) << "\n";
             o << "  " << plural(whole, "file") << ": " << same << " as upstream";
             if (layout) o << ", " << layout << " with other comments";
-            if (generated) o << ", " << generated << " made from a template";
+            if (generated) o << ", " << generated << " made by the build";
             if (changed) o << ", " << changed << " changed";
             o << "\n";
             std::vector<const Release*> later;
@@ -242,7 +242,7 @@ void print_text(std::ostream& o, const Data& d, const Scan& s, const std::filesy
             if (m.state != State::changed) {
                 if (other) o << "  " << shown(m.path) << ": from " << origin(c, m) << "\n";
                 else if (all && m.state == State::generated)
-                    o << "  " << shown(m.path) << ": made from " << upstream(c, m).path << "\n";
+                    o << "  " << shown(m.path) << ": made by the build, closest to " << upstream(c, m).path << "\n";
                 else if (all) o << "  " << shown(m.path) << ": " << state_name(m.state) << "\n";
                 continue;
             }

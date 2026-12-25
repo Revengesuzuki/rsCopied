@@ -5,6 +5,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -53,8 +54,10 @@ struct Recipe {
     std::vector<GitSource> gits;
     std::string archives;
     std::regex files;
+    std::optional<std::regex> built, borrowed;
     std::vector<std::pair<std::regex, std::string>> maps;
     std::vector<VersionRule> rules;
+    std::vector<Setting> settings;
     std::vector<Join> joins;
     std::int32_t dates_from = 0;
     std::vector<std::int32_t> import_days;
@@ -103,6 +106,8 @@ std::vector<Recipe> read_recipes(const fs::path& p) {
         } else if (key == "fork") r.fork = true;
         else if (key == "archives") r.archives = value;
         else if (key == "files") r.files = std::regex(value);
+        else if (key == "built") r.built = std::regex(value);
+        else if (key == "borrowed") r.borrowed = std::regex(value);
         else if (key == "dates-from") r.dates_from = parse_day(value);
         else if (key == "import-day") r.import_days.push_back(parse_day(value));
         else if (key == "author-dates") r.author_dates = true;
@@ -125,6 +130,15 @@ std::vector<Recipe> read_recipes(const fs::path& p) {
                 throw fail("version kind is define or after");
             }
             r.rules.push_back(std::move(v));
+        } else if (key == "configure") {
+            std::size_t a = value.find(' '), c = value.find(" => ", a);
+            if (a == std::string::npos || c == std::string::npos) throw fail("configure needs FILE LINE => LINE");
+            auto unit = [&](const std::string& s) -> std::uint64_t {
+                auto units = split_units(s).units;
+                if (units.size() > 1) throw fail("one statement on each side");
+                return units.empty() ? 0 : units[0].hash;
+            };
+            r.settings.push_back({value.substr(0, a), unit(value.substr(a, c - a)), unit(value.substr(c + 4))});
         } else if (key == "join") {
             r.joins.emplace_back().path = value;
         } else if (!r.joins.empty() && key == "part") {
@@ -257,6 +271,7 @@ public:
         lib_.fork = r.fork;
         lib_.browse_commit = r.browse_commit;
         lib_.rules = r.rules;
+        lib_.settings = r.settings;
         lib_.strings.push_back("");
         strings_[""] = 0;
     }
@@ -266,6 +281,7 @@ public:
         if (!r_.archives.empty()) scan_archives();
         sort_releases();
         for (auto& [path, events] : events_) add_file(path, events);
+        lib_.borrowed.assign(borrowed_.begin(), borrowed_.end());
         std::cerr << lib_.name << ": " << lib_.releases.size() << " releases, " << lib_.files.size()
                   << " files, " << versions_ << " versions, " << lib_.units.size() << " units, "
                   << (lib_.bytes.size() + lib_.units.size() * kUnitBytes) / 1024 << " KiB\n";
@@ -279,6 +295,9 @@ private:
             if (c == '/' || c == ':') c = '_';
         return s;
     }
+
+    bool borrowed(const std::string& path) const { return r_.borrowed && std::regex_search(path, *r_.borrowed); }
+    bool wanted(const std::string& path) const { return borrowed(path) || std::regex_search(path, r_.files); }
 
     std::string usual_path(std::string path) const {
         for (const auto& [re, to] : r_.maps) path = std::regex_replace(path, re, to);
@@ -322,7 +341,7 @@ private:
             std::size_t tab = line.find('\t');
             if (parents == 0 || tab == std::string::npos || day < src.since) continue;
             std::string path = line.substr(tab + 1);
-            if (!std::regex_search(path, r_.files)) continue;
+            if (!wanted(path)) continue;
             std::istringstream f(line.substr(parents, tab - parents));
             std::string mode, before, id;
             for (std::size_t i = 0; i <= parents; ++i) f >> mode;
@@ -344,7 +363,7 @@ private:
             std::int32_t rel = add_release(tag, label, r_.author_dates ? parse_day(line.substr(11, 10)) : d);
             tagged.push_back({rel, rev});
             for (auto& [path, id] : tree(git, rev))
-                if (std::regex_search(path, r_.files)) found[path].push_back({id, "", "", d, rel, ""});
+                if (wanted(path)) found[path].push_back({id, "", "", d, rel, ""});
         };
         if (src.tags) {
             std::vector<std::string> names;
@@ -387,6 +406,13 @@ private:
         });
         store(batch);
         for (auto& [path, events] : found) {
+            if (borrowed(path)) {
+                for (const Event& e : events) {
+                    const auto& units = contents_.at(e.key).units;
+                    borrowed_.insert(units.begin(), units.end());
+                }
+                continue;
+            }
             for (Event& e : events) e.path = path;
             auto& to = events_[usual_path(path)];
             to.insert(to.end(), events.begin(), events.end());
@@ -515,30 +541,54 @@ private:
         store(batch);
     }
 
+    void download(const std::string& url) const {
+        fs::path dir = cache_ / slug(url);
+        if (fs::exists(dir)) return;
+        fs::path part = dir.string() + ".part";
+        fs::remove_all(part);
+        fs::create_directories(part);
+        // A single source file is kept as it is, anything else gets unpacked.
+        std::string name = url.substr(url.rfind('/') + 1);
+        std::string ext = extension_of(name);
+        bool plain = ext == ".h" || ext == ".hpp" || ext == ".c";
+        fs::path file = part / (plain ? "single/" + name : "archive");
+        fs::create_directories(file.parent_path());
+        ::run("curl -fsSL --retry 3 -o " + quote(file.string()) + " " + quote(url));
+        if (!plain) {
+            ::run("cmake -E chdir " + quote(part.string()) + " cmake -E tar xf archive");
+            fs::remove(file);
+        }
+        fs::rename(part, dir);
+    }
+
     void scan_archives() {
         std::ifstream in(recipes_ / "archives" / r_.archives);
         if (!in) throw std::runtime_error("cannot read archives/" + r_.archives);
-        std::string label, date, url;
-        std::map<std::string, std::string> last;
-        while (in >> label >> date >> url) {
-            fs::path dir = cache_ / slug(url);
-            if (!fs::exists(dir)) {
-                fs::path part = dir.string() + ".part";
-                fs::remove_all(part);
-                fs::create_directories(part);
-                // A single source file is kept as it is, anything else gets unpacked.
-                std::string name = url.substr(url.rfind('/') + 1);
-                std::string ext = extension_of(name);
-                bool plain = ext == ".h" || ext == ".hpp" || ext == ".c";
-                fs::path file = part / (plain ? "single/" + name : "archive");
-                fs::create_directories(file.parent_path());
-                ::run("curl -fsSL --retry 3 -o " + quote(file.string()) + " " + quote(url));
-                if (!plain) {
-                    ::run("cmake -E chdir " + quote(part.string()) + " cmake -E tar xf archive");
-                    fs::remove(file);
+        struct Row {
+            std::string label, date, url;
+        };
+        std::vector<Row> rows;
+        for (Row r; in >> r.label >> r.date >> r.url;) rows.push_back(r);
+
+        // Some servers take seconds to answer, so ask for a few at a time.
+        std::atomic<std::size_t> next{0};
+        std::vector<std::exception_ptr> failed(6);
+        std::vector<std::thread> pool;
+        for (auto& f : failed)
+            pool.emplace_back([&] {
+                try {
+                    for (std::size_t i; (i = next++) < rows.size();) download(rows[i].url);
+                } catch (...) {
+                    f = std::current_exception();
                 }
-                fs::rename(part, dir);
-            }
+            });
+        for (auto& t : pool) t.join();
+        for (auto& f : failed)
+            if (f) std::rethrow_exception(f);
+
+        std::map<std::string, std::string> last;
+        for (const auto& [label, date, url] : rows) {
+            fs::path dir = cache_ / slug(url);
             std::int32_t day = parse_day(date), rel = -1;
             for (std::size_t i = 0; i < lib_.releases.size(); ++i)
                 if (lib_.releases[i].label == label) rel = static_cast<std::int32_t>(i);
@@ -551,7 +601,9 @@ private:
                 std::string key = "archive " + label + " " + path;
                 store(key, e.path().filename().string(), read_file(e.path()));
                 path = usual_path(path);
-                events_[path].push_back({key, last[path], "", day, rel, fs::exists(dir / "single") ? url : ""});
+                // Git may have the release, but only this download has the file.
+                bool link = fs::exists(dir / "single") || lib_.releases[rel].tag != url;
+                events_[path].push_back({key, last[path], "", day, rel, link ? url : ""});
                 last[path] = key;
             }
         }
@@ -619,6 +671,7 @@ private:
         std::stable_sort(events.begin(), events.end(), [](const Event& a, const Event& b) { return a.day < b.day; });
         UpstreamFile f;
         f.path = path;
+        f.built = r_.built && std::regex_search(path, *r_.built);
         std::unordered_map<std::uint64_t, std::uint32_t> by_code;
         std::vector<const std::vector<std::uint32_t>*> seqs;
         std::map<std::uint32_t, std::pair<std::uint32_t, std::uint32_t>> at_release; // version, path
@@ -679,6 +732,7 @@ private:
     std::unordered_map<std::uint64_t, std::uint32_t> unit_ids_;
     std::unordered_map<std::string, std::uint32_t> strings_;
     std::unordered_map<std::string, Content> contents_;
+    std::set<std::uint32_t> borrowed_;
     std::map<std::string, std::vector<Event>> events_;
     std::vector<std::int32_t> order_;       // commit day of each release as added
     std::vector<std::uint32_t> place_;      // release as added -> sorted place

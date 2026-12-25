@@ -22,7 +22,7 @@ from common import findings, git, recipes, slug
 
 CACHE, PROJECTS, RESULTS = sys.argv[1:4]
 LIBS = recipes()
-C_FILES = (".c", ".h", ".cc", ".cpp", ".hh", ".hpp", ".inc", ".in", ".inl")
+C_FILES = (".c", ".h", ".m", ".cc", ".cpp", ".hh", ".hpp", ".inc", ".in", ".inl")
 
 
 def squeeze(b):
@@ -141,10 +141,12 @@ def hashes(lib, name):
             if p.endswith(C_FILES):
                 by[os.path.basename(p)].add(blob)
     found = {}
-    if history[lib][name]:
+    # Git names a blob once, so zconf.h.in can hide behind zconf.h.
+    blobs = history[lib].get(name) or {b for n, bs in history[lib].items() if n.split(".")[0] == name.split(".")[0] for b in bs}
+    if blobs:
         cat = subprocess.Popen(["git", "-C", repo(lib), "cat-file", "--batch"],
                                stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-        for blob in history[lib][name]:
+        for blob in blobs:
             cat.stdin.write(blob.encode() + b"\n")
             cat.stdin.flush()
             size = int(cat.stdout.readline().split()[2])
