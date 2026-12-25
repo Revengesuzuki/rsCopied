@@ -38,12 +38,13 @@ struct Version {
     std::string commit;               // first commit with it, empty for archives
     std::int32_t day = 0;
     std::uint32_t stated = 0;         // index into Library::strings
-    std::uint32_t path = 0;           // same, empty if it is UpstreamFile::path; may be a URL
+    std::uint32_t path = 0;           // same, its path then, empty if it is UpstreamFile::path
     std::size_t edits = 0;            // offset into Library::bytes
 };
 
 struct ReleaseRun {
     std::uint32_t first = 0, count = 0, version = 0;
+    std::uint32_t path = 0;           // like Version::path, or a URL
 };
 
 struct UpstreamFile {

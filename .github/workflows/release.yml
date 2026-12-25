@@ -8,6 +8,8 @@ on:
       tag:
         description: Tag of the draft release, such as v0.1.0
         required: true
+      data_from:
+        description: Take the library data from this release instead of building it (13 minutes)
 
 permissions:
   contents: read
@@ -30,7 +32,16 @@ jobs:
       - run: cmake -S . -B build -DCMAKE_EXE_LINKER_FLAGS=-static
       - run: cmake --build build --parallel
       - run: ctest --test-dir build --output-on-failure
-      - run: build/rscopied-build --recipes data/libraries.txt --cache "$RUNNER_TEMP/cache" --out rscopied.dat
+      - name: Library data
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DATA_FROM: ${{ inputs.data_from }}
+        run: |
+          if [ -n "$DATA_FROM" ]; then
+            gh release download "$DATA_FROM" -p rscopied.dat
+          else
+            build/rscopied-build --recipes data/libraries.txt --cache "$RUNNER_TEMP/cache" --out rscopied.dat
+          fi
       - name: Pack
         env:
           TAG: ${{ inputs.tag }}

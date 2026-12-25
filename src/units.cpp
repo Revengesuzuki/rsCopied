@@ -29,8 +29,10 @@ public:
     Source run() {
         if (s_.substr(0, 3) == "\xef\xbb\xbf") p_ = 3;
         std::uint64_t text = kSeed;
-        for (std::size_t i = p_; i < s_.size(); ++i)
-            if (!blank(s_[i])) text = (text ^ static_cast<unsigned char>(s_[i])) * kPrime;
+        for (std::size_t i = p_; i < s_.size(); ++i) {
+            char c = s_[i];
+            if (!blank(c)) text = (text ^ static_cast<unsigned char>(c)) * kPrime;
+        }
         out_.text = mix(text);
 
         while (p_ < s_.size()) step();

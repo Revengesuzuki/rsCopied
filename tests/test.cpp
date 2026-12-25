@@ -170,6 +170,11 @@ std::string code(const std::string& tag, int n) {
     return s;
 }
 
+std::string edit_of(std::string s) {
+    replace(s, "value * 344", "value * 345");
+    return s;
+}
+
 struct Upstream {
     fs::path dir = work / "upstream";
     int minute = 0;
@@ -261,7 +266,7 @@ void test_copies() {
           "# test\nlibrary tiny\nhome " + url + "\ngit " + url +
               "\ntags ^v(\\d.*)$\nfiles ^(old/)?(core|extra|tiny|tiny_config)\\.[ch](\\.in)?$\nmap ^old/(.*)$ => $1\n"
               "version tiny.h define TINY_VERSION\nbrowse https://example.invalid/{tag}/{path}\n"
-              "join release/tiny.c\n  line #include \"tiny.h\"\n  part core.c\n  part extra.c\n  drop ^#include \"tiny\\.h\"$\n");
+              "join release/tiny.c\n  line #include \"tiny.h\"\n  part core.c\n  part extra.c\n  drop #include \"tiny.h\"\n");
     Result b = run(q(builder) + " --recipes " + q(work / "recipes/libraries.txt") + " --cache " + q(work / "cache") +
                    " --out " + q(work / "tiny.dat"));
     check(b.code == 0, "the data builds: " + b.out);
@@ -290,6 +295,16 @@ void test_copies() {
     r = scan(project("plain"));
     check(r.code == 0 && r.has("lib/tiny: tiny 1.1 (2020-06-10)") && r.has("3 as upstream"), "plain copy: " + r.out);
     check(r.has("1 later release, latest 1.2"), "later releases are counted: " + r.out);
+
+    // The file has moved since 1.0. The link must go where it was then.
+    std::string old = code("core", 12);
+    replace(old, "value * 11;", "value * 13;");
+    write(project("moved") / "core.c", old);
+    r = scan(project("moved"));
+    check(r.code == 1 && r.has("https://example.invalid/v1.0/old/core.c"), "link to an old path: " + r.out);
+    write(project("moved") / "core.c", edit_of(core11));
+    r = scan(project("moved"));
+    check(r.code == 1 && r.has("https://example.invalid/v1.1/core.c"), "link to the new path: " + r.out);
 
     // A formatter, Windows line ends and stripped comments change no code.
     std::string pretty = core11;
