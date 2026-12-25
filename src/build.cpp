@@ -35,8 +35,10 @@ namespace {
 
 struct Join {
     std::string path;
-    std::vector<std::pair<bool, std::string>> pieces; // true: a part, false: a line
+    enum Kind { line, part, outside, inside };
+    std::vector<std::pair<Kind, std::string>> pieces;
     std::set<std::string> drop;
+    std::string border, erase;
 };
 
 struct GitSource {
@@ -117,9 +119,18 @@ std::vector<Recipe> read_recipes(const fs::path& p) {
         } else if (key == "join") {
             r.joins.emplace_back().path = value;
         } else if (!r.joins.empty() && key == "part") {
-            r.joins.back().pieces.push_back({true, value});
+            r.joins.back().pieces.push_back({Join::part, value});
+        } else if (!r.joins.empty() && key == "outside") {
+            r.joins.back().pieces.push_back({Join::outside, value});
+        } else if (!r.joins.empty() && key == "inside") {
+            r.joins.back().pieces.push_back({Join::inside, value});
+        } else if (!r.joins.empty() && key == "border") {
+            r.joins.back().border = value;
+        } else if (!r.joins.empty() && key == "erase") {
+            if (value.size() < 3 || value.front() != '"' || value.back() != '"') throw fail("erase needs quotes");
+            r.joins.back().erase = value.substr(1, value.size() - 2);
         } else if (!r.joins.empty() && key == "line") {
-            r.joins.back().pieces.push_back({false, value});
+            r.joins.back().pieces.push_back({Join::line, value});
         } else if (!r.joins.empty() && key == "drop") {
             r.joins.back().drop.insert(value);
         } else {
@@ -164,15 +175,25 @@ public:
     }
     bool line(std::string& out) {
         out.clear();
-        for (int c; (c = std::fgetc(f_)) != EOF;) {
-            if (c == '\n') return true;
-            out += static_cast<char>(c);
+        for (;;) {
+            if (at_ == held_.size() && !fill()) return !out.empty();
+            std::size_t e = held_.find('\n', at_);
+            if (e != std::string::npos) {
+                out.append(held_, at_, e - at_);
+                at_ = e + 1;
+                return true;
+            }
+            out.append(held_, at_);
+            at_ = held_.size();
         }
-        return !out.empty();
     }
     std::string bytes(std::size_t n) {
-        std::string s(n, '\0');
-        if (std::fread(s.data(), 1, n, f_) != n) throw std::runtime_error("short read from " + cmd_);
+        std::string s = held_.substr(at_, n);
+        at_ += s.size();
+        std::size_t have = s.size();
+        s.resize(n);
+        if (have < n && std::fread(s.data() + have, 1, n - have, f_) != n - have)
+            throw std::runtime_error("short read from " + cmd_);
         return s;
     }
     void close() {
@@ -182,7 +203,15 @@ public:
     }
 
 private:
-    std::string cmd_;
+    bool fill() {
+        held_.resize(1 << 16);
+        held_.resize(std::fread(held_.data(), 1, held_.size(), f_));
+        at_ = 0;
+        return !held_.empty();
+    }
+
+    std::string cmd_, held_;
+    std::size_t at_ = 0;
     std::FILE* f_;
 };
 
@@ -271,7 +300,7 @@ private:
             if (line.empty()) continue;
             if (line[0] == '@') {
                 commit = line.substr(1, 40);
-                day = parse_day(line.substr(42));
+                day = parse_day(line.substr(42, 10));
                 if (day >= src.since) commits.push_back({commit, day});
                 continue;
             }
@@ -319,37 +348,26 @@ private:
         }
 
         // Read each content once, file by file.
-        std::string list;
         std::vector<std::string> ids;
-        std::set<std::string> asked;
+        std::map<std::string, std::string> name_of; // content id -> a file name it had
         for (auto& [path, events] : found)
             for (Event& e : events)
-                if (asked.insert(e.key).second) ids.push_back(e.key);
-        for (const auto& id : ids) list += id + "\n";
-        fs::path wanted = cache_ / "wanted.txt";
-        std::ofstream(wanted, std::ios::binary) << list;
-        Pipe cat(git + "cat-file --batch < " + quote(wanted.string()));
-        std::map<std::string, std::vector<std::string>> names_of; // content id -> file names
-        for (auto& [path, events] : found)
-            for (Event& e : events) names_of[e.key].push_back(fs::path(path).filename().string());
+                if (name_of.try_emplace(e.key, fs::path(path).filename().string()).second) ids.push_back(e.key);
         std::vector<Loaded> batch;
         std::size_t held = 0;
-        for (const auto& id : ids) {
-            cat.line(line);
-            std::size_t a = line.find(" blob ");
-            if (a == std::string::npos) throw std::runtime_error("git has no blob " + id);
-            batch.push_back({id, names_of[id].front(), cat.bytes(std::stoull(line.substr(a + 6))), {}, {}});
-            cat.bytes(1);
+        ask(git, "--batch", ids, [&](std::size_t i, const std::string& answer, Pipe& p) {
+            std::size_t a = answer.find(" blob ");
+            if (a == std::string::npos) throw std::runtime_error("git has no blob " + ids[i]);
+            batch.push_back({ids[i], name_of[ids[i]], p.bytes(std::stoull(answer.substr(a + 6))), {}, {}});
+            p.bytes(1);
             held += batch.back().text.size();
             if (held > (64u << 20) || batch.size() == 512) {
                 store(batch);
                 batch.clear();
                 held = 0;
             }
-        }
+        });
         store(batch);
-        cat.close();
-        fs::remove(wanted);
         for (auto& [path, events] : found) {
             for (Event& e : events) e.path = path;
             auto& to = events_[usual_path(path)];
@@ -371,41 +389,107 @@ private:
         return out;
     }
 
+    // Asks git about many objects with one process. fn gets each answer line.
+    template <class Fn>
+    void ask(const std::string& git, const char* how, const std::vector<std::string>& names, Fn fn) {
+        fs::path wanted = cache_ / "wanted.txt";
+        std::ofstream list(wanted, std::ios::binary);
+        for (const auto& n : names) list << n << "\n";
+        list.close();
+        Pipe p(git + "cat-file " + how + " < " + quote(wanted.string()));
+        std::string line;
+        for (std::size_t i = 0; i < names.size(); ++i) {
+            p.line(line);
+            fn(i, line, p);
+        }
+        p.close();
+        fs::remove(wanted);
+    }
+
+    // What one part adds to a joined file.
+    static std::string piece(const Join& j, Join::Kind kind, const std::string& text) {
+        std::string out;
+        bool within = false;
+        for (std::size_t at = 0; at < text.size();) {
+            std::size_t e = std::min(text.find('\n', at), text.size());
+            std::string line = text.substr(at, e - at);
+            at = e + 1;
+            std::string bare = line;
+            while (!bare.empty() && (bare.back() == '\r' || bare.back() == ' ')) bare.pop_back();
+            if (j.drop.count(bare)) continue;
+            if (!j.border.empty() && bare.find(j.border) != std::string::npos) {
+                within = !within;
+                continue;
+            }
+            if (kind != Join::part && within != (kind == Join::inside)) continue;
+            if (kind == Join::inside && !j.erase.empty())
+                for (std::size_t p; (p = line.find(j.erase)) != std::string::npos;) line.erase(p, j.erase.size());
+            out += line + "\n";
+        }
+        return out;
+    }
+
     void add_joined(const Join& j, const std::string& git,
                     const std::vector<std::pair<std::string, std::int32_t>>& commits,
                     const std::vector<std::pair<std::int32_t, std::string>>& tagged) {
-        std::unordered_map<std::string, std::string> blobs;
-        auto blob = [&](const std::string& id) -> const std::string& {
-            auto [it, fresh] = blobs.try_emplace(id);
-            if (fresh) {
-                Pipe p(git + "cat-file blob " + id);
-                for (std::string line; p.line(line);) {
-                    std::string bare = line;
-                    while (!bare.empty() && (bare.back() == '\r' || bare.back() == ' ')) bare.pop_back();
-                    if (!j.drop.count(bare)) it->second += line + "\n";
-                }
-            }
-            return it->second;
+        // Half a file is best looked at in the whole one.
+        std::string shown;
+        std::vector<std::string> parts;
+        for (auto& [kind, what] : j.pieces) {
+            if (kind == Join::outside || kind == Join::inside) shown = what;
+            if (kind != Join::line) parts.push_back(what);
+        }
+        struct State {
+            std::string rev, commit;
+            std::int32_t day, release;
+            std::vector<std::string> ids; // one for each part, empty if one is missing
         };
+        std::vector<State> states;
+        for (auto& [commit, day] : commits) states.push_back({commit, commit.substr(0, 10), day, -1, {}});
+        for (auto& [rel, tag] : tagged) states.push_back({"refs/tags/" + tag, "", order_[rel], rel, {}});
+
+        std::vector<std::string> names;
+        for (const State& s : states)
+            for (const auto& p : parts) names.push_back(s.rev + ":" + p);
+        std::vector<std::string> blobs;
+        std::map<std::string, std::string> texts;
+        ask(git, "--batch-check", names, [&](std::size_t i, const std::string& line, Pipe&) {
+            if (line.find(" blob ") == std::string::npos) return;
+            std::string id = line.substr(0, line.find(' '));
+            states[i / parts.size()].ids.push_back(id);
+            if (texts.try_emplace(id).second) blobs.push_back(id);
+        });
+        ask(git, "--batch", blobs, [&](std::size_t i, const std::string& line, Pipe& p) {
+            texts[blobs[i]] = p.bytes(std::stoull(line.substr(line.rfind(' ') + 1)));
+            p.bytes(1);
+        });
+
         std::string last;
-        auto at = [&](const std::string& rev, const std::string& commit, std::int32_t day, std::int32_t rel) {
-            std::map<std::string, std::string> have;
-            for (auto& [path, id] : tree(git, rev)) have[path] = id;
-            std::string key = "join " + j.path, text;
-            for (auto& [part, what] : j.pieces)
-                if (part) {
-                    if (!have.count(what)) return;
-                    key += " " + have[what];
+        std::vector<Loaded> batch;
+        std::set<std::string> known;
+        std::size_t held = 0;
+        for (const State& s : states) {
+            if (s.ids.size() != parts.size()) continue;
+            std::string key = "join " + j.path;
+            for (const auto& id : s.ids) key += " " + id;
+            if (known.insert(key).second) {
+                std::string text;
+                std::size_t n = 0;
+                for (auto& [kind, what] : j.pieces)
+                    text += kind == Join::line ? what + "\n" : piece(j, kind, texts[s.ids[n++]]);
+                held += text.size();
+                batch.push_back({key, fs::path(j.path).filename().string(), std::move(text), {}, {}});
+                if (held > (64u << 20)) {
+                    store(batch);
+                    batch.clear();
+                    held = 0;
                 }
-            if (!contents_.count(key)) {
-                for (auto& [part, what] : j.pieces) text += part ? blob(have[what]) : what + "\n";
-                store(key, fs::path(j.path).filename().string(), text);
             }
-            if (rel >= 0 || key != last) events_[j.path].push_back({key, rel >= 0 ? "" : last, commit, day, rel, ""});
-            if (rel < 0) last = key;
-        };
-        for (auto& [commit, day] : commits) at(commit, commit.substr(0, 10), day, -1);
-        for (auto& [rel, tag] : tagged) at("refs/tags/" + tag, "", order_[rel], rel);
+            if (s.release >= 0 || key != last)
+                events_[j.path].push_back({key, s.release >= 0 ? "" : last, s.commit, s.day, s.release, shown});
+            if (s.release < 0) last = key;
+        }
+        store(batch);
     }
 
     void scan_archives() {
