@@ -49,17 +49,26 @@ struct ReleaseRun {
 
 struct UpstreamFile {
     std::string path;
+    bool built = false;               // made by upstream's build, so copies differ
     std::vector<Version> versions;    // oldest first
     std::vector<ReleaseRun> runs;     // which releases carried which version
+};
+
+// What upstream's configure step does to one statement of a file.
+struct Setting {
+    std::string file;                 // file name
+    std::uint64_t from = 0, to = 0;   // units, 0 for none
 };
 
 struct Library {
     std::string name, home, browse, browse_commit;
     bool fork = false;                // of another library in the data
     std::vector<VersionRule> rules;
+    std::vector<Setting> settings;
     std::vector<Release> releases;    // oldest first
     std::vector<std::string> strings;
     std::vector<std::uint64_t> units;
+    std::vector<std::uint32_t> borrowed; // units upstream took from elsewhere, in order
     std::vector<UpstreamFile> files;
     std::string bytes;
 

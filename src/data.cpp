@@ -11,7 +11,7 @@
 namespace rsc {
 namespace {
 
-constexpr std::string_view kMagic = "rsCopied data 1\n";
+constexpr std::string_view kMagic = "rsCopied data 2\n";
 
 [[noreturn]] void damaged() { throw std::runtime_error("the data file is damaged"); }
 
@@ -173,7 +173,7 @@ std::string stated_version(const VersionRule& rule, std::string_view file, std::
 std::string stated_version(const std::vector<VersionRule>& rules, std::string_view file,
                            std::string_view text) {
     for (const VersionRule& r : rules)
-        if (std::string v = stated_version(r, file, text); !v.empty()) return v;
+        if (std::string v = stated_version(r, file, text); v.find_first_of("0123456789") != std::string::npos) return v;
     return {};
 }
 
@@ -259,6 +259,12 @@ std::string write_data(const Data& d) {
             put(o, r.macros.size());
             for (const auto& m : r.macros) put(o, std::string_view(m));
         }
+        put(o, lib.settings.size());
+        for (const Setting& s : lib.settings) {
+            put(o, std::string_view(s.file));
+            put_fixed(o, s.from, 8);
+            put_fixed(o, s.to, 8);
+        }
         put(o, lib.releases.size());
         std::int32_t day = 0;
         for (const Release& r : lib.releases) {
@@ -271,10 +277,17 @@ std::string write_data(const Data& d) {
         for (const auto& s : lib.strings) put(o, std::string_view(s));
         put(o, lib.units.size());
         for (std::uint64_t u : lib.units) put_fixed(o, u, kUnitBytes);
+        put(o, lib.borrowed.size());
+        std::uint32_t before = 0;
+        for (std::uint32_t u : lib.borrowed) {
+            put(o, u - before);
+            before = u;
+        }
         put(o, lib.files.size());
         std::size_t edits = 0;
         for (const UpstreamFile& f : lib.files) {
             put(o, std::string_view(f.path));
+            put(o, f.built ? 1 : 0);
             put(o, f.versions.size());
             day = 0;
             for (const Version& v : f.versions) {
@@ -332,6 +345,12 @@ Data read_data(std::string bytes) {
             v.macros.resize(r.count());
             for (auto& m : v.macros) m = r.text();
         }
+        lib.settings.resize(r.count());
+        for (Setting& s : lib.settings) {
+            s.file = r.text();
+            s.from = r.fixed(8);
+            s.to = r.fixed(8);
+        }
         lib.releases.resize(r.count());
         std::int32_t day = 0;
         for (Release& v : lib.releases) {
@@ -343,10 +362,17 @@ Data read_data(std::string bytes) {
         for (auto& s : lib.strings) s = r.text();
         lib.units.resize(r.count());
         for (auto& u : lib.units) u = r.fixed(kUnitBytes);
+        lib.borrowed.resize(r.count());
+        std::uint32_t before = 0;
+        for (auto& u : lib.borrowed) {
+            u = before += r.num32();
+            if (u >= lib.units.size()) damaged();
+        }
         lib.files.resize(r.count());
         std::size_t edits = 0;
         for (UpstreamFile& f : lib.files) {
             f.path = r.text();
+            f.built = r.num() != 0;
             f.versions.resize(r.count());
             day = 0;
             for (std::size_t i = 0; i < f.versions.size(); ++i) {

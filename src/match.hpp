@@ -14,7 +14,7 @@ enum class State {
     same,      // the upstream file, blank space aside
     layout,    // same code, other comments
     changed,   // upstream code with edits no upstream version has
-    generated, // made from an upstream .in file, which fills in blanks
+    generated, // made by upstream's build, from an .in file or by a generator
     part,      // holds or grew out of upstream code, too far apart to list edits
 };
 
