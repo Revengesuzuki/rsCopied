@@ -170,6 +170,14 @@ std::string code(const std::string& tag, int n) {
     return s;
 }
 
+// Marks off the middle of a file and makes its functions static.
+std::string cut_marks(std::string s) {
+    replace(s, "int core_step_3(", "// ----\nstatic int core_step_3(");
+    for (int i = 4; i < 9; ++i) replace(s, "int core_step_" + std::to_string(i), "static int core_step_" + std::to_string(i));
+    replace(s, "int core_step_9(", "// ----\nstatic int core_step_9(");
+    return s;
+}
+
 std::string edit_of(std::string s) {
     replace(s, "value * 344", "value * 345");
     return s;
@@ -210,7 +218,7 @@ void test_copies() {
     const std::string header = "#ifndef TINY_H\n#define TINY_H\n#define TINY_VERSION \"1.0\"\n"
                                "int core_step_1(int value, int limit);\nint core_step_2(int value, int limit);\n"
                                "int extra_step_1(int value, int limit);\n#include <unistd.h>\n#endif\n";
-    std::string h = header, core = code("core", 12), extra = code("extra", 9);
+    std::string h = header, core = cut_marks(code("core", 12)), extra = code("extra", 9);
     std::string config = "#ifndef TINY_CONFIG_H\n#define TINY_CONFIG_H\n#define TINY_LIMIT_BYTES @LIMIT@\n";
     for (int i = 0; i < 9; ++i) config += "#define TINY_OPTION_" + std::to_string(i) + "_ENABLED 1\n";
     config += "#endif\n";
@@ -266,7 +274,8 @@ void test_copies() {
           "# test\nlibrary tiny\nhome " + url + "\ngit " + url +
               "\ntags ^v(\\d.*)$\nfiles ^(old/)?(core|extra|tiny|tiny_config)\\.[ch](\\.in)?$\nmap ^old/(.*)$ => $1\n"
               "version tiny.h define TINY_VERSION\nbrowse https://example.invalid/{tag}/{path}\n"
-              "join release/tiny.c\n  line #include \"tiny.h\"\n  part core.c\n  part extra.c\n  drop #include \"tiny.h\"\n");
+              "join release/tiny.c\n  line #include \"tiny.h\"\n  part core.c\n  part extra.c\n  drop #include \"tiny.h\"\n"
+              "join split/half.c\n  border // ----\n  erase \"static \"\n  line #include \"tiny.h\"\n  inside core.c\n");
     Result b = run(q(builder) + " --recipes " + q(work / "recipes/libraries.txt") + " --cache " + q(work / "cache") +
                    " --out " + q(work / "tiny.dat"));
     check(b.code == 0, "the data builds: " + b.out);
@@ -297,7 +306,7 @@ void test_copies() {
     check(r.has("1 later release, latest 1.2"), "later releases are counted: " + r.out);
 
     // The file has moved since 1.0. The link must go where it was then.
-    std::string old = code("core", 12);
+    std::string old = cut_marks(code("core", 12));
     replace(old, "value * 11;", "value * 13;");
     write(project("moved") / "core.c", old);
     r = scan(project("moved"));
@@ -337,6 +346,15 @@ void test_copies() {
     write(project("joined") / "tiny.c", joined(next, merged));
     r = scan(project("joined"));
     check(r.code == 0 && r.has("1 as upstream"), "generated file of an unreleased commit: " + r.out);
+
+    // Upstream's own script cut this one out of core.c.
+    std::string half = core11.substr(core11.find("int core_step_3"));
+    half = "#include \"tiny.h\"\n" + half.substr(0, half.find("static int core_step_9")) ;
+    for (std::size_t p; (p = half.find("static ")) != std::string::npos;) half.erase(p, 7);
+    half.erase(half.find("// ----"));
+    write(project("split") / "half.cpp", half);
+    r = scan(project("split"), "--all");
+    check(r.code == 0 && r.has("1 as upstream"), "a file upstream splits by script: " + r.out);
 
     write(project("merge") / "extra.c", merged);
     r = scan(project("merge"));
