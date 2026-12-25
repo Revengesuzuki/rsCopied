@@ -132,7 +132,11 @@ struct Result {
 
 Result run(const std::string& cmd) {
     Result r;
-    std::FILE* p = popen((cmd + " 2>&1").c_str(), "r");
+    std::string line = cmd + " 2>&1";
+#ifdef _WIN32
+    line = "\"" + line + "\""; // cmd.exe drops the outer pair of quotes
+#endif
+    std::FILE* p = popen(line.c_str(), "r");
     if (!p) throw std::runtime_error("cannot run " + cmd);
     char b[4096];
     for (std::size_t n; (n = std::fread(b, 1, sizeof b, p)) > 0;) r.out.append(b, n);
