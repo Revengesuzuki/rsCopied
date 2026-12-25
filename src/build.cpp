@@ -21,6 +21,9 @@
 #ifdef _WIN32
 #define popen _popen
 #define pclose _pclose
+constexpr const char* kRead = "rb";
+#else
+constexpr const char* kRead = "r";
 #endif
 
 namespace fs = std::filesystem;
@@ -130,9 +133,18 @@ std::string quote(const std::string& s) {
 #endif
 }
 
+// cmd.exe drops the outer pair of quotes from what it is given.
+std::string shell(const std::string& cmd) {
+#ifdef _WIN32
+    return "\"" + cmd + "\"";
+#else
+    return cmd;
+#endif
+}
+
 class Pipe {
 public:
-    explicit Pipe(const std::string& cmd) : cmd_(cmd), f_(popen(cmd.c_str(), "r")) {
+    explicit Pipe(const std::string& cmd) : cmd_(cmd), f_(popen(shell(cmd).c_str(), kRead)) {
         if (!f_) throw std::runtime_error("cannot run " + cmd);
     }
     Pipe(const Pipe&) = delete;
@@ -165,7 +177,7 @@ private:
 };
 
 void run(const std::string& cmd) {
-    if (std::system(cmd.c_str()) != 0) throw std::runtime_error("failed: " + cmd);
+    if (std::system(shell(cmd).c_str()) != 0) throw std::runtime_error("failed: " + cmd);
 }
 
 // One state of one upstream file.
@@ -272,7 +284,7 @@ private:
         std::vector<std::pair<std::int32_t, std::string>> tagged;
         if (src.tags) {
             std::vector<std::string> names;
-            Pipe refs(git + "for-each-ref --format=%\\(refname:strip=2\\) refs/tags");
+            Pipe refs(git + "for-each-ref --format=" + quote("%(refname:strip=2)") + " refs/tags");
             while (refs.line(line)) names.push_back(line);
             refs.close();
             for (const std::string& tag : names) {
@@ -396,7 +408,7 @@ private:
                 fs::create_directories(part);
                 fs::path file = part / "archive";
                 ::run("curl -fsSL --retry 3 -o " + quote(file.string()) + " " + quote(url));
-                ::run("cd " + quote(part.string()) + " && cmake -E tar xf archive");
+                ::run("cmake -E chdir " + quote(part.string()) + " cmake -E tar xf archive");
                 fs::remove(file);
                 fs::rename(part, dir);
             }
