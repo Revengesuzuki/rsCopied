@@ -18,10 +18,11 @@ runs:
         FOLDER: ${{ inputs.path }}
       run: |
         set -euo pipefail
-        version=0.2.0
+        version=0.3.0
         case "$RUNNER_OS-$RUNNER_ARCH" in
           Linux-X64) package=rscopied-$version-linux-x64.tar.gz ;;
           Windows-X64) package=rscopied-$version-windows-x64.zip ;;
+          macOS-*) package=rscopied-$version-macos.tar.gz ;;
           *) echo "::error title=rsCopied::There is no build for $RUNNER_OS $RUNNER_ARCH."; exit 2 ;;
         esac
         dir="$RUNNER_TEMP/rscopied-$version"
@@ -31,7 +32,9 @@ runs:
           gh release download "v$version" -R Revengesuzuki/rsCopied -D "$dir.part" -p "$package" -p SHA256SUMS
           (
             cd "$dir.part"
-            grep -F "  $package" SHA256SUMS | sha256sum -c --quiet -
+            sum=sha256sum
+            if [ "$RUNNER_OS" = macOS ]; then sum="shasum -a 256"; fi
+            grep -F "  $package" SHA256SUMS | $sum -c --quiet -
             case "$package" in
               # Git Bash has no unzip, and its tar cannot read zip files.
               *.zip) "${SYSTEMROOT//\\//}/System32/tar.exe" xf "$package" ;;
