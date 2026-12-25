@@ -10,6 +10,11 @@
 #   archives FILE            files that are not in git: "label date url" lines, the
 #                            url is an archive or a single source file
 #   files REGEX              which upstream files to index
+#   built REGEX              files the build makes, so that copies differ: never "changed"
+#   borrowed REGEX           files upstream took from somebody else. They are not
+#                            indexed, and their code is no sign of this library
+#   configure FILE A => B    the build may turn statement A of this file into B, or
+#                            add B if A is empty
 #   map REGEX => PATH        moves an old or odd path to the usual one
 #   version FILE define A,B  the file states its version in these macros
 #   version FILE after TEXT  the file states its version right after this text
@@ -33,7 +38,13 @@ library zlib
 home https://github.com/madler/zlib
 git https://github.com/madler/zlib
 tags ^v(\d.*)$
-files ^((contrib/[^/]+|test|examples)/)?[^/]+\.[ch]$
+files ^((contrib/[^/]+|test|examples)/)?[^/]+\.[ch](\.in)?$
+configure zconf.h #ifdef HAVE_UNISTD_H => #if 1
+configure zconf.h #ifdef HAVE_STDARG_H => #if 1
+configure zconf.h #ifdef Z_PREFIX => #if 1
+configure zconf.h #if 0 => #if 1
+configure zconf.h  => #define Z_HAVE_UNISTD_H
+configure zconf.h  => #define Z_PREFIX
 version zlib.h define ZLIB_VERSION
 browse https://github.com/madler/zlib/blob/{tag}/{path}
 dates-from 2011-09-12
@@ -174,10 +185,14 @@ browse https://github.com/nothings/stb_sprintf/blob/{tag}/{path}
 
 library SQLite
 home https://www.sqlite.org
+git https://github.com/sqlite/sqlite
+tags ^version-(\d.*)$
 archives sqlite.txt
-files ^(sqlite3\.[ch]|sqlite3ext\.h|shell\.c)$
+files ^(sqlite3\.[ch]|sqlite3ext\.h|shell\.c|(parse|opcodes|fts5)\.[ch]|(keywordhash|pragma)\.h|ctime\.c)$|^(src|ext/[^/]+)/(?!md5|test_md5|sha1|lempar)[^/]+\.[ch](\.in)?$
+built ^src/(parse|opcodes|keywordhash|pragma|ctime)\.
+map ^((parse|opcodes|keywordhash|pragma|ctime)\.[ch])$ => src/$1
 version * define SQLITE_VERSION
-browse {tag}
+browse https://github.com/sqlite/sqlite/blob/{tag}/{path}
 
 library Lua
 home https://www.lua.org
@@ -259,6 +274,7 @@ home https://github.com/libexpat/libexpat
 git https://github.com/libexpat/libexpat
 tags ^R_(\d.*)$
 files ^expat/lib/[^/]+\.[ch]$
+borrowed ^expat/lib/loadlibrary\.c$
 version expat.h define XML_MAJOR_VERSION,XML_MINOR_VERSION,XML_MICRO_VERSION
 browse https://github.com/libexpat/libexpat/blob/{tag}/{path}
 
@@ -672,3 +688,285 @@ git https://github.com/Immediate-Mode-UI/Nuklear
 tags ^v?(\d.*)$
 files ^nuklear\.h$
 browse https://github.com/Immediate-Mode-UI/Nuklear/blob/{tag}/{path}
+
+library LZMA SDK
+home https://www.7-zip.org/sdk.html
+git https://github.com/ip7z/7zip
+tags ^(\d.*)$
+import-day 2022-03-18
+import-day 2023-12-17
+archives lzma.txt
+files ^C/[^/]+\.[ch]$|^[^/]+\.[ch]$|^(7zip/(Compress/LZMA_C|Archive/7z_C)|Archive/7z|Compress/[A-Z][A-Za-z]+)/[^/]+\.[ch]$
+map ^((7zip|Archive|Compress)/.*|[^/]+)$ => C/$1
+version 7zVersion.h define MY_VERSION_NUMBERS
+version 7zVersion.h define MY_VERSION
+browse https://github.com/ip7z/7zip/blob/{tag}/{path}
+
+library Lemon
+home https://www.sqlite.org/lemon.html
+git https://github.com/sqlite/sqlite
+files ^(tool|src)/(lemon|lempar)\.c$
+map ^src/(.*)$ => tool/$1
+browse https://github.com/sqlite/sqlite/blob/{tag}/{path}
+
+library FreeRTOS
+home https://github.com/FreeRTOS/FreeRTOS-Kernel
+git https://github.com/FreeRTOS/FreeRTOS-Kernel
+tags ^V(?!10\.3\.0-k)(\d[\d.]*(?:-LTS-Patch-\d+)?)(?:-kernel-only)?$
+files ^(FreeRTOS/Source/|Source/)?((croutine|event_groups|list|queue|stream_buffer|tasks|timers)\.c|(include|portable)/(?!.*CMakeFiles).*\.[ch])$
+map ^(?:FreeRTOS/)?Source/(.*)$ => $1
+version task.h define tskKERNEL_VERSION_MAJOR,tskKERNEL_VERSION_MINOR,tskKERNEL_VERSION_BUILD
+browse https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/{tag}/{path}
+
+library lwIP
+home https://savannah.nongnu.org/projects/lwip/
+git https://github.com/lwip-tcpip/lwip
+tags ^STABLE-(?!2_0_1$|2_0_2_RELEASE$)(\d+_\d+_\d+)(?:_RELEASE)?(?:_VER)?$
+files ^src/.*\.[ch]$
+borrowed ^src/(include/)?netif/ppp/(polarssl/)?(lwip_)?(arc4|des|md4|md5|sha1)\.[ch]$|^src/apps/.*/makefsdata/tinydir\.h$
+version init.h define LWIP_VERSION_MAJOR,LWIP_VERSION_MINOR,LWIP_VERSION_REVISION
+browse https://github.com/lwip-tcpip/lwip/blob/{tag}/{path}
+
+library GLFW
+home https://github.com/glfw/glfw
+git https://github.com/glfw/glfw
+tags ^(\d.*)$
+files ^(include/(GL|GLFW)/glfw[^/]*\.h|(src|lib)/.*\.(c|h|m)(\.in)?|deps/tinycthread\.[ch])$
+version glfw3.h define GLFW_VERSION_MAJOR,GLFW_VERSION_MINOR,GLFW_VERSION_REVISION
+version glfw.h define GLFW_VERSION_MAJOR,GLFW_VERSION_MINOR,GLFW_VERSION_REVISION
+browse https://github.com/glfw/glfw/blob/{tag}/{path}
+
+library HIDAPI
+home https://github.com/libusb/hidapi
+git https://github.com/libusb/hidapi
+tags ^hidapi-(\d.*)$
+files ^(hidapi|linux|libusb|mac|windows|winrt|netbsd|freebsd|src/core)/[^/]+\.(c|cpp|h)$
+version hidapi.h define HID_API_VERSION_MAJOR,HID_API_VERSION_MINOR,HID_API_VERSION_PATCH
+browse https://github.com/libusb/hidapi/blob/{tag}/{path}
+
+library log.c
+home https://github.com/rxi/log.c
+git https://github.com/rxi/log.c
+files ^src/log\.[ch]$
+version log.h define LOG_VERSION
+browse https://github.com/rxi/log.c/blob/{tag}/{path}
+
+library Unity Test
+home https://github.com/ThrowTheSwitch/Unity
+git https://github.com/ThrowTheSwitch/Unity
+tags ^v(\d[\d.]*)$
+files ^(src|extras/[a-z]+/src)/[^/]+\.[ch]$
+version unity.h define UNITY_VERSION_MAJOR,UNITY_VERSION_MINOR,UNITY_VERSION_BUILD
+browse https://github.com/ThrowTheSwitch/Unity/blob/{tag}/{path}
+
+library klib
+home https://github.com/attractivechaos/klib
+git https://github.com/attractivechaos/klib
+files ^(cpp/)?k[a-z0-9_]+\.(c|h|hpp)$
+version khash.h define AC_VERSION_KHASH_H
+browse https://github.com/attractivechaos/klib/blob/{tag}/{path}
+
+library Eigen
+home https://gitlab.com/libeigen/eigen
+git https://gitlab.com/libeigen/eigen
+tags ^(\d+\.\d+\.\d+)$
+files ^(Eigen|unsupported/Eigen|bench|blas|lapack)/.*\.(h|hh)$
+version Macros.h define EIGEN_WORLD_VERSION,EIGEN_MAJOR_VERSION,EIGEN_MINOR_VERSION
+browse https://gitlab.com/libeigen/eigen/-/blob/{tag}/{path}
+
+library ArduinoJson
+home https://github.com/bblanchon/ArduinoJson
+git https://github.com/bblanchon/ArduinoJson
+tags ^v(\d.*)$
+files ^((src|include)/.*|JsonGenerator/[^/]+|JsonParser/[^/]+)\.(h|hpp|cpp|ipp)$
+version version.hpp define ARDUINOJSON_VERSION
+browse https://github.com/bblanchon/ArduinoJson/blob/{tag}/{path}
+
+library TLSF
+home https://github.com/mattconte/tlsf
+git https://github.com/mattconte/tlsf
+files ^tlsf\.[ch]$
+version tlsf.h after memory allocator, version 
+browse https://github.com/mattconte/tlsf/blob/{tag}/{path}
+
+library KISS FFT
+home https://github.com/mborgerding/kissfft
+git https://github.com/mborgerding/kissfft
+tags ^v?(\d.*)$
+files ^(tools/)?(_?kiss_[a-z0-9_]+|kfc|kissfft)\.(c|h|hh)$
+map ^tools/(.*)$ => $1
+browse https://github.com/mborgerding/kissfft/blob/{tag}/{path}
+
+library TinyCThread
+home https://github.com/tinycthread/tinycthread
+git https://github.com/tinycthread/tinycthread
+tags ^v(\d.*)$
+files ^source/tinycthread\.[ch]$
+version tinycthread.h define TINYCTHREAD_VERSION_MAJOR,TINYCTHREAD_VERSION_MINOR
+browse https://github.com/tinycthread/tinycthread/blob/{tag}/{path}
+
+library pybind11
+home https://github.com/pybind/pybind11
+git https://github.com/pybind/pybind11
+tags ^v(\d.*)$
+files ^include/pybind(11)?/.*\.h$
+map ^include/pybind/(.*)$ => include/pybind11/$1
+version common.h define PYBIND11_VERSION_MAJOR,PYBIND11_VERSION_MINOR
+browse https://github.com/pybind/pybind11/blob/{tag}/{path}
+
+library concurrentqueue
+home https://github.com/cameron314/concurrentqueue
+git https://github.com/cameron314/concurrentqueue
+tags ^v(\d.*)$
+files ^(internal/|c_api/)?[^/]+\.(h|cpp)$
+browse https://github.com/cameron314/concurrentqueue/blob/{tag}/{path}
+
+library MurmurHash
+home https://github.com/aappleby/smhasher
+git https://github.com/aappleby/smhasher
+files ^(src/)?(MurmurHash[^/]*|PMurHash)\.(c|cpp|h)$
+map ^([^/]+)$ => src/$1
+browse https://github.com/aappleby/smhasher/blob/{tag}/{path}
+
+library MinHook
+home https://github.com/TsudaKageyu/minhook
+git https://github.com/TsudaKageyu/minhook
+tags ^v?(\d.*)$
+files ^(include|src|libMinHook)/(?!(?:.*/)?pstdint).*\.(c|cpp|h)$
+map ^libMinHook/src/(.*)$ => src/$1
+map ^src/HDE(?:32|64)?/(?:src/|include/)?([^/]+)$ => src/hde/$1
+browse https://github.com/TsudaKageyu/minhook/blob/{tag}/{path}
+
+library munit
+home https://github.com/nemequ/munit
+git https://github.com/nemequ/munit
+tags ^v(\d.*)$
+files ^munit\.[ch]$
+browse https://github.com/nemequ/munit/blob/{tag}/{path}
+
+library ImGuizmo
+home https://github.com/CedricGuillemet/ImGuizmo
+git https://github.com/CedricGuillemet/ImGuizmo
+tags ^(\d.*)$
+files ^(src/)?(ImGuizmo|GraphEditor|Im(CurveEdit|Gradient|LightRig|Sequencer|VectorEditor|ZoomSlider))\.(cpp|h)$
+map ^src/(.*)$ => $1
+version ImGuizmo.h after // v
+browse https://github.com/CedricGuillemet/ImGuizmo/blob/{tag}/{path}
+
+library ImPlot
+home https://github.com/epezent/implot
+git https://github.com/epezent/implot
+tags ^v(\d.*)$
+files ^implot[^/]*\.(cpp|h)$
+version implot.h define IMPLOT_VERSION
+browse https://github.com/epezent/implot/blob/{tag}/{path}
+
+library nanoflann
+home https://github.com/jlblancoc/nanoflann
+git https://github.com/jlblancoc/nanoflann
+tags ^(?!1\.8\.0$)v?(\d.*)$
+files ^include/nanoflann\.hpp$
+version nanoflann.hpp define NANOFLANN_VERSION_STRING
+browse https://github.com/jlblancoc/nanoflann/blob/{tag}/{path}
+
+library tinyformat
+home https://github.com/c42f/tinyformat
+git https://github.com/c42f/tinyformat
+tags ^(?:v|Release-)(\d.*)$
+files ^tinyformat\.h$
+browse https://github.com/c42f/tinyformat/blob/{tag}/{path}
+
+library tinygltf
+home https://github.com/syoyo/tinygltf
+git https://github.com/syoyo/tinygltf
+tags ^v\.?(\d.*)$
+files ^(attic/)?(tiny_gltf(_loader|_v3)?\.(h|cc|c)|tinygltf_json(_c)?\.h)$
+map ^attic/(.*)$ => $1
+browse https://github.com/syoyo/tinygltf/blob/{tag}/{path}
+
+library tiny-AES-c
+home https://github.com/kokke/tiny-AES-c
+git https://github.com/kokke/tiny-AES-c
+tags ^v(\d.*)$
+files ^aes\.(c|h|hpp)$
+browse https://github.com/kokke/tiny-AES-c/blob/{tag}/{path}
+
+library PicoJSON
+home https://github.com/kazuho/picojson
+git https://github.com/kazuho/picojson
+tags ^v(\d.*)$
+files ^picojson\.h$
+browse https://github.com/kazuho/picojson/blob/{tag}/{path}
+
+library Nanopb
+home https://github.com/nanopb/nanopb
+git https://github.com/nanopb/nanopb
+tags ^nanopb-(\d.*)$
+files ^(src/|include/nanopb/|spm_headers/(nanopb/)?)?pb(_common|_decode|_encode)?\.[ch]$
+map ^.*/([^/]+)$ => $1
+version pb.h after define NANOPB_VERSION "nanopb-
+browse https://github.com/nanopb/nanopb/blob/{tag}/{path}
+
+library Easylogging++
+home https://github.com/abumq/easyloggingpp
+git https://github.com/abumq/easyloggingpp
+tags ^v?(\d.*)$
+files ^(src/)?easylogging\+\+\.(h|cc)$
+map ^([^/]+)$ => src/$1
+version easylogging++.h after Easylogging++ v
+browse https://github.com/abumq/easyloggingpp/blob/{tag}/{path}
+
+library Parson
+home https://github.com/kgabis/parson
+git https://github.com/kgabis/parson
+files ^parson\.[ch]$
+version * after Parson 
+browse https://github.com/kgabis/parson/blob/{tag}/{path}
+
+library yyjson
+home https://github.com/ibireme/yyjson
+git https://github.com/ibireme/yyjson
+tags ^(\d.*)$
+files ^src/yyjson\.[ch]$
+version yyjson.h define YYJSON_VERSION_STRING
+browse https://github.com/ibireme/yyjson/blob/{tag}/{path}
+
+library Jansson
+home https://github.com/akheron/jansson
+git https://github.com/akheron/jansson
+tags ^v(\d.*)$
+files ^src/(?!dtoa|lookup3)[^/]+\.[ch](\.in)?$
+version jansson.h define JANSSON_VERSION
+browse https://github.com/akheron/jansson/blob/{tag}/{path}
+
+library Mongoose
+home https://github.com/cesanta/mongoose
+git https://github.com/cesanta/mongoose
+tags ^(\d[\d.]*)$
+files ^mongoose\.[ch]$
+borrowed ^src/(md5|sha1|sha256|base64|tls_(aes128|chacha20|uecc|x25519|rsa)|common/cs_(md5|sha1|base64))\.[ch]$
+version mongoose.h define MG_VERSION
+version mongoose.c define MONGOOSE_VERSION
+browse https://github.com/cesanta/mongoose/blob/{tag}/{path}
+
+library ENet
+home https://github.com/lsalzman/enet
+git https://github.com/lsalzman/enet
+tags ^v(\d.*)$
+files ^(include/enet/)?[^/]+\.[ch]$
+version enet.h define ENET_VERSION_MAJOR,ENET_VERSION_MINOR,ENET_VERSION_PATCH
+browse https://github.com/lsalzman/enet/blob/{tag}/{path}
+
+library poly2tri
+home https://github.com/jhasse/poly2tri
+git https://github.com/jhasse/poly2tri
+files ^poly2tri/.*\.(cc|h)$
+browse https://github.com/jhasse/poly2tri/blob/{tag}/{path}
+
+library Monocypher
+home https://github.com/LoupVaillant/Monocypher
+git https://github.com/LoupVaillant/Monocypher
+tags ^(\d.*)$
+files ^src/.*\.[ch]$|^(monocypher|sha512)\.[ch]$
+map ^([^/]+)$ => src/$1
+browse https://github.com/LoupVaillant/Monocypher/blob/{tag}/{path}
