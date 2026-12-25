@@ -56,6 +56,8 @@ struct Recipe {
     std::vector<VersionRule> rules;
     std::vector<Join> joins;
     std::int32_t dates_from = 0;
+    std::vector<std::int32_t> import_days;
+    bool author_dates = false;
     bool fork = false;
 };
 
@@ -97,6 +99,8 @@ std::vector<Recipe> read_recipes(const fs::path& p) {
         else if (key == "archives") r.archives = value;
         else if (key == "files") r.files = std::regex(value);
         else if (key == "dates-from") r.dates_from = parse_day(value);
+        else if (key == "import-day") r.import_days.push_back(parse_day(value));
+        else if (key == "author-dates") r.author_dates = true;
         else if (key == "map") {
             std::size_t a = value.find(" => ");
             if (a == std::string::npos) throw fail("map needs =>");
@@ -277,7 +281,8 @@ private:
     }
 
     std::int32_t add_release(const std::string& tag, const std::string& label, std::int32_t day) {
-        lib_.releases.push_back({tag, label, day >= r_.dates_from ? day : 0});
+        bool imported = std::find(r_.import_days.begin(), r_.import_days.end(), day) != r_.import_days.end();
+        lib_.releases.push_back({tag, label, day >= r_.dates_from && !imported ? day : 0});
         order_.push_back(day);
         return static_cast<std::int32_t>(lib_.releases.size() - 1);
     }
@@ -337,14 +342,14 @@ private:
                 std::string label = tag;
                 for (std::size_t g = m.size(); g-- > 1;)
                     if (m[g].matched) label = m[g];
-                Pipe when(git + "log -1 --format=%cs " + quote("refs/tags/" + tag));
+                Pipe when(git + "log -1 --format=" + quote("%cs %as") + " " + quote("refs/tags/" + tag));
                 when.line(line);
-                std::int32_t d = parse_day(line);
+                std::int32_t d = parse_day(line.substr(0, 10));
                 if (d < src.since) continue;
                 // Tags like R_2_6_4 and VER-2-13-3.
                 for (std::size_t i = 1; i + 1 < label.size(); ++i)
                     if ((label[i] == '_' || label[i] == '-') && is_digit(label[i - 1]) && is_digit(label[i + 1])) label[i] = '.';
-                std::int32_t rel = add_release(tag, label, d);
+                std::int32_t rel = add_release(tag, label, r_.author_dates ? parse_day(line.substr(11, 10)) : d);
                 tagged.push_back({rel, tag});
                 for (auto& [path, id] : tree(git, "refs/tags/" + tag))
                     if (std::regex_search(path, r_.files)) found[path].push_back({id, "", "", d, rel, ""});

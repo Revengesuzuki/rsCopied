@@ -276,7 +276,7 @@ void test_copies() {
     std::string url = "file://" + std::string(up.dir.generic_string()[0] == '/' ? "" : "/") + up.dir.generic_string();
     write(work / "recipes/libraries.txt",
           "# test\nlibrary tiny\nhome " + url + "\ngit " + url +
-              "\ntags ^(?:v(\\d.*)|(r\\d+))$\nfiles ^(old/)?(core|extra|tiny|tiny_config)\\.[ch](\\.in)?$\nmap ^old/(.*)$ => $1\n"
+              "\ntags ^(?:v(\\d.*)|(r\\d+))$\nimport-day 2019-12-01\nfiles ^(old/)?(core|extra|tiny|tiny_config)\\.[ch](\\.in)?$\nmap ^old/(.*)$ => $1\n"
               "version tiny.h define TINY_VERSION\nbrowse https://example.invalid/{tag}/{path}\n"
               "join release/tiny.c\n  line #include \"tiny.h\"\n  part core.c\n  part extra.c\n  drop #include \"tiny.h\"\n"
               "join both/pair.c\n  show core.c\n  line #define TINY_PAIR 1\n  maybe config.c\n  maybe core.c\n  part extra.c\n"
@@ -289,6 +289,8 @@ void test_copies() {
     Data d = read_data(read(work / "tiny.dat"));
     const Library& lib = d.libraries.at(0);
     check(lib.releases.size() == 4, "only version tags are releases");
+    check(lib.releases.at(0).label == "r7" && !lib.releases.at(0).day && lib.releases.at(1).day,
+          "a release from an import day has no date");
     for (const UpstreamFile& f : lib.files)
         lib.each_version(f, [&](std::uint32_t v, const std::vector<std::uint32_t>& seq) {
             check(lib.version_units(f, v) == seq, "a version reads the same both ways");
