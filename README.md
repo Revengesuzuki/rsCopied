@@ -109,7 +109,7 @@ build/rscopied-build --recipes data/libraries.txt --cache cache --out build/rsco
 
 ## Adding a library
 
-Libraries are described in [`data/libraries.txt`](data/libraries.txt): where the history is, which files matter and where the version is written. The top of the file explains the lines. `rscopied-build --only NAME` builds the data for one of them.
+Libraries are described in [`data/libraries.txt`](data/libraries.txt): where the history is, which files matter and where the version is written. The top of the file explains the lines. `rscopied-build --only NAME` builds the data for one of them. [`docs/NOTES.md`](docs/NOTES.md) says how the findings are checked and what is still missing.
 
 ## License
 
