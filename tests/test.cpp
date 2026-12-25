@@ -215,6 +215,10 @@ void test_copies() {
     Upstream up;
     fs::create_directories(up.dir);
     up.git("init -q -b main");
+    // It used to number its releases differently.
+    write(up.dir / "README", "tiny\n");
+    up.commit("2019-12-01");
+    up.git("tag r7");
     const std::string header = "#ifndef TINY_H\n#define TINY_H\n#define TINY_VERSION \"1.0\"\n"
                                "int core_step_1(int value, int limit);\nint core_step_2(int value, int limit);\n"
                                "int extra_step_1(int value, int limit);\n#include <unistd.h>\n#endif\n";
@@ -272,9 +276,10 @@ void test_copies() {
     std::string url = "file://" + std::string(up.dir.generic_string()[0] == '/' ? "" : "/") + up.dir.generic_string();
     write(work / "recipes/libraries.txt",
           "# test\nlibrary tiny\nhome " + url + "\ngit " + url +
-              "\ntags ^v(\\d.*)$\nfiles ^(old/)?(core|extra|tiny|tiny_config)\\.[ch](\\.in)?$\nmap ^old/(.*)$ => $1\n"
+              "\ntags ^(?:v(\\d.*)|(r\\d+))$\nfiles ^(old/)?(core|extra|tiny|tiny_config)\\.[ch](\\.in)?$\nmap ^old/(.*)$ => $1\n"
               "version tiny.h define TINY_VERSION\nbrowse https://example.invalid/{tag}/{path}\n"
               "join release/tiny.c\n  line #include \"tiny.h\"\n  part core.c\n  part extra.c\n  drop #include \"tiny.h\"\n"
+              "join both/pair.c\n  show core.c\n  line #define TINY_PAIR 1\n  maybe config.c\n  maybe core.c\n  part extra.c\n"
               "join split/half.c\n  border // ----\n  erase \"static \"\n  line #include \"tiny.h\"\n  inside core.c\n");
     Result b = run(q(builder) + " --recipes " + q(work / "recipes/libraries.txt") + " --cache " + q(work / "cache") +
                    " --out " + q(work / "tiny.dat"));
@@ -283,7 +288,7 @@ void test_copies() {
     // Every stored version comes back unit for unit.
     Data d = read_data(read(work / "tiny.dat"));
     const Library& lib = d.libraries.at(0);
-    check(lib.releases.size() == 3, "only version tags are releases");
+    check(lib.releases.size() == 4, "only version tags are releases");
     for (const UpstreamFile& f : lib.files)
         lib.each_version(f, [&](std::uint32_t v, const std::vector<std::uint32_t>& seq) {
             check(lib.version_units(f, v) == seq, "a version reads the same both ways");
@@ -346,6 +351,16 @@ void test_copies() {
     write(project("joined") / "tiny.c", joined(next, merged));
     r = scan(project("joined"));
     check(r.code == 0 && r.has("1 as upstream"), "generated file of an unreleased commit: " + r.out);
+
+    // One of its optional parts has never existed.
+    std::string pair = "#define TINY_PAIR 1\n" + core11 + extra11;
+    write(project("pair") / "pair.c", pair);
+    r = scan(project("pair"));
+    check(r.code == 0 && r.has("1 as upstream"), "a joined file with a part missing: " + r.out);
+    replace(pair, "value * 344", "value * 345");
+    write(project("pair") / "pair.c", pair);
+    r = scan(project("pair"));
+    check(r.code == 1 && r.has("https://example.invalid/v1.1/core.c"), "link of a joined file: " + r.out);
 
     // Upstream's own script cut this one out of core.c.
     std::string half = core11.substr(core11.find("int core_step_3"));
