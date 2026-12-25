@@ -82,6 +82,8 @@ private:
         u.last = end_;
         u.size = static_cast<std::uint32_t>(unit_.size());
         u.include = unit_.compare(0, 8, "#include") == 0;
+        u.words = words_;
+        words_ = false;
         out_.units.push_back(u);
         unit_.clear();
     }
@@ -120,6 +122,7 @@ private:
     }
 
     void literal(char q) {
+        words_ = true;
         put(q);
         ++p_;
         while (p_ < s_.size() && s_[p_] != '\n') {
@@ -155,6 +158,7 @@ private:
 
     void word_run() {
         bool number = digit(s_[p_]);
+        words_ |= !number;
         put(s_[p_++]);
         while (p_ < s_.size()) {
             char c = s_[p_];
@@ -201,7 +205,7 @@ private:
     std::size_t p_ = 0;
     std::uint32_t line_ = 1, first_ = 1, end_ = 1;
     std::string unit_;
-    bool gap_ = false, bol_ = true, directive_ = false;
+    bool gap_ = false, bol_ = true, directive_ = false, words_ = false;
     Source out_;
 };
 

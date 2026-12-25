@@ -10,7 +10,7 @@ thirdparty/zlib: zlib 1.2.11 (2017-01-15)
   thirdparty/zlib/inflate.c: changed, compared with 1.2.11
     191: added  if (windowBits > 0 && windowBits < 9) windowBits = 9;
     upstream: https://github.com/madler/zlib/blob/v1.2.11/inflate.c
-26 C/C++ files looked at, 1 library copy found, 1 changed file. Known: 62 libraries, data from 2026-12-25.
+26 C/C++ files looked at, 1 library copy found, 1 changed file. Known: 63 libraries, data from 2026-12-25.
 ```
 
 Update that folder without knowing about line 191 and the patch is gone. The version number in the header does not help: a copy that calls itself 1.2.11 may already have a later fix.
@@ -42,14 +42,13 @@ rsCopied does not say whether a copy is vulnerable. It has no list of security p
 | Settings and command lines | CLI11, cxxopts, inih, linenoise |
 | Tests and logs | Catch2, doctest, GoogleTest, spdlog |
 | 3D and interface | cgltf, Dear ImGui, earcut.hpp, GLM, meshoptimizer, Nuklear, sokol, tinyobjloader |
-| Other | BLAKE3, cpp-httplib, Hedley, hiredis, http-parser, Lua, magic_enum, SQLite, stb, uthash, xxHash |
+| Other | BLAKE3, cpp-httplib, Hedley, hiredis, http-parser, Lua, magic_enum, SQLite, stb, uthash, xxHash, and the Linux kernel's version of xxHash |
 
 `rscopied --list` prints them with the newest version in your data. A copy of anything else is not reported at all, so "no library copy found" means none of these.
 
-Copies it is known to miss:
+It misses SQLite older than 3.5.2 and SQLite's separate source files. It knows the single-file download.
 
-- SQLite older than 3.5.2, and SQLite's separate source files. It knows the single-file download.
-- the version of xxHash that was rewritten for the Linux kernel
+If a library and your project both took a file from a third place, the library is named as the source.
 
 Edits are found by statement. A change inside a comment is not listed, and a long macro counts as one statement.
 
@@ -57,16 +56,18 @@ Edits are found by statement. A change inside a comment is not listed, and a lon
 
 ```yaml
 - uses: actions/checkout@v6
-- uses: Revengesuzuki/rsCopied@v0.2.0
+- uses: Revengesuzuki/rsCopied@v0.3.0
   with:
     path: .
 ```
 
-The step fails if a copy was changed, marks the first edit in every changed file and writes a table to the summary page. It runs on GitHub's x64 Linux and Windows machines. There is no macOS build yet.
+The step fails if a copy was changed, marks the first edit in every changed file and writes a table to the summary page. It runs on GitHub's macOS, x64 Linux and x64 Windows machines.
 
 ## On your computer
 
-Each [release](https://github.com/Revengesuzuki/rsCopied/releases) has a package for x64 Linux and Windows with the program and the library data in it. Unpack it and run `rscopied` on a folder. It does not use the network.
+Each [release](https://github.com/Revengesuzuki/rsCopied/releases) has a package for macOS, x64 Linux and x64 Windows with the program and the library data in it. Unpack it and run `rscopied` on a folder. It does not use the network.
+
+The macOS program runs on Apple silicon and Intel. It is not notarized by Apple, so macOS may refuse to open it if you downloaded it with a browser.
 
 ```
 rscopied [--data FILE] [--all] [--json | --github | --accept | --list] [folder]

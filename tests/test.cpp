@@ -219,6 +219,8 @@ void test_copies() {
     write(up.dir / "README", "tiny\n");
     up.commit("2019-12-01");
     up.git("tag r7");
+    std::string first = run("git -C " + q(up.dir) + " rev-parse HEAD").out;
+    first.resize(first.find_last_not_of("\r\n") + 1);
     const std::string header = "#ifndef TINY_H\n#define TINY_H\n#define TINY_VERSION \"1.0\"\n"
                                "int core_step_1(int value, int limit);\nint core_step_2(int value, int limit);\n"
                                "int extra_step_1(int value, int limit);\n#include <unistd.h>\n#endif\n";
@@ -230,6 +232,12 @@ void test_copies() {
     write(up.dir / "old/tiny.h", h);
     write(up.dir / "old/core.c", core);
     write(up.dir / "old/extra.c", extra);
+    std::string rows, keys = code("keys", 12);
+    for (int i = 0; i < 400; ++i) rows += "    { 0x" + std::to_string(1000 + i * 7) + ", 0x" + std::to_string(20000 + i * 3) + " },\n";
+    keys += "static const unsigned short key_names[400][2] = {\n" + rows + "};\n";
+    write(up.dir / "keys.c", keys);
+    const std::string table = "const int table[][2] = {\n" + rows + "};\n";
+    write(up.dir / "table.c", table);
     up.commit("2020-01-10");
     up.git("tag v1.0");
 
@@ -276,7 +284,7 @@ void test_copies() {
     std::string url = "file://" + std::string(up.dir.generic_string()[0] == '/' ? "" : "/") + up.dir.generic_string();
     write(work / "recipes/libraries.txt",
           "# test\nlibrary tiny\nhome " + url + "\ngit " + url +
-              "\ntags ^(?:v(\\d.*)|(r\\d+))$\nimport-day 2019-12-01\nfiles ^(old/)?(core|extra|tiny|tiny_config)\\.[ch](\\.in)?$\nmap ^old/(.*)$ => $1\n"
+              "\ntags ^(?:v(\\d.*)|(r\\d+))$\nrelease r8 " + first + "\nimport-day 2019-12-01\nfiles ^(old/)?(core|extra|keys|table|tiny|tiny_config)\\.[ch](\\.in)?$\nmap ^old/(.*)$ => $1\n"
               "version tiny.h define TINY_VERSION\nbrowse https://example.invalid/{tag}/{path}\n"
               "join release/tiny.c\n  line #include \"tiny.h\"\n  part core.c\n  part extra.c\n  drop #include \"tiny.h\"\n"
               "join both/pair.c\n  show core.c\n  line #define TINY_PAIR 1\n  maybe config.c\n  maybe core.c\n  part extra.c\n"
@@ -288,8 +296,9 @@ void test_copies() {
     // Every stored version comes back unit for unit.
     Data d = read_data(read(work / "tiny.dat"));
     const Library& lib = d.libraries.at(0);
-    check(lib.releases.size() == 4, "only version tags are releases");
-    check(lib.releases.at(0).label == "r7" && !lib.releases.at(0).day && lib.releases.at(1).day,
+    check(lib.releases.size() == 5, "only version tags and named commits are releases");
+    check(lib.releases.at(0).label == "r7" && !lib.releases.at(0).day && lib.releases.at(1).label == "r8" &&
+              !lib.releases.at(1).day && lib.releases.at(2).day,
           "a release from an import day has no date");
     for (const UpstreamFile& f : lib.files)
         lib.each_version(f, [&](std::uint32_t v, const std::vector<std::uint32_t>& seq) {
@@ -321,6 +330,22 @@ void test_copies() {
     write(project("moved") / "core.c", edit_of(core11));
     r = scan(project("moved"));
     check(r.code == 1 && r.has("https://example.invalid/v1.1/core.c"), "link to the new path: " + r.out);
+
+    // Two projects can have the same table of numbers without one being a copy.
+    std::string decoder = "#include \"unicode.h\"\n";
+    for (int i = 0; i < 12; ++i)
+        decoder += "long decode_" + std::to_string(i) + "(const char* text, unsigned at) {\n    return text[at] ^ mask_" + std::to_string(i) + "(at);\n}\n";
+    write(project("table") / "unicode.c", decoder + "static const unsigned short unicode_table[][2] = {\n" + rows + "};\n");
+    r = scan(project("table"));
+    check(r.code == 0 && r.has("no library copy found"), "a shared table of numbers is not a copy: " + r.out);
+    write(project("numbers") / "table.c", table);
+    r = scan(project("numbers"));
+    check(r.code == 0 && r.has("1 as upstream"), "a file of numbers under its own name: " + r.out);
+    std::string other_key = keys;
+    replace(other_key, "{ 0x1007, 0x20003 }", "{ 0x1007, 0x20004 }");
+    write(project("table") / "unicode.c", other_key);
+    r = scan(project("table"));
+    check(r.code == 1 && r.has("unicode.c: changed"), "an edited number in a renamed copy: " + r.out);
 
     // A formatter, Windows line ends and stripped comments change no code.
     std::string pretty = core11;

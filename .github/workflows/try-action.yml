@@ -7,7 +7,7 @@ on:
       system:
         description: Where to run
         type: choice
-        options: [ubuntu-24.04, windows-2025]
+        options: [ubuntu-24.04, windows-2025, macos-15]
 
 permissions:
   contents: read
@@ -27,7 +27,7 @@ jobs:
           git clone -q --depth 1 -b v1.2.11 https://github.com/madler/zlib clean/zlib
           mkdir edited
           cp -r clean/zlib edited/zlib
-          sed -i 's/^\( *\)state->wbits = (unsigned)windowBits;/\1if (windowBits == 8) windowBits = 9;\n&/' edited/zlib/inflate.c
+          perl -pi -e 's/^( *)(state->wbits = \(unsigned\)windowBits;)/$1if (windowBits == 8) windowBits = 9;\n$1$2/' edited/zlib/inflate.c
           grep -q 'windowBits == 8' edited/zlib/inflate.c
       - uses: ./
         with:

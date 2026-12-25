@@ -45,6 +45,7 @@ struct GitSource {
     std::string url;
     std::optional<std::regex> tags;
     std::int32_t since = 0;
+    std::vector<std::pair<std::string, std::string>> releases; // label, commit
 };
 
 struct Recipe {
@@ -92,10 +93,14 @@ std::vector<Recipe> read_recipes(const fs::path& p) {
         if (key == "home") r.home = value;
         else if (key == "browse") r.browse = value;
         else if (key == "browse-commit") r.browse_commit = value;
-        else if (key == "git") r.gits.push_back({value, {}, 0});
+        else if (key == "git") r.gits.push_back({value, {}, 0, {}});
         else if (key == "tags" && !r.gits.empty()) r.gits.back().tags = std::regex(value);
         else if (key == "since" && !r.gits.empty()) r.gits.back().since = parse_day(value);
-        else if (key == "fork") r.fork = true;
+        else if (key == "release" && !r.gits.empty()) {
+            std::size_t a = value.find(' ');
+            if (a == std::string::npos) throw fail("release needs a label and a commit");
+            r.gits.back().releases.push_back({value.substr(0, a), value.substr(a + 1)});
+        } else if (key == "fork") r.fork = true;
         else if (key == "archives") r.archives = value;
         else if (key == "files") r.files = std::regex(value);
         else if (key == "dates-from") r.dates_from = parse_day(value);
@@ -330,7 +335,17 @@ private:
         }
         log.close();
 
-        std::vector<std::pair<std::int32_t, std::string>> tagged;
+        std::vector<std::pair<std::int32_t, std::string>> tagged; // release, revision
+        auto tagged_as = [&](const std::string& rev, const std::string& tag, const std::string& label) {
+            Pipe when(git + "log -1 --format=" + quote("%cs %as") + " " + quote(rev));
+            when.line(line);
+            std::int32_t d = parse_day(line.substr(0, 10));
+            if (d < src.since) return;
+            std::int32_t rel = add_release(tag, label, r_.author_dates ? parse_day(line.substr(11, 10)) : d);
+            tagged.push_back({rel, rev});
+            for (auto& [path, id] : tree(git, rev))
+                if (std::regex_search(path, r_.files)) found[path].push_back({id, "", "", d, rel, ""});
+        };
         if (src.tags) {
             std::vector<std::string> names;
             Pipe refs(git + "for-each-ref --format=" + quote("%(refname:strip=2)") + " refs/tags");
@@ -342,19 +357,13 @@ private:
                 std::string label = tag;
                 for (std::size_t g = m.size(); g-- > 1;)
                     if (m[g].matched) label = m[g];
-                Pipe when(git + "log -1 --format=" + quote("%cs %as") + " " + quote("refs/tags/" + tag));
-                when.line(line);
-                std::int32_t d = parse_day(line.substr(0, 10));
-                if (d < src.since) continue;
                 // Tags like R_2_6_4 and VER-2-13-3.
                 for (std::size_t i = 1; i + 1 < label.size(); ++i)
                     if ((label[i] == '_' || label[i] == '-') && is_digit(label[i - 1]) && is_digit(label[i + 1])) label[i] = '.';
-                std::int32_t rel = add_release(tag, label, r_.author_dates ? parse_day(line.substr(11, 10)) : d);
-                tagged.push_back({rel, tag});
-                for (auto& [path, id] : tree(git, "refs/tags/" + tag))
-                    if (std::regex_search(path, r_.files)) found[path].push_back({id, "", "", d, rel, ""});
+                tagged_as("refs/tags/" + tag, tag, label);
             }
         }
+        for (auto& [label, commit] : src.releases) tagged_as(commit, commit, label);
 
         // Read each content once, file by file.
         std::vector<std::string> ids;
@@ -456,7 +465,7 @@ private:
         };
         std::vector<State> states;
         for (auto& [commit, day] : commits) states.push_back({commit, commit.substr(0, 10), day, -1, {}});
-        for (auto& [rel, tag] : tagged) states.push_back({"refs/tags/" + tag, "", order_[rel], rel, {}});
+        for (auto& [rel, rev] : tagged) states.push_back({rev, "", order_[rel], rel, {}});
 
         std::vector<std::string> names;
         for (const State& s : states)
@@ -517,9 +526,10 @@ private:
                 fs::path part = dir.string() + ".part";
                 fs::remove_all(part);
                 fs::create_directories(part);
-                // A single header is kept as it is, anything else gets unpacked.
+                // A single source file is kept as it is, anything else gets unpacked.
                 std::string name = url.substr(url.rfind('/') + 1);
-                bool plain = extension_of(name) == ".h" || extension_of(name) == ".hpp";
+                std::string ext = extension_of(name);
+                bool plain = ext == ".h" || ext == ".hpp" || ext == ".c";
                 fs::path file = part / (plain ? "single/" + name : "archive");
                 fs::create_directories(file.parent_path());
                 ::run("curl -fsSL --retry 3 -o " + quote(file.string()) + " " + quote(url));

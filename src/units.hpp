@@ -17,6 +17,7 @@ struct Unit {
     std::uint32_t last = 0;     // last line
     std::uint32_t size = 0;     // characters kept
     bool include = false;       // an #include directive
+    bool words = false;         // has a name or a string in it, not only numbers
 };
 
 struct Source {
