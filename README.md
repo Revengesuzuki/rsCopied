@@ -10,7 +10,7 @@ thirdparty/zlib: zlib 1.2.11 (2017-01-15)
   thirdparty/zlib/inflate.c: changed, compared with 1.2.11
     191: added  if (windowBits > 0 && windowBits < 9) windowBits = 9;
     upstream: https://github.com/madler/zlib/blob/v1.2.11/inflate.c
-26 C/C++ files looked at, 1 library copy found, 1 changed file. Known: 63 libraries, data from 2026-12-25.
+26 C/C++ files looked at, 1 library copy found, 1 changed file. Known: 98 libraries, data from 2026-12-25.
 ```
 
 Update that folder without knowing about line 191 and the patch is gone. The version number in the header does not help: a copy that calls itself 1.2.11 may already have a later fix.
@@ -23,7 +23,7 @@ The code is cut into statements, without comments and layout. Those are compared
 |---|---|
 | as upstream | The code and the comments are upstream's. Blank space may differ. |
 | with other comments | The code is upstream's, the comments are not. |
-| made from a template | Upstream ships the file as `.in` and the build fills in the blanks. |
+| made by the build | Upstream's build made it from an `.in` file, with a generator or in its configure step, so copies differ. |
 | changed | At least 70% of the statements are upstream's, but no upstream version is the same. Every edit is listed. |
 | holds library code | Too different to list edits, for example a library pasted into a bigger file. Shown with `--all`. |
 
@@ -35,28 +35,33 @@ rsCopied does not say whether a copy is vulnerable. It has no list of security p
 
 | Used for | Libraries |
 |---|---|
-| Compression | Brotli, bzip2, lz4, miniz, Snappy, zlib, zlib-ng, zstd, and Chromium's version of zlib |
+| Compression | Brotli, bzip2, lz4, LZMA SDK, miniz, Snappy, zlib, zlib-ng, zstd, and Chromium's version of zlib |
 | Images and fonts | FreeType, libjpeg-turbo, libpng, libwebp, LodePNG, nanosvg, stb_image_resize, tinyexr |
-| Sound | dr_libs, miniaudio, minimp3 |
-| Text and data | cJSON, Expat, fast_float, fmt, jsmn, JsonCpp, nlohmann/json, pugixml, RapidJSON, simdjson, stb_sprintf, tinyxml2, toml++, utfcpp, yaml-cpp |
+| Sound | dr_libs, KISS FFT, miniaudio, minimp3 |
+| Text and data | ArduinoJson, cJSON, Expat, fast_float, fmt, Jansson, jsmn, JsonCpp, Nanopb, nlohmann/json, Parson, PicoJSON, pugixml, RapidJSON, simdjson, stb_sprintf, tinyformat, tinyxml2, toml++, utfcpp, yaml-cpp, yyjson |
 | Settings and command lines | CLI11, cxxopts, inih, linenoise |
-| Tests and logs | Catch2, doctest, GoogleTest, spdlog |
-| 3D and interface | cgltf, Dear ImGui, earcut.hpp, GLM, meshoptimizer, Nuklear, sokol, tinyobjloader |
-| Other | BLAKE3, cpp-httplib, Hedley, hiredis, http-parser, Lua, magic_enum, SQLite, stb, uthash, xxHash, and the Linux kernel's version of xxHash |
+| Tests and logs | Catch2, doctest, Easylogging++, GoogleTest, log.c, munit, spdlog, Unity Test |
+| Hardware and networks | cpp-httplib, ENet, FreeRTOS, HIDAPI, http-parser, lwIP, Mongoose |
+| Math and geometry | earcut.hpp, Eigen, GLM, nanoflann, poly2tri |
+| 3D and interface | cgltf, Dear ImGui, GLFW, ImGuizmo, ImPlot, meshoptimizer, Nuklear, sokol, tinygltf, tinyobjloader |
+| Hashes and ciphers | BLAKE3, Monocypher, MurmurHash, tiny-AES-c, xxHash, and the Linux kernel's version of xxHash |
+| Other | concurrentqueue, Hedley, hiredis, klib, Lemon, Lua, magic_enum, MinHook, pybind11, SQLite, stb, TinyCThread, TLSF, uthash |
 
 `rscopied --list` prints them with the newest version in your data. A copy of anything else is not reported at all, so "no library copy found" means none of these.
 
-It misses SQLite older than 3.5.2 and SQLite's separate source files. It knows the single-file download.
+SQLite is known as the single-file download since 3.5.2 and as separate source files since the beginning. Its generated files are known from 3.5.2 on, and from 2.8.17.
 
 If a library and your project both took a file from a third place, the library is named as the source.
 
 Edits are found by statement. A change inside a comment is not listed, and a long macro counts as one statement.
 
+Your own edits in a file that was made from an `.in` file or by a generator are not found.
+
 ## In GitHub Actions
 
 ```yaml
 - uses: actions/checkout@v6
-- uses: Revengesuzuki/rsCopied@v0.3.0
+- uses: Revengesuzuki/rsCopied@v0.4.0
   with:
     path: .
 ```
@@ -101,7 +106,7 @@ cmake -B build
 cmake --build build
 ```
 
-Put `rscopied.dat` from a release next to the program, or make it from the original repositories and downloads. That needs `git` and `curl`, fetches about three gigabytes the first time and has only been tried on Ubuntu:
+Put `rscopied.dat` from a release next to the program, or make it from the original repositories and downloads. That needs `git` and `curl`, fetches about three and a half gigabytes the first time and has only been tried on Ubuntu:
 
 ```sh
 build/rscopied-build --recipes data/libraries.txt --cache cache --out build/rscopied.dat
