@@ -238,6 +238,11 @@ void test_copies() {
     write(up.dir / "keys.c", keys);
     const std::string table = "const int table[][2] = {\n" + rows + "};\n";
     write(up.dir / "table.c", table);
+    // It ships a digest that everybody uses, once as a file, once in its big one.
+    std::string digest = code("digest", 16);
+    for (std::size_t p = 0; (p = digest.find("total_", p)) != std::string::npos;) digest.replace(p, 6, "sum_");
+    write(up.dir / "digest.c", digest);
+    write(up.dir / "big.c", code("big", 14) + digest);
     up.commit("2020-01-10");
     up.git("tag v1.0");
 
@@ -281,10 +286,20 @@ void test_copies() {
     write(up.dir / "core.c", next);
     up.commit("2021-05-05");
 
-    std::string url = "file://" + std::string(up.dir.generic_string()[0] == '/' ? "" : "/") + up.dir.generic_string();
+    // Only a download of 1.1 has what the build made.
+    const std::string words = code("words", 9);
+    write(work / "download/words.c", words);
+    auto url_of = [](const fs::path& p) {
+        std::string s = p.generic_string();
+        return "file://" + std::string(s[0] == '/' ? "" : "/") + s;
+    };
+    write(work / "recipes/archives/tiny.txt", "1.1 2020-06-10 " + url_of(work / "download/words.c") + "\n");
+
+    std::string url = url_of(up.dir);
     write(work / "recipes/libraries.txt",
           "# test\nlibrary tiny\nhome " + url + "\ngit " + url +
-              "\ntags ^(?:v(\\d.*)|(r\\d+))$\nrelease r8 " + first + "\nimport-day 2019-12-01\nfiles ^(old/)?(core|extra|keys|table|tiny|tiny_config)\\.[ch](\\.in)?$\nmap ^old/(.*)$ => $1\n"
+              "\ntags ^(?:v(\\d.*)|(r\\d+))$\nrelease r8 " + first + "\nimport-day 2019-12-01\narchives tiny.txt\nfiles ^(old/|sub/)?(core|extra|keys|table|tiny|tiny_config|words|big)\\.[ch](\\.in)?$\nmap ^old/(.*)$ => $1\nmap ^words => sub/words\nbuilt ^sub/words\nborrowed ^digest\\.c$\n"
+              "configure core.c #include <stdlib.h> => #include <malloc.h>\nconfigure core.c  => #define CORE_HAVE_LIMITS\n"
               "version tiny.h define TINY_VERSION\nbrowse https://example.invalid/{tag}/{path}\n"
               "join release/tiny.c\n  line #include \"tiny.h\"\n  part core.c\n  part extra.c\n  drop #include \"tiny.h\"\n"
               "join both/pair.c\n  show core.c\n  line #define TINY_PAIR 1\n  maybe config.c\n  maybe core.c\n  part extra.c\n"
@@ -347,6 +362,16 @@ void test_copies() {
     r = scan(project("table"));
     check(r.code == 1 && r.has("unicode.c: changed"), "an edited number in a renamed copy: " + r.out);
 
+    // Both the library and this project took the digest from somebody else.
+    std::string ours_too = "#include \"wrapper.h\"\nstatic int wrapper_ready = 0;\n" + digest;
+    write(project("borrowed") / "wrapper.c", ours_too);
+    write(project("borrowed") / "digest.c", digest);
+    r = scan(project("borrowed"), "--all");
+    check(r.code == 0 && r.has("no library copy found") && !r.has("holds tiny code"), "code from a third place: " + r.out);
+    write(project("borrowed") / "big.c", edit_of(code("big", 14)) + digest);
+    r = scan(project("borrowed"));
+    check(r.code == 1 && r.has("1 library copy found, 1 changed file"), "the library's own file with that code: " + r.out);
+
     // A formatter, Windows line ends and stripped comments change no code.
     std::string pretty = core11;
     for (std::size_t p = 0; (p = pretty.find(") {\n", p)) != std::string::npos;) pretty.replace(p, 4, ")\n{\n");
@@ -362,7 +387,28 @@ void test_copies() {
     replace(made, "@LIMIT@", "4096");
     write(project("template") / "tiny_config.h", made);
     r = scan(project("template"));
-    check(r.code == 0 && r.has("1 made from a template"), "a generated header: " + r.out);
+    check(r.code == 0 && r.has("1 made by the build"), "a generated header: " + r.out);
+
+    // Every build makes this one a little different. Next to the other files it
+    // is part of the same copy, wherever upstream has it.
+    std::string built = words;
+    replace(built, "value * 307", "value * 308");
+    write(project("built") / "sub/words.c", built);
+    write(project("built") / "sub/core.c", core11);
+    write(project("built") / "sub/tiny.h", h11);
+    r = scan(project("built"));
+    check(r.code == 0 && r.has("sub: tiny 1.1 (2020-06-10)") && r.has("3 files: 2 as upstream, 1 made by the build"),
+          "a file the build makes: " + r.out);
+
+    // Upstream's configure step has changed two lines, then somebody a third.
+    std::string set = core11;
+    replace(set, "#include <stdlib.h>\n", "#define CORE_HAVE_LIMITS\n#include <malloc.h>\n");
+    write(project("configured") / "core.c", set);
+    r = scan(project("configured"));
+    check(r.code == 0 && r.has("1 made by the build"), "lines the configure step changes: " + r.out);
+    write(project("configured") / "core.c", edit_of(set));
+    r = scan(project("configured"));
+    check(r.code == 1 && r.has("replaced  int total_9 = value * 345;") && !r.has("malloc.h"), "an edit in a configured file: " + r.out);
 
     // Upstream code between releases is not a local change.
     write(project("snapshot") / "tiny.h", h);
