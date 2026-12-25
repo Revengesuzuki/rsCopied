@@ -15,6 +15,8 @@
 #   browse URL               where to look at a file; {tag} and {path} are filled in
 #   browse-commit URL        same for code that was never released, {tag} is the commit
 #   dates-from YYYY-MM-DD    release dates before this day are not trusted
+#   import-day YYYY-MM-DD    nor on this day, when old releases were put into git
+#   author-dates             releases are as old as their author date says
 #   join PATH                a file upstream generates from the parts below it
 #     show PATH              where links to it should go
 #     line TEXT
@@ -59,7 +61,7 @@ browse https://github.com/zlib-ng/zlib-ng/blob/{tag}/{path}
 library zstd
 home https://github.com/facebook/zstd
 git https://github.com/facebook/zstd
-tags ^v(\d[\d.]*)$
+tags ^v(?!0\.0\.29$)(\d[\d.]*)$
 files ^(lib|zlibWrapper)/.*\.[ch]$
 version zstd.h define ZSTD_VERSION_MAJOR,ZSTD_VERSION_MINOR,ZSTD_VERSION_RELEASE
 browse https://github.com/facebook/zstd/blob/{tag}/{path}
@@ -231,8 +233,12 @@ browse https://github.com/ocornut/imgui/blob/{tag}/{path}
 library libpng
 home https://github.com/pnggroup/libpng
 git https://github.com/pnggroup/libpng
-tags ^v(\d+\.\d+\.\d+)$
-files ^[^/]+\.[ch]$|^(arm|intel|mips|powerpc|loongarch|riscv)/[^/]+\.[ch]$|^scripts/pnglibconf\.h\.prebuilt$
+# Some old tags belong to pngcrush.
+tags ^(?:v(?!0\.|1\.3\.|1\.5\.[38]$|1\.6\.20$)(\d+\.\d+\.\d+)|libpng-(1\.6\.20)-signed)$
+import-day 2009-04-06
+import-day 2009-04-16
+import-day 2011-09-03
+files ^(png(?!crush)|example)[^/]*\.[ch]$|^(arm|intel|mips|powerpc|loongarch|riscv|contrib/(examples|gregbook|libtests|pngexif|pngminim|pngminus|tools|visupng|arm-neon|mips-msa|mips-mmi|powerpc-vsx))/[^/]+\.[ch]$|^scripts/pnglibconf\.h\.prebuilt$
 map ^scripts/pnglibconf\.h\.prebuilt$ => pnglibconf.h
 version png.h define PNG_LIBPNG_VER_STRING
 browse https://github.com/pnggroup/libpng/blob/{tag}/{path}
@@ -406,7 +412,7 @@ library Catch2
 home https://github.com/catchorg/Catch2
 git https://github.com/catchorg/Catch2
 tags ^[vV](\d[\d.]*)$
-files ^single_include/.*\.hpp$|^src/catch2/.*\.(hpp|cpp)$|^extras/catch_amalgamated\.(hpp|cpp)$
+files ^single_include/.*\.hpp$|^src/catch2/.*\.(hpp|cpp)$|^extras/catch_amalgamated\.(hpp|cpp)$|^third_party/clara\.hpp$
 version * after Catch v
 browse https://github.com/catchorg/Catch2/blob/{tag}/{path}
 
@@ -491,6 +497,7 @@ library libjpeg-turbo
 home https://github.com/libjpeg-turbo/libjpeg-turbo
 git https://github.com/libjpeg-turbo/libjpeg-turbo
 tags ^(?:(\d[\d.]*)|(jpeg-\d.*))$
+author-dates
 files ^(src/)?[jc][a-z0-9_-]*\.[ch]$|^simd/.*\.(c|h)$
 map ^src/([^/]+)$ => $1
 browse https://github.com/libjpeg-turbo/libjpeg-turbo/blob/{tag}/{path}
