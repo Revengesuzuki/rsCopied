@@ -1,0 +1,30 @@
+name: test
+
+on:
+  push:
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+    inputs:
+      system:
+        description: Where to run
+        type: choice
+        options: [ubuntu-24.04, windows-2025, macos-15]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}-${{ inputs.system }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ${{ inputs.system || 'ubuntu-24.04' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: cmake -S . -B build
+      - run: cmake --build build --config Release --parallel
+      - run: ctest --test-dir build -C Release --output-on-failure
