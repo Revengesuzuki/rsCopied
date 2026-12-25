@@ -207,26 +207,37 @@ Scan Matcher::scan(const fs::path& root) const {
         if (units.empty()) return;
         const std::string name = base_name(x.path);
 
-        std::map<Place, std::uint32_t> votes;
+        // Two projects can have the same table without one being a copy, so rows
+        // of numbers only count in a file with the right name.
+        struct Votes {
+            std::uint32_t words = 0, all = 0;
+        };
+        std::map<Place, Votes> votes;
         std::unordered_set<std::uint64_t> once;
-        std::uint32_t telling = 0;
+        Votes telling;
         for (const Unit& u : units) {
             if (u.size < kTelling || u.include || !once.insert(u.hash).second) continue;
-            ++telling;
+            ++telling.all;
+            telling.words += u.words;
             if (auto k = index_->units.find(u.hash); k != index_->units.end())
-                for (std::uint32_t i = 0; i < k->second.second; ++i) ++votes[index_->places[k->second.first + i]];
+                for (std::uint32_t i = 0; i < k->second.second; ++i) {
+                    Votes& v = votes[index_->places[k->second.first + i]];
+                    ++v.all;
+                    v.words += u.words;
+                }
         }
         std::vector<std::pair<std::uint32_t, Place>> order;
         if (auto k = index_->codes.find(x.source.code); k != index_->codes.end())
             for (Place at : k->second) {
                 bool named = stem(data_.libraries[at.lib].files[at.file].path) == stem(name);
                 // A handful of lines proves nothing unless the name fits too.
-                if (telling >= 5 || (telling >= 2 && named)) order.push_back({UINT32_MAX, at});
+                if (telling.words >= 5 || (telling.all >= 2 && named)) order.push_back({UINT32_MAX, at});
             }
         bool exact = !order.empty();
-        for (auto [at, n] : votes) {
+        for (auto [at, v] : votes) {
             bool named = stem(data_.libraries[at.lib].files[at.file].path) == stem(name);
-            if (n >= 20 || (named && n >= 5 && n * 2 >= telling)) order.push_back({n, at});
+            std::uint32_t n = named ? v.all : v.words;
+            if (n >= 20 || (named && n >= 5 && n * 2 >= telling.all)) order.push_back({n, at});
         }
         if (order.empty()) return;
         std::sort(order.begin(), order.end(), [](auto& a, auto& b) { return b.first < a.first; });
