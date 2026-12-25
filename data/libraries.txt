@@ -18,7 +18,7 @@
 #   join PATH                a file upstream generates from the parts below it
 #     line TEXT
 #     part PATH
-#     drop REGEX             lines left out of the parts
+#     drop TEXT              a line left out of the parts
 
 library zlib
 home https://github.com/madler/zlib
@@ -92,14 +92,24 @@ join release/miniz.h
   part miniz_tdef.h
   part miniz_tinfl.h
   part miniz_zip.h
-  drop ^#include "miniz(_[a-z]+)?\.h"$
+  drop #include "miniz.h"
+  drop #include "miniz_common.h"
+  drop #include "miniz_tdef.h"
+  drop #include "miniz_tinfl.h"
+  drop #include "miniz_zip.h"
+  drop #include "miniz_export.h"
 join release/miniz.c
   line #include "miniz.h"
   part miniz.c
   part miniz_tdef.c
   part miniz_tinfl.c
   part miniz_zip.c
-  drop ^#include "miniz(_[a-z]+)?\.h"$
+  drop #include "miniz.h"
+  drop #include "miniz_common.h"
+  drop #include "miniz_tdef.h"
+  drop #include "miniz_tinfl.h"
+  drop #include "miniz_zip.h"
+  drop #include "miniz_export.h"
 join header-only/miniz.h
   line #ifndef MINIZ_EXPORT
   line #define MINIZ_EXPORT
@@ -115,7 +125,12 @@ join header-only/miniz.h
   part miniz_tinfl.c
   part miniz_zip.c
   line #endif
-  drop ^#include "miniz(_[a-z]+)?\.h"$
+  drop #include "miniz.h"
+  drop #include "miniz_common.h"
+  drop #include "miniz_tdef.h"
+  drop #include "miniz_tinfl.h"
+  drop #include "miniz_zip.h"
+  drop #include "miniz_export.h"
 
 library stb
 home https://github.com/nothings/stb
