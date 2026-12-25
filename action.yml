@@ -33,7 +33,8 @@ runs:
             cd "$dir.part"
             grep -F "  $package" SHA256SUMS | sha256sum -c --quiet -
             case "$package" in
-              *.zip) unzip -q "$package" ;;
+              # Git Bash has no unzip, and its tar cannot read zip files.
+              *.zip) "${SYSTEMROOT//\\//}/System32/tar.exe" xf "$package" ;;
               *) tar xzf "$package" ;;
             esac
           )
