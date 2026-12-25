@@ -77,6 +77,18 @@ bool plain(const Release& r) {
     return true;
 }
 
+// The highest number, but r131 is not newer than 1.12.0 when a project went from one to the other.
+const Release* newest(const std::vector<const Release*>& all) {
+    const Release* last = nullptr;
+    for (const Release* r : all)
+        if (!last || r->day >= last->day) last = r;
+    auto dotted = [](const Release* r) { return r->label.find('.') != std::string::npos; };
+    const Release* best = last;
+    for (const Release* r : all)
+        if (dotted(r) == dotted(last) && natural_less(best->label, r->label)) best = r;
+    return best;
+}
+
 // The folder all files of a copy sit in.
 std::string folder(const Copy& c) {
     std::string at;
@@ -210,16 +222,13 @@ void print_text(std::ostream& o, const Data& d, const Scan& s, const std::filesy
             if (generated) o << ", " << generated << " made from a template";
             if (changed) o << ", " << changed << " changed";
             o << "\n";
-            const Release* latest = nullptr;
-            std::size_t later = 0;
+            std::vector<const Release*> later;
             for (std::size_t r = 0; r < lib.releases.size(); ++r)
                 if (plain(lib.releases[r]) && (c.snapshot ? lib.releases[r].day > c.snapshot
-                                                          : !c.releases.empty() && r > c.releases.back())) {
-                    ++later;
-                    if (!latest || natural_less(latest->label, lib.releases[r].label)) latest = &lib.releases[r];
-                }
-            if (latest)
-                o << "  " << plural(later, "later release") << ", latest " << latest->label
+                                                          : !c.releases.empty() && r > c.releases.back()))
+                    later.push_back(&lib.releases[r]);
+            if (const Release* latest = newest(later))
+                o << "  " << plural(later.size(), "later release") << ", latest " << latest->label
                   << (latest->day ? " (" + format_day(latest->day) + ")" : "") << "\n";
         }
         for (const FileMatch& m : c.files) {
@@ -357,10 +366,10 @@ void print_github(std::ostream& o, std::ostream& summary, const Data& d, const S
 void print_libraries(std::ostream& o, const Data& d) {
     for (const Library& lib : d.libraries) {
         o << lib.name;
-        const Release* latest = nullptr;
+        std::vector<const Release*> all;
         for (const Release& r : lib.releases)
-            if (plain(r) && (!latest || natural_less(latest->label, r.label))) latest = &r;
-        if (latest) o << ", up to " << latest->label;
+            if (plain(r)) all.push_back(&r);
+        if (const Release* latest = newest(all)) o << ", up to " << latest->label;
         else {
             std::int32_t day = 0;
             for (const UpstreamFile& f : lib.files)
