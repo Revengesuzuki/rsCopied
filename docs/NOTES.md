@@ -5,7 +5,8 @@ State on 26 December 2026, after 0.4.0. Findings in other people's projects are 
 ## Where things stand
 
 - 0.1.0 to 0.4.0 are published as pre-releases. 0.4.0 knows 98 libraries and has packages for macOS, x64 Linux and x64 Windows.
-- The Action was tried on all three systems with 0.3.0, with a clean copy, an edited copy and an accepted edit.
+- The Action was tried on all three systems with 0.3.0 and on Linux with 0.4.0, with a clean copy, an edited copy and an accepted edit.
+- The published Linux package of 0.4.0 gave the same results on set 4 as the local build.
 - 0.3.0 was measured on sets 1 to 3. 0.4.0 was measured on set 4 and, to look for new false alarms, once more on 96 of the 170 older projects.
 
 | Set | How it was chosen | Files | As upstream | Other comments | Changed | Made by the build | Holds library code |
@@ -43,7 +44,7 @@ Dates: development until 20 January 2027, only checks and bug fixes from 21 Janu
 
 - SQLite before 3.5.2 has no single-file download. 3.6.16.1, 3.9.3, 3.12.0, 3.12.1, 3.18.1 and 3.18.2 have no archive either. `parse.c` and the other generated files are missing for the same versions, except 2.8.17.
 - If a library and a project both took a file from a third place, the library is named as the source. Seen with number formatting code, CRC code for POWER and a list of HTTP status texts. If upstream has that code in a file of its own, `borrowed` helps.
-- Nobody sees edits in files marked `built` or made from an `.in` file.
+- Local edits in files marked `built` or made from an `.in` file do not fail the check.
 - A library rewritten in another style, such as Lua 3.1 turned into C++, is mostly "holds library code".
 - The macOS program is not notarized.
 - A formatter that breaks a macro over several lines adds backslashes, so such a file is "with other comments" even if the comments are the same.
@@ -80,6 +81,6 @@ python3 tools/tags.py cache
 
 1. Branch `next` from `main`, open a pull request, merge it, delete the branch. The tests run on Linux when `main` changes. Windows and macOS are started by hand.
 2. Raise the version in `CMakeLists.txt`, `action.yml` and the example in `README.md`. They must match the tag.
-3. Make a draft pre-release with the new tag, then run the `release` workflow once. With 0.3.0 it took about 11 minutes, most of them for the library data. The data for 0.4.0 takes about 8 minutes with a full cache. `data_from` reuses the data of an older release.
+3. Make a draft pre-release with the new tag, then run the `release` workflow once. With 0.4.0 it took 23 minutes, 20 of them on Linux for the library data. `data_from` reuses the data of an older release.
 4. Download the packages, check `SHA256SUMS`, run one on the measured projects and compare with `measure.py compare`. Then publish.
 5. Run `try the action` once for each system that is affected.
