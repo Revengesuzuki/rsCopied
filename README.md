@@ -41,7 +41,7 @@ A copy of anything else is not reported at all. "No library copy found" means no
 
 ## Build
 
-You need CMake 3.20 and a C++20 compiler. GCC 13 and Clang 18 on Ubuntu 24.04 are what it has been tried with. It has not been run on Windows or macOS yet.
+You need CMake 3.20 and a C++20 compiler. The tests pass on Ubuntu 24.04 (GCC 13 and Clang 18), Windows Server 2025 and macOS 15. The complete library data and real projects have only been tried on Ubuntu.
 
 ```sh
 cmake -B build
