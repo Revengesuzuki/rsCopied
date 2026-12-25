@@ -1,0 +1,411 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Usage: rscopied-test PATH-OF-rscopied PATH-OF-rscopied-build
+// The second half makes a small library with a git history of its own, builds
+// data from it and checks what rscopied says about pasted copies.
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <random>
+#include <stdexcept>
+#include <string>
+
+#include "data.hpp"
+#include "diff.hpp"
+#include "units.hpp"
+
+#ifdef _WIN32
+#define popen _popen
+#define pclose _pclose
+#else
+#include <sys/wait.h>
+#endif
+
+namespace fs = std::filesystem;
+using namespace rsc;
+
+namespace {
+
+int failures = 0;
+
+void check(bool ok, const std::string& what) {
+    if (ok) return;
+    ++failures;
+    std::cerr << "FAILED: " << what << "\n";
+}
+
+bool same_code(std::string_view a, std::string_view b) { return split_units(a).code == split_units(b).code; }
+
+void test_units() {
+    check(same_code("int f(int a){return a;}", "int f ( int a )\n{\n\treturn a;\n}\n"), "layout is ignored");
+    check(same_code("int a; // one\nint b;", "int a;\r\n/* two\n lines */ int b;\r\n"), "comments and line ends are ignored");
+    check(same_code("\xef\xbb\xbfint a;", "int a;"), "byte order mark is ignored");
+    check(!same_code("int a;", "inta;"), "words stay apart");
+    check(!same_code("a = b - -c;", "a = b --c;"), "operators stay apart");
+    check(same_code("f( (a) );\nT<U<int> > x;", "f((a));\nT<U<int>> x;"), "blanks between brackets are ignored");
+    check(!same_code("a = b & &c;", "a = b && c;"), "address-of stays apart");
+    check(!same_code("s = \"a b\";", "s = \"ab\";"), "blanks in strings count");
+    check(!same_code("s = \"//x\";", "s = \"//y\";"), "a string is not a comment");
+    check(!same_code("s = \"\\\"//x\"; t;", "s = \"\\\"//y\"; t;"), "an escaped quote does not end a string");
+    check(!same_code("s = R\"x(a\"//b)x\";", "s = R\"x(a\"//c)x\";"), "raw strings");
+    check(!same_code("n = 1'000; //a\nx;", "n = 1'000; //a\ny;"), "digit separators do not open a character");
+    check(!same_code("#define A (x)\n", "#define A(x)\n"), "macro with and without arguments");
+    check(same_code("#  define A \\\n  1\n", "#define A 1\n"), "directives over several lines");
+    check(same_code("x = 1; /* a // b */ y;", "x = 1; y;"), "a line comment inside a block comment");
+    check(!same_code("a; // b \\\nc;\nd;", "a;\nc;\nd;"), "a line comment can go on");
+    check(split_units("").units.empty() && split_units("// only\n").units.empty(), "nothing but comments");
+
+    Source s = split_units("int a;\n\n#include <x.h>\nint b\n  = 2;\n");
+    check(s.units.size() == 3, "three units");
+    if (s.units.size() == 3) {
+        check(s.units[0].line == 1 && s.units[1].line == 3 && s.units[2].line == 4 && s.units[2].last == 5, "unit lines");
+        check(!s.units[0].include && s.units[1].include, "include directives are known");
+    }
+    // Damaged input must not hang or read past the end.
+    for (std::string t : {"\"", "'", "/*", "R\"(", "R\"", "#", "\\", "#define A \\", "/", "\xef\xbb", "1'"})
+        split_units(t);
+}
+
+void test_diff() {
+    std::mt19937 rng(20261225);
+    for (int round = 0; round < 400; ++round) {
+        std::vector<std::uint64_t> a(rng() % 60), b;
+        for (auto& x : a) x = rng() % 12;
+        for (auto x : a) {
+            if (rng() % 6 == 0) continue;
+            b.push_back(rng() % 8 == 0 ? rng() % 12 : x);
+            if (rng() % 9 == 0) b.push_back(rng() % 12);
+        }
+        std::vector<std::uint64_t> out;
+        std::uint32_t at = 0;
+        bool ordered = true;
+        for (const Hunk& h : diff(a, b)) {
+            ordered = ordered && h.a0 >= at && h.a1 >= h.a0 && h.b1 >= h.b0;
+            out.insert(out.end(), a.begin() + at, a.begin() + h.a0);
+            out.insert(out.end(), b.begin() + h.b0, b.begin() + h.b1);
+            at = h.a1;
+        }
+        out.insert(out.end(), a.begin() + at, a.end());
+        check(ordered && out == b, "a diff turns one side into the other");
+    }
+    // Large enough to need anchors.
+    std::vector<std::uint64_t> a(5000), b;
+    for (std::size_t i = 0; i < a.size(); ++i) a[i] = i * 7 + 1;
+    b = a;
+    b.erase(b.begin() + 10);
+    b.insert(b.begin() + 4000, 3);
+    b[2500] = 5;
+    check(diff(a, b).size() == 3, "small edits in a long file stay small");
+}
+
+void test_versions() {
+    VersionRule m{"a.h", "", {"A_MAJOR", "A_MINOR"}}, t{"*", "lib - v", {}};
+    check(stated_version(m, "a.h", "#define A_MAJOR 2\n# define A_MINOR (3)\n") == "2.3", "version in macros");
+    check(stated_version(m, "a.h", "#if A_MAJOR > 1\n#define A_MAJOR_X 9\n#define A_MAJOR 2\n").empty(), "one macro missing");
+    check(stated_version(m, "b.h", "#define A_MAJOR 2\n#define A_MINOR 3\n").empty(), "another file");
+    check(stated_version(t, "x.h", "/* lib - v1.16. free") == "1.16", "version in a heading");
+}
+
+fs::path work;
+std::string program, builder;
+
+void write(const fs::path& p, const std::string& text) {
+    fs::create_directories(p.parent_path());
+    std::ofstream f(p, std::ios::binary);
+    f << text;
+    if (!f.flush()) throw std::runtime_error("cannot write " + p.string());
+}
+
+std::string read(const fs::path& p) {
+    std::ifstream f(p, std::ios::binary);
+    return {std::istreambuf_iterator<char>(f), {}};
+}
+
+struct Result {
+    int code = -1;
+    std::string out;
+    bool has(const std::string& s) const { return out.find(s) != std::string::npos; }
+};
+
+Result run(const std::string& cmd) {
+    Result r;
+    std::FILE* p = popen((cmd + " 2>&1").c_str(), "r");
+    if (!p) throw std::runtime_error("cannot run " + cmd);
+    char b[4096];
+    for (std::size_t n; (n = std::fread(b, 1, sizeof b, p)) > 0;) r.out.append(b, n);
+    r.code = pclose(p);
+#ifndef _WIN32
+    r.code = WIFEXITED(r.code) ? WEXITSTATUS(r.code) : -1;
+#endif
+    return r;
+}
+
+std::string q(const fs::path& p) { return "\"" + p.string() + "\""; }
+
+void replace(std::string& s, const std::string& a, const std::string& b) {
+    std::size_t p = s.find(a);
+    if (p == std::string::npos) throw std::runtime_error("test text not found: " + a);
+    s.replace(p, a.size(), b);
+}
+
+// A C file with n functions that share nothing with another tag.
+std::string code(const std::string& tag, int n) {
+    std::string s = "/* " + tag + " */\n#include <stdlib.h>\n#include \"tiny.h\"\n\n";
+    for (int i = 0; i < n; ++i) {
+        std::string k = std::to_string(i);
+        s += "int " + tag + "_step_" + k + "(int value, int limit) {\n";
+        s += "    int total_" + k + " = value * " + std::to_string(i * 37 + 11) + ";\n";
+        s += "    if (total_" + k + " > limit) {\n";
+        s += "        " + tag + "_report(\"step " + k + "\", total_" + k + ");\n";
+        s += "        return limit;\n    }\n";
+        s += "    return total_" + k + " + " + k + ";\n}\n\n";
+    }
+    return s;
+}
+
+struct Upstream {
+    fs::path dir = work / "upstream";
+    int minute = 0;
+
+    void git(const std::string& args) {
+        Result r = run("git -C " + q(dir) + " -c user.name=tester -c user.email=tester@example.invalid "
+                       "-c commit.gpgsign=false -c tag.gpgsign=false -c core.autocrlf=false " + args);
+        if (r.code != 0) throw std::runtime_error("git " + args + ": " + r.out);
+    }
+    void commit(const std::string& day) {
+        std::string when = day + "T12:" + (minute < 10 ? "0" : "") + std::to_string(minute) + ":00Z";
+        ++minute;
+#ifdef _WIN32
+        _putenv_s("GIT_COMMITTER_DATE", when.c_str());
+#else
+        setenv("GIT_COMMITTER_DATE", when.c_str(), 1);
+#endif
+        git("add -A");
+        git("commit -q --allow-empty -m step --date " + when);
+    }
+};
+
+Result scan(const fs::path& project, const std::string& more = "") {
+    return run(q(program) + " --data " + q(work / "tiny.dat") + " " + more + " " + q(project));
+}
+
+void test_copies() {
+    // The library: 1.0, 1.1, a side branch merged by hand, 1.2, then a commit
+    // nobody released.
+    Upstream up;
+    fs::create_directories(up.dir);
+    up.git("init -q -b main");
+    const std::string header = "#ifndef TINY_H\n#define TINY_H\n#define TINY_VERSION \"1.0\"\n"
+                               "int core_step_1(int value, int limit);\nint core_step_2(int value, int limit);\n"
+                               "int extra_step_1(int value, int limit);\n#include <unistd.h>\n#endif\n";
+    std::string h = header, core = code("core", 12), extra = code("extra", 9);
+    write(up.dir / "old/tiny.h", h);
+    write(up.dir / "old/core.c", core);
+    write(up.dir / "old/extra.c", extra);
+    up.commit("2020-01-10");
+    up.git("tag v1.0");
+
+    fs::remove_all(up.dir / "old");
+    replace(h, "1.0", "1.1");
+    replace(core, "return limit;", "return limit - 1;");
+    const std::string h11 = h, core11 = core, extra11 = extra;
+    write(up.dir / "tiny.h", h);
+    write(up.dir / "core.c", core);
+    write(up.dir / "extra.c", extra);
+    up.commit("2020-06-10");
+    up.git("tag v1.1");
+
+    up.git("checkout -q -b side");
+    replace(extra, "value * 11", "value * 12");
+    write(up.dir / "extra.c", extra);
+    up.commit("2020-07-01");
+    up.git("checkout -q main");
+    std::string ours = extra11;
+    replace(ours, "return total_8 + 8;", "return total_8 + 9;");
+    write(up.dir / "extra.c", ours);
+    up.commit("2020-07-02");
+    up.git("merge -q -s ours --no-commit side");
+    std::string merged = extra;
+    replace(merged, "return total_8 + 8;", "return total_8 + 9;");
+    write(up.dir / "extra.c", merged);
+    up.commit("2020-07-03");
+
+    replace(h, "1.1", "1.2");
+    replace(core, "    int total_5 = value * 196;\n", "    if (value < 0) return core_refuse(value);\n    int total_5 = value * 196;\n");
+    replace(core, "return total_10 + 10;", "return total_10 + 20;");
+    replace(core, "return total_11 + 11;", "return total_11 + 21;");
+    write(up.dir / "tiny.h", h);
+    write(up.dir / "core.c", core);
+    up.commit("2021-02-01");
+    up.git("tag v1.2");
+    up.git("tag not-a-release");
+
+    std::string next = core;
+    replace(next, "core_report(\"step 7\", total_7);", "core_warn(\"step 7\", total_7);");
+    write(up.dir / "core.c", next);
+    up.commit("2021-05-05");
+
+    std::string url = "file://" + std::string(up.dir.generic_string()[0] == '/' ? "" : "/") + up.dir.generic_string();
+    write(work / "recipes/libraries.txt",
+          "# test\nlibrary tiny\nhome " + url + "\ngit " + url +
+              "\ntags ^v(\\d.*)$\nfiles ^(old/)?(core|extra|tiny)\\.[ch]$\nmap ^old/(.*)$ => $1\n"
+              "version tiny.h define TINY_VERSION\nbrowse https://example.invalid/{tag}/{path}\n"
+              "join release/tiny.c\n  line #include \"tiny.h\"\n  part core.c\n  part extra.c\n  drop ^#include \"tiny\\.h\"$\n");
+    Result b = run(q(builder) + " --recipes " + q(work / "recipes/libraries.txt") + " --cache " + q(work / "cache") +
+                   " --out " + q(work / "tiny.dat"));
+    check(b.code == 0, "the data builds: " + b.out);
+
+    // Every stored version comes back unit for unit.
+    Data d = read_data(read(work / "tiny.dat"));
+    const Library& lib = d.libraries.at(0);
+    check(lib.releases.size() == 3, "only version tags are releases");
+    for (const UpstreamFile& f : lib.files)
+        lib.each_version(f, [&](std::uint32_t v, const std::vector<std::uint32_t>& seq) {
+            check(lib.version_units(f, v) == seq, "a version reads the same both ways");
+            if (f.path == "core.c" && f.versions[v].code == split_units(next).code) {
+                std::vector<std::uint64_t> want, got;
+                for (const Unit& u : split_units(next).units) want.push_back(u.hash);
+                for (std::uint32_t u : seq) got.push_back(lib.units[u]);
+                check(want == got, "stored units match the source");
+            }
+        });
+
+    auto project = [&](const std::string& name) { return work / "projects" / name; };
+    Result r;
+
+    write(project("plain") / "lib/tiny/tiny.h", h11);
+    write(project("plain") / "lib/tiny/core.c", core11);
+    write(project("plain") / "lib/tiny/extra.c", extra11);
+    r = scan(project("plain"));
+    check(r.code == 0 && r.has("lib/tiny: tiny 1.1 (2020-06-10)") && r.has("3 as upstream"), "plain copy: " + r.out);
+    check(r.has("1 later release, latest 1.2"), "later releases are counted: " + r.out);
+
+    // A formatter, Windows line ends and stripped comments change no code.
+    std::string pretty = core11;
+    for (std::size_t p = 0; (p = pretty.find(") {\n", p)) != std::string::npos;) pretty.replace(p, 4, ")\n{\n");
+    for (std::size_t p = 0; (p = pretty.find("    ", p)) != std::string::npos; ++p) pretty.replace(p, 4, "\t");
+    for (std::size_t p = 0; (p = pretty.find('\n', p)) != std::string::npos; p += 2) pretty.replace(p, 1, "\r\n");
+    replace(pretty, "/* core */", "// formatted");
+    write(project("pretty") / "core.cpp", pretty);
+    r = scan(project("pretty"));
+    check(r.code == 0 && r.has("1 with other comments"), "formatted copy: " + r.out);
+
+    // Upstream code between releases is not a local change.
+    write(project("snapshot") / "tiny.h", h);
+    write(project("snapshot") / "core.c", next);
+    r = scan(project("snapshot"));
+    check(r.code == 0 && r.has("core.c: from commit ") && r.has("2021-05-05"), "unreleased upstream code: " + r.out);
+
+    auto joined = [&](std::string a, std::string b) {
+        replace(a, "#include \"tiny.h\"\n", "");
+        replace(b, "#include \"tiny.h\"\n", "");
+        return "#include \"tiny.h\"\n" + a + b;
+    };
+    write(project("joined") / "tiny.c", joined(next, merged));
+    r = scan(project("joined"));
+    check(r.code == 0 && r.has("1 as upstream"), "generated file of an unreleased commit: " + r.out);
+
+    write(project("merge") / "extra.c", merged);
+    r = scan(project("merge"));
+    check(r.code == 0 && r.has("1 as upstream"), "code that only a merge produced: " + r.out);
+
+    std::string edit = core11;
+    replace(edit, "value * 344", "value * 345");
+    std::size_t line = 1 + std::count(edit.begin(), edit.begin() + edit.find("value * 345"), '\n');
+    write(project("edit") / "core.c", edit);
+    write(project("edit") / "extra.c", extra11);
+    r = scan(project("edit"));
+    check(r.code == 1 && r.has("core.c: changed, compared with 1.1") && r.has("    " + std::to_string(line) + ": replaced"),
+          "one edited line: " + r.out);
+    check(r.has("https://example.invalid/v1.1/core.c") && r.has("1 changed file"), "the upstream file is named: " + r.out);
+
+    std::string back = core11;
+    replace(back, "    int total_5 = value * 196;\n", "    if (value < 0) return core_refuse(value);\n    int total_5 = value * 196;\n");
+    replace(back, "value * 48;", "value * 49;");
+    write(project("backport") / "core.c", back);
+    write(project("backport") / "tiny.h", h11);
+    r = scan(project("backport"));
+    check(r.code == 1 && r.has("added (upstream has this later)  if (value < 0)"), "a backport is still a change: " + r.out);
+
+    // The added line exists in another file of the library. It is still local.
+    std::string inc = core11;
+    replace(inc, "#include <stdlib.h>\n", "#include <stdlib.h>\n#include <unistd.h>\n");
+    write(project("include") / "core.c", inc);
+    r = scan(project("include"));
+    check(r.code == 1 && r.has("3: added  #include <unistd.h>"), "a line known from another file: " + r.out);
+
+    std::string cut = core11;
+    replace(cut, "        core_report(\"step 9\", total_9);\n", "");
+    write(project("cut") / "core.c", cut);
+    r = scan(project("cut"));
+    check(r.code == 1 && r.has("1 upstream statement missing before this line"), "a removed line: " + r.out);
+
+    write(project("mixed") / "tiny.h", h11);
+    write(project("mixed") / "extra.c", extra11);
+    write(project("mixed") / "core.c", core);
+    r = scan(project("mixed"));
+    check(r.code == 0 && r.has("core.c: from 1.2"), "a file of another release: " + r.out);
+
+    std::string other = "#include <stdlib.h>\n#include \"tiny.h\"\n";
+    for (int i = 0; i < 30; ++i)
+        other += "double area_" + std::to_string(i) + "(double side) {\n    side += margin[" + std::to_string(i) +
+                 "];\n    return side * side;\n}\n";
+    write(project("other") / "core.c", other);
+    write(project("other") / "tiny.h", "#ifndef TINY_H\n#define TINY_H\nint nothing_in_common(void);\n#endif\n");
+    r = scan(project("other"));
+    check(r.code == 0 && r.has("no library copy found"), "same names, other code: " + r.out);
+
+    std::string big = code("own", 60) + core11;
+    write(project("inside") / "all.c", big);
+    r = scan(project("inside"), "--all");
+    check(r.code == 0 && r.has("all.c: holds tiny code"), "library code inside a bigger file: " + r.out);
+
+    r = scan(project("edit"), "--json");
+    check(r.code == 1 && r.has("\"state\":\"changed\"") && r.has("\"line\":" + std::to_string(line)), "json: " + r.out);
+
+    check(scan(project("missing")).code == 2, "a missing folder is an error");
+    std::string bytes = read(work / "tiny.dat");
+    for (std::size_t at : {std::size_t(0), bytes.size() / 3, bytes.size() - 1}) {
+        std::string bad = bytes;
+        bad[at] = static_cast<char>(bad[at] ^ 0x20);
+        bool caught = false;
+        try {
+            read_data(bad);
+        } catch (const std::runtime_error&) {
+            caught = true;
+        }
+        check(caught, "a damaged data file is refused");
+    }
+    write(work / "bad.dat", bytes.substr(0, bytes.size() / 2));
+    r = run(q(program) + " --data " + q(work / "bad.dat") + " " + q(project("plain")));
+    check(r.code == 2 && r.has("damaged"), "damaged data ends with 2: " + r.out);
+}
+
+} // namespace
+
+int main(int argc, char** argv) try {
+    if (argc != 3) {
+        std::cerr << "usage: rscopied-test RSCOPIED RSCOPIED-BUILD\n";
+        return 2;
+    }
+    program = argv[1];
+    builder = argv[2];
+    work = fs::temp_directory_path() / ("rscopied-test-" + std::to_string(std::random_device{}()));
+    fs::create_directories(work);
+    test_units();
+    test_diff();
+    test_versions();
+    test_copies();
+    if (failures) {
+        std::cerr << failures << " failed, files left in " << work.string() << "\n";
+        return 1;
+    }
+    fs::remove_all(work);
+    std::cout << "all passed\n";
+} catch (const std::exception& e) {
+    std::cerr << "rscopied-test: " << e.what() << "\n";
+    return 1;
+}
