@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -6,6 +7,7 @@
 #include <stdexcept>
 #include <string>
 
+#include "accept.hpp"
 #include "report.hpp"
 
 namespace fs = std::filesystem;
@@ -22,10 +24,14 @@ constexpr const char* kHelp =
     "  --json        print JSON\n"
     "  --all         list unchanged files, every edit, and files that only hold\n"
     "                some library code\n"
+    "  --accept      write the changed files to rscopied.accept in the folder;\n"
+    "                they are not reported again until they are edited again\n"
+    "  --github      print marks and a summary for GitHub Actions\n"
+    "  --list        print the libraries it knows\n"
     "  --version     print the version\n"
     "\n"
-    "Exit code: 0 no changed copy, 1 a copy was changed, 2 something could not\n"
-    "be checked.\n";
+    "Exit code: 0 no changed copy (or all accepted), 1 a copy was changed,\n"
+    "2 something could not be checked.\n";
 
 fs::path beside_program(const char* argv0) {
     std::error_code ec;
@@ -41,7 +47,7 @@ fs::path beside_program(const char* argv0) {
 
 int main(int argc, char** argv) try {
     fs::path root = ".", data = beside_program(argv[0]);
-    bool as_json = false, all = false, have_root = false;
+    bool as_json = false, all = false, github = false, accept = false, list = false, have_root = false;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         if (a == "--help" || a == "-h") {
@@ -54,20 +60,55 @@ int main(int argc, char** argv) try {
         }
         if (a == "--json") as_json = true;
         else if (a == "--all") all = true;
+        else if (a == "--github") github = true;
+        else if (a == "--accept") accept = true;
+        else if (a == "--list") list = true;
         else if (a == "--data" && i + 1 < argc) data = argv[++i];
         else if (a.size() > 1 && a[0] == '-') throw std::runtime_error("unknown option " + a);
         else if (have_root) throw std::runtime_error("give one folder");
         else root = a, have_root = true;
     }
+    if (as_json + github + accept + list > 1)
+        throw std::runtime_error("use only one of --json, --github, --accept and --list");
     std::ifstream f(data, std::ios::binary);
     if (!f) throw std::runtime_error("no library data at " + data.string());
     rsc::Data d = rsc::read_data({std::istreambuf_iterator<char>(f), {}});
+    if (list) {
+        rsc::print_libraries(std::cout, d);
+        return 0;
+    }
     rsc::Matcher matcher(d);
     rsc::Scan s = matcher.scan(root);
-    if (as_json) rsc::print_json(std::cout, d, s);
-    else rsc::print_text(std::cout, d, s, root, all);
+    const fs::path accept_file = root / rsc::kAcceptFile;
+    if (accept) {
+        if (!s.unread.empty()) {
+            for (const std::string& u : s.unread) std::cerr << "not checked: " << u << "\n";
+            throw std::runtime_error("nothing accepted, because some files could not be checked");
+        }
+        std::size_t n = rsc::write_accept_file(accept_file, s);
+        std::cout << accept_file.string() << ": " << n << (n == 1 ? " changed file" : " changed files") << " accepted\n";
+        return 0;
+    }
+    rsc::Accepted known = rsc::apply_accept_file(accept_file, s);
+    if (as_json) {
+        rsc::print_json(std::cout, d, s);
+    } else if (github) {
+        std::string prefix;
+        if (const char* w = std::getenv("GITHUB_WORKSPACE")) {
+            fs::path rel = fs::weakly_canonical(root).lexically_relative(fs::weakly_canonical(w));
+            if (!rel.empty() && rel != "." && *rel.begin() != "..") prefix = rel.generic_string() + "/";
+        }
+        const char* page = std::getenv("GITHUB_STEP_SUMMARY");
+        std::ofstream summary;
+        if (page) summary.open(page, std::ios::binary | std::ios::app);
+        rsc::print_github(std::cout, summary, d, s, root, prefix);
+    } else {
+        rsc::print_text(std::cout, d, s, root, all);
+    }
     std::cout.flush();
     if (!std::cout) throw std::runtime_error("cannot write the report");
+    for (const std::string& p : known.outdated)
+        std::cerr << "rscopied: " << rsc::kAcceptFile << " no longer covers " << p << "\n";
     rsc::Totals t = rsc::count(s);
     return t.changed ? 1 : t.unread ? 2 : 0;
 } catch (const std::exception& e) {

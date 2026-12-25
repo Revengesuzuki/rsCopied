@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <fstream>
+#include <random>
 #include <set>
 
 namespace rsc {
@@ -52,7 +53,9 @@ std::string copy_version(const Copy& c) {
         if (c.releases.size() == 1) return name(c.releases[0]);
         return name(c.releases.front()) + " to " + name(c.releases.back());
     }
-    // No release fits: name the version if all files agree on one.
+    if (c.snapshot) return (c.stated.empty() ? "" : c.stated + ", ") + "unreleased code of " + format_day(c.snapshot) +
+                           (c.commit.empty() ? "" : " (commit " + c.commit + ")");
+    // The library has no releases: name the version if all files agree on one.
     std::set<std::string> names;
     for (const FileMatch& m : c.files)
         if (m.state != State::part) names.insert(origin(c, m));
@@ -100,9 +103,17 @@ std::string link(const Copy& c, const FileMatch& m) {
         if (!lib.browse_commit.empty()) s = lib.browse_commit;
     }
     const std::string& path = v.path ? lib.strings[v.path] : upstream(c, m).path;
+    if (path.compare(0, 8, "https://") == 0) return path;
     for (auto [key, to] : {std::pair<std::string, std::string>{"{tag}", ref}, {"{path}", path}})
         if (std::size_t p = s.find(key); p != std::string::npos) s.replace(p, key.size(), to);
     return s;
+}
+
+// File names can hold anything, line breaks and terminal codes included.
+std::string shown(std::string_view s) {
+    std::string o;
+    for (char c : s) o += static_cast<unsigned char>(c) < 0x20 || c == 0x7f ? '?' : c;
+    return o;
 }
 
 std::string json(std::string_view s) {
@@ -148,6 +159,7 @@ const char* state_name(State s) {
     case State::same: return "same";
     case State::layout: return "comments";
     case State::changed: return "changed";
+    case State::generated: return "generated";
     case State::part: return "part";
     }
     return "";
@@ -163,8 +175,8 @@ Totals count(const Scan& s) {
             if (m.state == State::part) continue;
             whole = true;
             ++t.files;
-            if (m.state == State::changed) ++t.changed;
-            else if (!c.library->releases.empty() && !released(c, m)) ++t.unreleased;
+            if (m.state == State::changed) ++(m.accepted ? t.accepted : t.changed);
+            
         }
         t.copies += whole;
     }
@@ -176,22 +188,29 @@ void print_text(std::ostream& o, const Data& d, const Scan& s, const std::filesy
     constexpr std::size_t kEdits = 6;
     for (const Copy& c : s.copies) {
         const Library& lib = *c.library;
-        std::size_t whole = 0, same = 0, layout = 0;
+        std::size_t whole = 0, same = 0, layout = 0, generated = 0, changed = 0;
         for (const FileMatch& m : c.files) {
             whole += m.state != State::part;
             same += m.state == State::same;
             layout += m.state == State::layout;
+            generated += m.state == State::generated;
+            changed += m.state == State::changed;
         }
         if (whole) {
-            o << folder(c) << ": " << lib.name << " " << copy_version(c) << "\n";
+            o << shown(folder(c)) << ": " << lib.name << " " << copy_version(c) << "\n";
             o << "  " << plural(whole, "file") << ": " << same << " as upstream";
             if (layout) o << ", " << layout << " with other comments";
-            if (whole > same + layout) o << ", " << whole - same - layout << " changed";
+            if (generated) o << ", " << generated << " made from a template";
+            if (changed) o << ", " << changed << " changed";
             o << "\n";
             const Release* latest = nullptr;
             std::size_t later = 0;
-            for (std::size_t r = c.releases.empty() ? lib.releases.size() : c.releases.back() + 1; r < lib.releases.size(); ++r)
-                if (plain(lib.releases[r])) latest = &lib.releases[r], ++later;
+            for (std::size_t r = 0; r < lib.releases.size(); ++r)
+                if (plain(lib.releases[r]) && (c.snapshot ? lib.releases[r].day > c.snapshot
+                                                          : !c.releases.empty() && r > c.releases.back())) {
+                    ++later;
+                    if (!latest || natural_less(latest->label, lib.releases[r].label)) latest = &lib.releases[r];
+                }
             if (latest)
                 o << "  " << plural(later, "later release") << ", latest " << latest->label
                   << (latest->day ? " (" + format_day(latest->day) + ")" : "") << "\n";
@@ -199,17 +218,24 @@ void print_text(std::ostream& o, const Data& d, const Scan& s, const std::filesy
         for (const FileMatch& m : c.files) {
             if (m.state == State::part) {
                 if (all)
-                    o << m.path << ": holds " << lib.name << " code, closest to " << upstream(c, m).path << " "
+                    o << shown(m.path) << ": holds " << lib.name << " code, closest to " << upstream(c, m).path << " "
                       << origin(c, m) << "\n";
                 continue;
             }
             bool other = !c.releases.empty() && !in_copy_release(c, m);
             if (m.state != State::changed) {
-                if (other) o << "  " << m.path << ": from " << origin(c, m) << "\n";
-                else if (all) o << "  " << m.path << ": " << state_name(m.state) << "\n";
+                if (other) o << "  " << shown(m.path) << ": from " << origin(c, m) << "\n";
+                else if (all && m.state == State::generated)
+                    o << "  " << shown(m.path) << ": made from " << upstream(c, m).path << "\n";
+                else if (all) o << "  " << shown(m.path) << ": " << state_name(m.state) << "\n";
                 continue;
             }
-            o << "  " << m.path << ": changed, compared with " << origin(c, m) << "\n";
+            if (m.accepted && !all) {
+                o << "  " << shown(m.path) << ": changed, accepted\n";
+                continue;
+            }
+            o << "  " << shown(m.path) << ": changed" << (m.accepted ? " and accepted" : "") << ", compared with "
+              << origin(c, m) << "\n";
             auto lines = lines_of(root / m.path);
             std::size_t shown = 0;
             for (const Edit& e : m.edits) {
@@ -233,14 +259,109 @@ void print_text(std::ostream& o, const Data& d, const Scan& s, const std::filesy
             o << "    upstream: " << link(c, m) << "\n";
         }
     }
-    for (const std::string& u : s.unread) o << "not checked: " << u << "\n";
+    for (const std::string& u : s.unread) o << "not checked: " << shown(u) << "\n";
 
     Totals t = count(s);
     o << plural(s.files, "C/C++ file") << " looked at, " << (t.copies ? plural(t.copies, "library copy", "library copies") : "no library copy")
       << " found";
     if (t.copies) o << ", " << plural(t.changed, "changed file");
+    if (t.accepted) o << ", " << t.accepted << " more accepted";
     if (t.unread) o << ", " << t.unread << " not checked";
     o << ". Known: " << plural(d.libraries.size(), "library", "libraries") << ", data from " << format_day(d.day) << ".\n";
+}
+
+namespace {
+
+// Text inside a workflow command, and inside one of its properties.
+std::string command_text(std::string_view s, bool property) {
+    std::string o;
+    for (char c : s) {
+        if (c == '%') o += "%25";
+        else if (c == '\r') o += "%0D";
+        else if (c == '\n') o += "%0A";
+        else if (property && c == ':') o += "%3A";
+        else if (property && c == ',') o += "%2C";
+        else o += c;
+    }
+    return o;
+}
+
+// Code in a Markdown table cell, safe for any file name.
+std::string cell(std::string_view s) {
+    std::string o = "<code>";
+    for (char c : s) {
+        if (c == '&') o += "&amp;";
+        else if (c == '<') o += "&lt;";
+        else if (c == '>') o += "&gt;";
+        else if (static_cast<unsigned char>(c) < 0x20) o += ' ';
+        else if (std::string_view("|`*_[]\\@#~:").find(c) != std::string_view::npos)
+            o += "&#" + std::to_string(static_cast<int>(c)) + ";";
+        else o += c;
+    }
+    return o + "</code>";
+}
+
+} // namespace
+
+void print_github(std::ostream& o, std::ostream& summary, const Data& d, const Scan& s,
+                  const std::filesystem::path& root, const std::string& prefix) {
+    // The report quotes the project's code, which must not be read as commands.
+    std::random_device rd;
+    std::string token = "rscopied-" + std::to_string(rd()) + "-" + std::to_string(rd());
+    o << "::stop-commands::" << token << "\n";
+    print_text(o, d, s, root, false);
+    o << "::" << token << "::\n";
+
+    std::string rows;
+    for (const Copy& c : s.copies)
+        for (const FileMatch& m : c.files) {
+            if (m.state != State::changed || m.accepted || m.edits.empty()) continue;
+            const Edit& e = m.edits.front();
+            std::string what = "Differs from " + c.library->name + " " + origin(c, m) + " in " +
+                               plural(m.edits.size(), "place") + ".";
+            o << "::error file=" << command_text(prefix + m.path, true) << ",line=" << e.line
+              << ",title=rsCopied::" << command_text(what, false) << "\n";
+            rows += "| " + cell(m.path) + " | " + cell(c.library->name + " " + origin(c, m)) + " | " +
+                    std::to_string(m.edits.size()) + " |\n";
+        }
+    for (const std::string& u : s.unread) o << "::warning title=rsCopied::Not checked: " << command_text(u, false) << "\n";
+
+    Totals t = count(s);
+    summary << "### rsCopied\n\n";
+    if (!t.copies) summary << "No library copy found in " << plural(s.files, "C/C++ file") << ".\n";
+    else {
+        summary << "| Folder | Library | Files | Changed | Accepted |\n|---|---|---:|---:|---:|\n";
+        for (const Copy& c : s.copies) {
+            std::size_t whole = 0, changed = 0, accepted = 0;
+            for (const FileMatch& m : c.files) {
+                whole += m.state != State::part;
+                if (m.state == State::changed) ++(m.accepted ? accepted : changed);
+            }
+            if (whole)
+                summary << "| " << cell(folder(c)) << " | " << cell(c.library->name + " " + copy_version(c)) << " | " << whole
+                        << " | " << changed << " | " << accepted << " |\n";
+        }
+    }
+    if (!rows.empty()) summary << "\n| Changed file | Compared with | Places |\n|---|---|---:|\n" << rows;
+    if (t.unread) summary << "\n" << plural(t.unread, "file") << " could not be checked, see the log.\n";
+    summary << "\nLibrary data from " << format_day(d.day) << ".\n";
+}
+
+void print_libraries(std::ostream& o, const Data& d) {
+    for (const Library& lib : d.libraries) {
+        o << lib.name;
+        const Release* latest = nullptr;
+        for (const Release& r : lib.releases)
+            if (plain(r) && (!latest || natural_less(latest->label, r.label))) latest = &r;
+        if (latest) o << ", up to " << latest->label;
+        else {
+            std::int32_t day = 0;
+            for (const UpstreamFile& f : lib.files)
+                for (const Version& v : f.versions) day = std::max(day, v.day);
+            o << ", up to " << format_day(day);
+        }
+        o << "  " << lib.home << "\n";
+    }
 }
 
 void print_json(std::ostream& o, const Data& d, const Scan& s) {
@@ -252,11 +373,11 @@ void print_json(std::ostream& o, const Data& d, const Scan& s) {
         first = false;
         for (std::size_t i = 0; i < c.releases.size(); ++i)
             o << (i ? "," : "") << json(lib.releases[c.releases[i]].label);
-        o << "],\"files\":[";
+        o << "],\"version\":" << json(copy_version(c)) << ",\"files\":[";
         for (std::size_t i = 0; i < c.files.size(); ++i) {
             const FileMatch& m = c.files[i];
             o << (i ? "," : "") << "\n {\"path\":" << json(m.path) << ",\"state\":\"" << state_name(m.state)
-              << "\",\"upstream_path\":" << json(upstream(c, m).path) << ",\"upstream_version\":" << json(origin(c, m))
+              << "\",\"accepted\":" << (m.accepted ? "true" : "false") << ",\"upstream_path\":" << json(upstream(c, m).path) << ",\"upstream_version\":" << json(origin(c, m))
               << ",\"released\":" << (released(c, m) ? "true" : "false") << ",\"commit\":" << json(version(c, m).commit)
               << ",\"upstream_link\":" << json(link(c, m)) << ",\"states_version\":" << json(m.stated) << ",\"shared\":" << m.shared << ",\"units\":" << m.units
               << ",\"edits\":[";

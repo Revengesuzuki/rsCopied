@@ -14,6 +14,7 @@ enum class State {
     same,      // the upstream file, blank space aside
     layout,    // same code, other comments
     changed,   // upstream code with edits no upstream version has
+    generated, // made from an upstream .in file, which fills in blanks
     part,      // holds or grew out of upstream code, too far apart to list edits
 };
 
@@ -33,6 +34,8 @@ struct FileMatch {
     std::vector<Edit> edits;
     std::uint32_t shared = 0, units = 0;
     std::string stated;               // version the project's file states
+    std::uint64_t code = 0;           // Source::code
+    bool accepted = false;            // changed, but listed in the accept file
 };
 
 // One copy of one library.
@@ -41,7 +44,9 @@ struct Copy {
     std::string root;                 // project folder, "." for the top
     std::vector<FileMatch> files;
     std::vector<std::uint32_t> releases; // fit equally well, oldest first
-    std::size_t fitting = 0;          // files whose best version is in those releases
+    std::int32_t snapshot = 0;        // if set, unreleased code of this day or later
+    std::string commit;               // the newest commit in a snapshot
+    std::string stated;               // version a snapshot states
 };
 
 struct Scan {

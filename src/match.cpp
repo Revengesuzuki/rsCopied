@@ -301,6 +301,7 @@ Scan Matcher::scan(const fs::path& root) const {
         for (const Candidate& c : x.candidates) {
             std::string at = root_for(x, c);
             double s = (c.alike >= kAlike ? 10 : 0) + (c.exact ? 20 : c.alike * 20) + (c.same_name ? 1 : 0);
+            if (data_.libraries[c.at.lib].fork && !c.exact) s -= 1;
             if (heaviest[at] > 0) s += 3 * weight[{c.at.lib, at}] / heaviest[at];
             if (s > top) top = s, best = &c;
         }
@@ -336,6 +337,7 @@ Scan Matcher::scan(const fs::path& root) const {
         m.file = best->at.file;
         m.version = best->version;
         m.shared = best->shared;
+        m.code = x.source.code;
         m.units = static_cast<std::uint32_t>(x.source.units.size());
         m.stated = stated_version(lib.rules, base_name(x.path), x.stated_text);
         if (best->exact) {
@@ -346,7 +348,8 @@ Scan Matcher::scan(const fs::path& root) const {
         } else if (best->alike < kAlike) {
             m.state = State::part;
         } else {
-            m.state = State::changed;
+            auto is_template = [](const std::string& n) { return n.size() > 3 && n.compare(n.size() - 3, 3, ".in") == 0; };
+            m.state = is_template(uf.path) && !is_template(x.path) ? State::generated : State::changed;
             std::vector<std::uint64_t> theirs, mine;
             for (std::uint32_t u : lib.version_units(uf, m.version)) theirs.push_back(lib.units[u]);
             for (const Unit& u : x.source.units) mine.push_back(u.hash);
@@ -404,8 +407,32 @@ Scan Matcher::scan(const fs::path& root) const {
         if (top > 0) {
             for (std::uint32_t i = 0; i < score.size(); ++i)
                 if (score[i] == top) c.releases.push_back(i);
-            for (const FileMatch& m : c.files)
-                if (m.state != State::part && lib.version_at(lib.files[m.file], c.releases.back()) == m.version) ++c.fitting;
+        }
+
+        // Code taken between two releases fits neither. Say so instead of naming
+        // the release a few untouched files happen to belong to.
+        std::size_t whole = 0, fitting = 0, unreleased = 0;
+        std::int32_t day = 0;
+        bool header = false;
+        for (const FileMatch& m : c.files) {
+            if (m.state == State::part) continue;
+            const UpstreamFile& uf = lib.files[m.file];
+            ++whole;
+            const std::string& says = lib.strings[uf.versions[m.version].stated];
+            if (!c.releases.empty() && lib.version_at(uf, c.releases.back()) == m.version) ++fitting;
+            if (std::none_of(uf.runs.begin(), uf.runs.end(), [&](const ReleaseRun& r) { return r.version == m.version; })) {
+                ++unreleased;
+                if (uf.versions[m.version].day > day) {
+                    day = uf.versions[m.version].day;
+                    c.commit = uf.versions[m.version].commit;
+                }
+                if (!says.empty() && !header) header = true, c.stated = says;
+            }
+            if (c.stated.empty()) c.stated = says;
+        }
+        if (!lib.releases.empty() && unreleased && (header || fitting * 2 <= whole)) {
+            c.releases.clear();
+            c.snapshot = day;
         }
         out.copies.push_back(std::move(c));
     }

@@ -1,0 +1,99 @@
+# Fills a draft release with the programs and the library data. Make the draft
+# first, then run this by hand and look at the files before publishing.
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of the draft release, such as v0.1.0
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check the version
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          version=$(sed -n 's/^project(rscopied VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          test "$TAG" = "v$version"
+          grep -q "^ *version=$version$" action.yml
+      - run: cmake -S . -B build -DCMAKE_EXE_LINKER_FLAGS=-static
+      - run: cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure
+      - run: build/rscopied-build --recipes data/libraries.txt --cache "$RUNNER_TEMP/cache" --out rscopied.dat
+      - name: Pack
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          mkdir pack
+          cp build/rscopied rscopied.dat LICENSE NOTICE README.md pack/
+          strip pack/rscopied
+          pack/rscopied .
+          tar czf "rscopied-${TAG#v}-linux-x64.tar.gz" -C pack .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: |
+            rscopied-*.tar.gz
+            rscopied.dat
+          retention-days: 3
+
+  windows:
+    needs: linux
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: cmake -S . -B build -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+      - run: cmake --build build --config Release --parallel
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux
+      - name: Pack
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          mkdir pack
+          cp build/Release/rscopied.exe rscopied.dat LICENSE NOTICE README.md pack/
+          pack/rscopied.exe .
+          cd pack
+          7z a -bso0 "../rscopied-${TAG#v}-windows-x64.zip" .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: rscopied-*.zip
+          retention-days: 3
+
+  upload:
+    needs: [linux, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+          sha256sum rscopied-* rscopied.dat > SHA256SUMS
+          cat SHA256SUMS
+          gh release upload "$TAG" rscopied-* rscopied.dat SHA256SUMS --clobber

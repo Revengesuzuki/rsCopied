@@ -1,0 +1,46 @@
+# Runs the published action on an edited copy, a clean copy and an accepted edit.
+name: try the action
+
+on:
+  workflow_dispatch:
+    inputs:
+      system:
+        description: Where to run
+        type: choice
+        options: [ubuntu-24.04, windows-2025]
+
+permissions:
+  contents: read
+
+jobs:
+  try:
+    runs-on: ${{ inputs.system }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          git clone -q --depth 1 -b v1.2.11 https://github.com/madler/zlib clean/zlib
+          mkdir edited
+          cp -r clean/zlib edited/zlib
+          sed -i 's/^\( *\)state->wbits = (unsigned)windowBits;/\1if (windowBits == 8) windowBits = 9;\n&/' edited/zlib/inflate.c
+          grep -q 'windowBits == 8' edited/zlib/inflate.c
+      - uses: ./
+        with:
+          path: clean
+      - id: edited
+        uses: ./
+        with:
+          path: edited
+        continue-on-error: true
+      - run: test "${{ steps.edited.outcome }}" = failure
+      - run: |
+          "${RUNNER_TEMP//\\//}"/rscopied-*/rscopied --accept edited
+          cat edited/rscopied.accept
+      - uses: ./
+        with:
+          path: edited

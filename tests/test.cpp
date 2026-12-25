@@ -206,6 +206,10 @@ void test_copies() {
                                "int core_step_1(int value, int limit);\nint core_step_2(int value, int limit);\n"
                                "int extra_step_1(int value, int limit);\n#include <unistd.h>\n#endif\n";
     std::string h = header, core = code("core", 12), extra = code("extra", 9);
+    std::string config = "#ifndef TINY_CONFIG_H\n#define TINY_CONFIG_H\n#define TINY_LIMIT_BYTES @LIMIT@\n";
+    for (int i = 0; i < 9; ++i) config += "#define TINY_OPTION_" + std::to_string(i) + "_ENABLED 1\n";
+    config += "#endif\n";
+    write(up.dir / "tiny_config.h.in", config);
     write(up.dir / "old/tiny.h", h);
     write(up.dir / "old/core.c", core);
     write(up.dir / "old/extra.c", extra);
@@ -255,7 +259,7 @@ void test_copies() {
     std::string url = "file://" + std::string(up.dir.generic_string()[0] == '/' ? "" : "/") + up.dir.generic_string();
     write(work / "recipes/libraries.txt",
           "# test\nlibrary tiny\nhome " + url + "\ngit " + url +
-              "\ntags ^v(\\d.*)$\nfiles ^(old/)?(core|extra|tiny)\\.[ch]$\nmap ^old/(.*)$ => $1\n"
+              "\ntags ^v(\\d.*)$\nfiles ^(old/)?(core|extra|tiny|tiny_config)\\.[ch](\\.in)?$\nmap ^old/(.*)$ => $1\n"
               "version tiny.h define TINY_VERSION\nbrowse https://example.invalid/{tag}/{path}\n"
               "join release/tiny.c\n  line #include \"tiny.h\"\n  part core.c\n  part extra.c\n  drop ^#include \"tiny\\.h\"$\n");
     Result b = run(q(builder) + " --recipes " + q(work / "recipes/libraries.txt") + " --cache " + q(work / "cache") +
@@ -297,11 +301,18 @@ void test_copies() {
     r = scan(project("pretty"));
     check(r.code == 0 && r.has("1 with other comments"), "formatted copy: " + r.out);
 
+    // A header that upstream fills in from tiny.h.in is not a local change.
+    std::string made = config;
+    replace(made, "@LIMIT@", "4096");
+    write(project("template") / "tiny_config.h", made);
+    r = scan(project("template"));
+    check(r.code == 0 && r.has("1 made from a template"), "a generated header: " + r.out);
+
     // Upstream code between releases is not a local change.
     write(project("snapshot") / "tiny.h", h);
     write(project("snapshot") / "core.c", next);
     r = scan(project("snapshot"));
-    check(r.code == 0 && r.has("core.c: from commit ") && r.has("2021-05-05"), "unreleased upstream code: " + r.out);
+    check(r.code == 0 && r.has("tiny 1.2, unreleased code of 2021-05-05 (commit ") && r.has("2 as upstream"), "unreleased upstream code: " + r.out);
 
     auto joined = [&](std::string a, std::string b) {
         replace(a, "#include \"tiny.h\"\n", "");
@@ -369,6 +380,48 @@ void test_copies() {
 
     r = scan(project("edit"), "--json");
     check(r.code == 1 && r.has("\"state\":\"changed\"") && r.has("\"line\":" + std::to_string(line)), "json: " + r.out);
+
+    // Accepting an edit covers this edit only.
+    fs::path list = project("edit") / "rscopied.accept";
+    r = scan(project("edit"), "--accept");
+    check(r.code == 0 && r.has("1 changed file accepted"), "accept: " + r.out);
+    write(list, "# keeps the old limit\n" + read(list));
+    r = scan(project("edit"));
+    check(r.code == 0 && r.has("core.c: changed, accepted") && r.has("0 changed files, 1 more accepted"), "accepted edit: " + r.out);
+    std::string twice = edit;
+    replace(twice, "value * 381", "value * 382");
+    write(project("edit") / "core.c", twice);
+    r = scan(project("edit"));
+    check(r.code == 1 && r.has("rscopied.accept no longer covers core.c"), "a second edit is reported: " + r.out);
+    r = scan(project("edit"), "--accept");
+    std::string text = read(list);
+    check(r.code == 0 && text.find("# keeps the old limit\n") == 0 &&
+              text.find(" core.c") == text.rfind(" core.c") && scan(project("edit")).code == 0,
+          "accept updates the line and keeps notes: " + text);
+    write(project("edit") / "core.c", core11);
+    r = scan(project("edit"));
+    check(r.code == 0 && r.has("no longer covers core.c"), "an entry without an edit: " + r.out);
+    write(list, "core.c is fine\n");
+    r = scan(project("edit"));
+    check(r.code == 2 && r.has("rscopied.accept:1: expected a hash and a path"), "a broken accept file: " + r.out);
+    fs::remove(list);
+    write(project("edit") / "core.c", edit);
+
+    // File names and code from the project must not turn into commands.
+    std::string trap = core11;
+    replace(trap, "value * 344", "value * 345); \n::error::made up\n (value");
+    write(project("trap") / "a, b%/core.c", trap);
+    r = scan(project("trap"), "--github");
+    std::size_t stop = r.out.find("::stop-commands::"), mark = r.out.find("::error file=a%2C b%25/core.c,line=");
+    std::string token = stop == 0 ? r.out.substr(17, r.out.find('\n') - 17) : "?";
+    token.erase(token.find_last_not_of("\r") + 1);
+    std::size_t resume = r.out.find("::" + token + "::");
+    check(r.code == 1 && stop == 0 && mark != std::string::npos && resume != std::string::npos && resume < mark,
+          "output for GitHub Actions: " + r.out);
+
+    r = run(q(program) + " --data " + q(work / "tiny.dat") + " --list");
+    check(r.code == 0 && r.has("tiny, up to 1.2"), "list of libraries: " + r.out);
+    check(scan(project("edit"), "--json --github").code == 2, "two kinds of output at once");
 
     check(scan(project("missing")).code == 2, "a missing folder is an error");
     std::string bytes = read(work / "tiny.dat");

@@ -4,7 +4,10 @@
 #   home URL
 #   git URL                  a history to index (repeat for more)
 #   tags REGEX               release tags of the git line above; group 1 is the label
-#   archives FILE            releases that are not in git: "label date url" lines
+#   since YYYY-MM-DD         leave out older history of the git line above, for forks
+#   fork                     a fork: near matches go to the original first
+#   archives FILE            files that are not in git: "label date url" lines, the
+#                            url is an archive or a single header
 #   files REGEX              which upstream files to index
 #   map REGEX => PATH        moves an old or odd path to the usual one
 #   version FILE define A,B  the file states its version in these macros
@@ -26,9 +29,19 @@ version zlib.h define ZLIB_VERSION
 browse https://github.com/madler/zlib/blob/{tag}/{path}
 dates-from 2011-09-12
 
+library zlib (Chromium)
+home https://chromium.googlesource.com/chromium/src/third_party/zlib
+git https://chromium.googlesource.com/chromium/src/third_party/zlib
+fork
+files ^((contrib/([^/]+/)+|google/|examples/|test/))?[^/]+\.(c|h|cc)$
+version zlib.h define ZLIB_VERSION
+browse https://chromium.googlesource.com/chromium/src/third_party/zlib/+/{tag}/{path}
+
 library zlib-ng
 home https://github.com/zlib-ng/zlib-ng
 git https://github.com/zlib-ng/zlib-ng
+since 2019-06-01
+fork
 tags ^v?(\d.*)$
 files ^(arch/([^/]+/)?|test/)?[^/]+\.[ch](\.in)?$
 version zlib.h.in define ZLIBNG_VERSION
@@ -156,7 +169,7 @@ library nlohmann/json
 home https://github.com/nlohmann/json
 git https://github.com/nlohmann/json
 tags ^v(\d.*)$
-files ^(single_)?include/nlohmann/.*\.hpp$|^src/json\.hpp$|^develop/.*\.hpp$
+files ^(single_)?include/nlohmann/(?!thirdparty/).*\.hpp$|^src/json\.hpp$|^develop/(?!thirdparty/).*\.hpp$
 map ^src/json\.hpp$ => single_include/nlohmann/json.hpp
 map ^develop/(.*)$ => include/nlohmann/$1
 version * define NLOHMANN_JSON_VERSION_MAJOR,NLOHMANN_JSON_VERSION_MINOR,NLOHMANN_JSON_VERSION_PATCH
@@ -193,3 +206,186 @@ files ^(imgui|imconfig|imstb|stb_)[^/]*\.(cpp|h)$|^backends/[^/]*\.(cpp|h)$|^exa
 map ^examples/(?:[^/]*/)?(imgui_impl[^/]*)$ => backends/$1
 version imgui.h define IMGUI_VERSION
 browse https://github.com/ocornut/imgui/blob/{tag}/{path}
+
+library libpng
+home https://github.com/pnggroup/libpng
+git https://github.com/pnggroup/libpng
+tags ^v(\d+\.\d+\.\d+)$
+files ^[^/]+\.[ch]$|^(arm|intel|mips|powerpc|loongarch|riscv)/[^/]+\.[ch]$|^scripts/pnglibconf\.h\.prebuilt$
+map ^scripts/pnglibconf\.h\.prebuilt$ => pnglibconf.h
+version png.h define PNG_LIBPNG_VER_STRING
+browse https://github.com/pnggroup/libpng/blob/{tag}/{path}
+
+library Expat
+home https://github.com/libexpat/libexpat
+git https://github.com/libexpat/libexpat
+tags ^R_(\d.*)$
+files ^expat/lib/[^/]+\.[ch]$
+version expat.h define XML_MAJOR_VERSION,XML_MINOR_VERSION,XML_MICRO_VERSION
+browse https://github.com/libexpat/libexpat/blob/{tag}/{path}
+
+library GoogleTest
+home https://github.com/google/googletest
+git https://github.com/google/googletest
+tags ^(?:release-|v)(\d.*)$
+files ^((googletest|googlemock)/)?(include|src)/.*\.(h|cc|pump)$
+map ^(include|src)/ => googletest/$1/
+browse https://github.com/google/googletest/blob/{tag}/{path}
+
+library fmt
+home https://github.com/fmtlib/fmt
+git https://github.com/fmtlib/fmt
+tags ^v?(\d.*)$
+files ^include/fmt/[^/]+\.h$|^src/[^/]+\.cc$|^(cppformat|fmt)/[^/]+\.(h|cc)$|^format\.(h|cc)$
+browse https://github.com/fmtlib/fmt/blob/{tag}/{path}
+
+library RapidJSON
+home https://github.com/Tencent/rapidjson
+git https://github.com/Tencent/rapidjson
+tags ^v(\d.*)$
+files ^include/rapidjson/(?!msinttypes/).*\.h$
+version rapidjson.h define RAPIDJSON_MAJOR_VERSION,RAPIDJSON_MINOR_VERSION,RAPIDJSON_PATCH_VERSION
+browse https://github.com/Tencent/rapidjson/blob/{tag}/{path}
+
+library JsonCpp
+home https://github.com/open-source-parsers/jsoncpp
+git https://github.com/open-source-parsers/jsoncpp
+tags ^(\d.*)$
+files ^(include/json|src/lib_json)/[^/]+\.(h|cpp|inl)$
+version version.h define JSONCPP_VERSION_STRING
+browse https://github.com/open-source-parsers/jsoncpp/blob/{tag}/{path}
+
+library miniaudio
+home https://github.com/mackron/miniaudio
+git https://github.com/mackron/miniaudio
+files ^(miniaudio|mini_al)\.[ch]$|^extras/miniaudio_split/miniaudio\.[ch]$
+version * after - v
+browse https://github.com/mackron/miniaudio/blob/{tag}/{path}
+
+library dr_libs
+home https://github.com/mackron/dr_libs
+git https://github.com/mackron/dr_libs
+files ^(old/)?dr_(?!vulkan)[a-z0-9]+\.h$
+map ^old/(.*)$ => $1
+version * after - v
+browse https://github.com/mackron/dr_libs/blob/{tag}/{path}
+
+library minimp3
+home https://github.com/lieff/minimp3
+git https://github.com/lieff/minimp3
+files ^minimp3[^/]*\.h$
+browse https://github.com/lieff/minimp3/blob/{tag}/{path}
+
+library uthash
+home https://github.com/troydhanson/uthash
+git https://github.com/troydhanson/uthash
+tags ^v(\d.*)$
+files ^src/ut[a-z]+\.h$
+version uthash.h define UTHASH_VERSION
+browse https://github.com/troydhanson/uthash/blob/{tag}/{path}
+
+library bzip2
+home https://sourceware.org/bzip2/
+git https://github.com/libarchive/bzip2
+tags ^bzip2-(\d.*)$
+files ^[^/]+\.[ch]$
+version bzlib_private.h define BZ_VERSION
+browse https://github.com/libarchive/bzip2/blob/{tag}/{path}
+
+library utfcpp
+home https://github.com/nemtrif/utfcpp
+git https://github.com/nemtrif/utfcpp
+tags ^v(\d.*)$
+files ^source/.*\.h$
+browse https://github.com/nemtrif/utfcpp/blob/{tag}/{path}
+
+library Catch2
+home https://github.com/catchorg/Catch2
+git https://github.com/catchorg/Catch2
+tags ^[vV](\d[\d.]*)$
+files ^single_include/.*\.hpp$|^src/catch2/.*\.(hpp|cpp)$|^extras/catch_amalgamated\.(hpp|cpp)$
+version * after Catch v
+browse https://github.com/catchorg/Catch2/blob/{tag}/{path}
+
+library fast_float
+home https://github.com/fastfloat/fast_float
+git https://github.com/fastfloat/fast_float
+tags ^v(\d.*)$
+archives fast_float.txt
+files ^include/fast_float/[^/]+\.h$|^fast_float\.h$
+browse https://github.com/fastfloat/fast_float/blob/{tag}/{path}
+
+library http-parser
+home https://github.com/nodejs/http-parser
+git https://github.com/nodejs/http-parser
+tags ^v(\d.*)$
+files ^http_parser\.[ch]$
+version http_parser.h define HTTP_PARSER_VERSION_MAJOR,HTTP_PARSER_VERSION_MINOR,HTTP_PARSER_VERSION_PATCH
+browse https://github.com/nodejs/http-parser/blob/{tag}/{path}
+
+library cpp-httplib
+home https://github.com/yhirose/cpp-httplib
+git https://github.com/yhirose/cpp-httplib
+tags ^v(\d.*)$
+files ^httplib\.h$
+version httplib.h define CPPHTTPLIB_VERSION
+browse https://github.com/yhirose/cpp-httplib/blob/{tag}/{path}
+
+library jsmn
+home https://github.com/zserge/jsmn
+git https://github.com/zserge/jsmn
+tags ^v(\d.*)$
+files ^jsmn\.[ch]$
+browse https://github.com/zserge/jsmn/blob/{tag}/{path}
+
+library tinyobjloader
+home https://github.com/tinyobjloader/tinyobjloader
+git https://github.com/tinyobjloader/tinyobjloader
+tags ^v(\d.*)$
+files ^tiny_obj_loader\.(h|cc)$
+browse https://github.com/tinyobjloader/tinyobjloader/blob/{tag}/{path}
+
+library nanosvg
+home https://github.com/memononen/nanosvg
+git https://github.com/memononen/nanosvg
+files ^src/nanosvg[^/]*\.h$
+browse https://github.com/memononen/nanosvg/blob/{tag}/{path}
+
+library cgltf
+home https://github.com/jkuhlmann/cgltf
+git https://github.com/jkuhlmann/cgltf
+tags ^v(\d.*)$
+files ^cgltf(_write)?\.h$
+version * after Version: 
+browse https://github.com/jkuhlmann/cgltf/blob/{tag}/{path}
+
+library libwebp
+home https://github.com/webmproject/libwebp
+git https://github.com/webmproject/libwebp
+tags ^v(\d[\d.]*)$
+files ^(src|sharpyuv)/.*\.[ch]$
+browse https://github.com/webmproject/libwebp/blob/{tag}/{path}
+
+library FreeType
+home https://freetype.org
+git https://github.com/freetype/freetype
+tags ^VER-(\d[\d-]*)$
+files ^(src|include)/(?!gzip/(?!ftgzip\.)|base/md5\.|autofit/hb-|tools/).*\.[ch]$
+version freetype.h define FREETYPE_MAJOR,FREETYPE_MINOR,FREETYPE_PATCH
+browse https://github.com/freetype/freetype/blob/{tag}/{path}
+
+library libjpeg-turbo
+home https://github.com/libjpeg-turbo/libjpeg-turbo
+git https://github.com/libjpeg-turbo/libjpeg-turbo
+tags ^(?:(\d[\d.]*)|(jpeg-\d.*))$
+files ^(src/)?[jc][a-z0-9_-]*\.[ch]$|^simd/.*\.(c|h)$
+map ^src/([^/]+)$ => $1
+browse https://github.com/libjpeg-turbo/libjpeg-turbo/blob/{tag}/{path}
+
+library GLM
+home https://github.com/g-truc/glm
+git https://github.com/g-truc/glm
+tags ^(\d[\d.]*)$
+files ^glm/.*\.(hpp|inl)$
+version setup.hpp define GLM_VERSION_MAJOR,GLM_VERSION_MINOR,GLM_VERSION_PATCH,GLM_VERSION_REVISION
+browse https://github.com/g-truc/glm/blob/{tag}/{path}
