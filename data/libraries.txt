@@ -19,6 +19,10 @@
 #     line TEXT
 #     part PATH
 #     drop TEXT              a line left out of the parts
+#     border TEXT            lines with this text mark where a part changes sides:
+#     outside PATH           the lines before the first border, after the second, ...
+#     inside PATH            the lines between them, without the erased text
+#     erase "TEXT"
 
 library zlib
 home https://github.com/madler/zlib
@@ -345,6 +349,16 @@ tags ^v(\d.*)$
 files ^httplib\.h$
 version httplib.h define CPPHTTPLIB_VERSION
 browse https://github.com/yhirose/cpp-httplib/blob/{tag}/{path}
+join split/httplib.h
+  border // ----------------------------------------------------------------------------
+  outside httplib.h
+join split/httplib.cc
+  border // ----------------------------------------------------------------------------
+  erase "inline "
+  line #include "httplib.h"
+  line namespace httplib {
+  inside httplib.h
+  line } // namespace httplib
 
 library jsmn
 home https://github.com/zserge/jsmn
