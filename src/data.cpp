@@ -297,6 +297,7 @@ std::string write_data(const Data& d) {
                 put(o, r.first - at);
                 put(o, r.count);
                 put(o, r.version);
+                put(o, r.path);
                 at = r.first + r.count;
             }
         }
@@ -369,8 +370,9 @@ Data read_data(std::string bytes) {
                 v.first = at + r.num32();
                 v.count = r.num32();
                 v.version = r.num32();
+                v.path = r.num32();
                 at = v.first + v.count;
-                if (v.version >= f.versions.size() || at > lib.releases.size() || at < v.first) damaged();
+                if (v.version >= f.versions.size() || v.path >= lib.strings.size() || at > lib.releases.size() || at < v.first) damaged();
             }
         }
         lib.bytes = r.text();

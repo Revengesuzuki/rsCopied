@@ -2,6 +2,7 @@
 // rscopied-build: turns upstream histories into the data file rscopied reads.
 // Runs git, curl and cmake (to unpack archives).
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
@@ -13,6 +14,7 @@
 #include <set>
 #include <sstream>
 #include <stdexcept>
+#include <thread>
 #include <unordered_map>
 
 #include "data.hpp"
@@ -34,7 +36,7 @@ namespace {
 struct Join {
     std::string path;
     std::vector<std::pair<bool, std::string>> pieces; // true: a part, false: a line
-    std::vector<std::regex> drop;
+    std::set<std::string> drop;
 };
 
 struct GitSource {
@@ -119,7 +121,7 @@ std::vector<Recipe> read_recipes(const fs::path& p) {
         } else if (!r.joins.empty() && key == "line") {
             r.joins.back().pieces.push_back({false, value});
         } else if (!r.joins.empty() && key == "drop") {
-            r.joins.back().drop.push_back(std::regex(value));
+            r.joins.back().drop.insert(value);
         } else {
             throw fail("unknown line");
         }
@@ -330,14 +332,22 @@ private:
         std::map<std::string, std::vector<std::string>> names_of; // content id -> file names
         for (auto& [path, events] : found)
             for (Event& e : events) names_of[e.key].push_back(fs::path(path).filename().string());
+        std::vector<Loaded> batch;
+        std::size_t held = 0;
         for (const auto& id : ids) {
             cat.line(line);
             std::size_t a = line.find(" blob ");
             if (a == std::string::npos) throw std::runtime_error("git has no blob " + id);
-            std::string text = cat.bytes(std::stoull(line.substr(a + 6)));
+            batch.push_back({id, names_of[id].front(), cat.bytes(std::stoull(line.substr(a + 6))), {}, {}});
             cat.bytes(1);
-            store(id, names_of[id].front(), text);
+            held += batch.back().text.size();
+            if (held > (64u << 20) || batch.size() == 512) {
+                store(batch);
+                batch.clear();
+                held = 0;
+            }
         }
+        store(batch);
         cat.close();
         fs::remove(wanted);
         for (auto& [path, events] : found) {
@@ -369,8 +379,11 @@ private:
             auto [it, fresh] = blobs.try_emplace(id);
             if (fresh) {
                 Pipe p(git + "cat-file blob " + id);
-                std::string line;
-                while (p.line(line)) it->second += line + "\n";
+                for (std::string line; p.line(line);) {
+                    std::string bare = line;
+                    while (!bare.empty() && (bare.back() == '\r' || bare.back() == ' ')) bare.pop_back();
+                    if (!j.drop.count(bare)) it->second += line + "\n";
+                }
             }
             return it->second;
         };
@@ -385,20 +398,7 @@ private:
                     key += " " + have[what];
                 }
             if (!contents_.count(key)) {
-                for (auto& [part, what] : j.pieces) {
-                    if (!part) {
-                        text += what + "\n";
-                        continue;
-                    }
-                    std::istringstream in(blob(have[what]));
-                    for (std::string line; std::getline(in, line);) {
-                        std::string bare = line;
-                        while (!bare.empty() && (bare.back() == '\r' || bare.back() == ' ')) bare.pop_back();
-                        if (std::none_of(j.drop.begin(), j.drop.end(),
-                                         [&](const std::regex& d) { return std::regex_match(bare, d); }))
-                            text += line + "\n";
-                    }
-                }
+                for (auto& [part, what] : j.pieces) text += part ? blob(have[what]) : what + "\n";
                 store(key, fs::path(j.path).filename().string(), text);
             }
             if (rel >= 0 || key != last) events_[j.path].push_back({key, rel >= 0 ? "" : last, commit, day, rel, ""});
@@ -449,19 +449,46 @@ private:
         }
     }
 
+    struct Loaded {
+        std::string key, name, text;
+        Source source;
+        std::string stated;
+    };
+
     void store(const std::string& key, const std::string& name, const std::string& text) {
-        Source s = split_units(text);
-        Content c;
-        c.code = s.code;
-        c.text = s.text;
-        c.stated = stated_version(r_.rules, name, text);
-        c.units.reserve(s.units.size());
-        for (const Unit& u : s.units) {
-            auto [it, fresh] = unit_ids_.try_emplace(u.hash, static_cast<std::uint32_t>(lib_.units.size()));
-            if (fresh) lib_.units.push_back(u.hash);
-            c.units.push_back(it->second);
+        std::vector<Loaded> one;
+        one.push_back({key, name, text, {}, {}});
+        store(one);
+    }
+
+    // Splitting is most of the work, so it runs on every core. Unit ids are given
+    // out afterwards, in order, to keep the data the same on every machine.
+    void store(std::vector<Loaded>& batch) {
+        std::atomic<std::size_t> next{0};
+        auto work = [&] {
+            for (std::size_t i; (i = next++) < batch.size();) {
+                batch[i].source = split_units(batch[i].text);
+                batch[i].stated = stated_version(r_.rules, batch[i].name, batch[i].text);
+            }
+        };
+        std::vector<std::thread> pool;
+        std::size_t cores = std::max(1u, std::thread::hardware_concurrency());
+        for (std::size_t i = 1; i < std::min(cores, batch.size()); ++i) pool.emplace_back(work);
+        work();
+        for (auto& t : pool) t.join();
+        for (Loaded& l : batch) {
+            Content c;
+            c.code = l.source.code;
+            c.text = l.source.text;
+            c.stated = std::move(l.stated);
+            c.units.reserve(l.source.units.size());
+            for (const Unit& u : l.source.units) {
+                auto [it, fresh] = unit_ids_.try_emplace(u.hash, static_cast<std::uint32_t>(lib_.units.size()));
+                if (fresh) lib_.units.push_back(u.hash);
+                c.units.push_back(it->second);
+            }
+            contents_[l.key] = std::move(c);
         }
-        contents_[key] = std::move(c);
     }
 
     void sort_releases() {
@@ -486,7 +513,7 @@ private:
         f.path = path;
         std::unordered_map<std::uint64_t, std::uint32_t> by_code;
         std::vector<const std::vector<std::uint32_t>*> seqs;
-        std::map<std::uint32_t, std::uint32_t> at_release;
+        std::map<std::uint32_t, std::pair<std::uint32_t, std::uint32_t>> at_release; // version, path
         for (const Event& e : events) {
             const Content& c = contents_.at(e.key);
             if (c.units.empty()) continue;
@@ -514,13 +541,15 @@ private:
             if (v.commit.empty() && v.day == e.day) v.commit = e.commit;
             auto text = static_cast<std::uint32_t>(c.text);
             if (std::find(v.texts.begin(), v.texts.end(), text) == v.texts.end()) v.texts.push_back(text);
-            if (e.release >= 0) at_release[place_[e.release]] = it->second;
+            if (e.release >= 0) at_release[place_[e.release]] = {it->second, string_id(e.path == path ? "" : e.path)};
         }
-        for (auto [rel, ver] : at_release) {
-            if (!f.runs.empty() && f.runs.back().version == ver && f.runs.back().first + f.runs.back().count == rel)
+        for (auto& [rel, what] : at_release) {
+            auto [ver, where] = what;
+            if (!f.runs.empty() && f.runs.back().version == ver && f.runs.back().path == where &&
+                f.runs.back().first + f.runs.back().count == rel)
                 ++f.runs.back().count;
             else
-                f.runs.push_back({rel, 1, ver});
+                f.runs.push_back({rel, 1, ver, where});
         }
         if (!f.versions.empty()) lib_.files.push_back(std::move(f));
     }

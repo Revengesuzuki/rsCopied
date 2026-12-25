@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <fstream>
+#include <optional>
 #include <random>
 #include <set>
 
@@ -18,9 +19,11 @@ bool released(const Copy& c, const FileMatch& m) {
     return std::any_of(runs.begin(), runs.end(), [&](const ReleaseRun& r) { return r.version == m.version; });
 }
 
-bool in_copy_release(const Copy& c, const FileMatch& m) {
-    return std::any_of(c.releases.begin(), c.releases.end(),
-                       [&](std::uint32_t r) { return c.library->version_at(upstream(c, m), r) == m.version; });
+// The newest of the copy's releases that has this version of the file.
+std::optional<std::uint32_t> copy_release(const Copy& c, const FileMatch& m) {
+    for (std::size_t i = c.releases.size(); i-- > 0;)
+        if (c.library->version_at(upstream(c, m), c.releases[i]) == m.version) return c.releases[i];
+    return std::nullopt;
 }
 
 // The best name for the upstream version of one file.
@@ -29,7 +32,7 @@ std::string origin(const Copy& c, const FileMatch& m) {
     const Version& v = version(c, m);
     const auto& runs = upstream(c, m).runs;
     auto label = [&](std::uint32_t r) { return lib.releases[r].label; };
-    if (in_copy_release(c, m)) return label(c.releases.back());
+    if (auto r = copy_release(c, m)) return label(*r);
     std::uint32_t first = UINT32_MAX, last = 0;
     for (const ReleaseRun& r : runs)
         if (r.version == m.version) {
@@ -95,14 +98,18 @@ std::string link(const Copy& c, const FileMatch& m) {
     const Library& lib = *c.library;
     const Version& v = version(c, m);
     std::string ref, s = lib.browse;
-    for (const ReleaseRun& r : upstream(c, m).runs)
-        if (r.version == m.version) ref = lib.releases[r.first + r.count - 1].tag;
-    if (in_copy_release(c, m)) ref = lib.releases[c.releases.back()].tag;
+    std::uint32_t where = v.path;
+    std::optional<std::uint32_t> want = copy_release(c, m);
+    for (const ReleaseRun& r : upstream(c, m).runs) {
+        if (r.version != m.version || (want && (*want < r.first || *want - r.first >= r.count))) continue;
+        ref = lib.releases[want ? *want : r.first + r.count - 1].tag;
+        where = r.path;
+    }
     if (ref.empty()) {
         ref = v.commit;
         if (!lib.browse_commit.empty()) s = lib.browse_commit;
     }
-    const std::string& path = v.path ? lib.strings[v.path] : upstream(c, m).path;
+    const std::string& path = where ? lib.strings[where] : upstream(c, m).path;
     if (path.compare(0, 8, "https://") == 0) return path;
     for (auto [key, to] : {std::pair<std::string, std::string>{"{tag}", ref}, {"{path}", path}})
         if (std::size_t p = s.find(key); p != std::string::npos) s.replace(p, key.size(), to);
@@ -222,7 +229,7 @@ void print_text(std::ostream& o, const Data& d, const Scan& s, const std::filesy
                       << origin(c, m) << "\n";
                 continue;
             }
-            bool other = !c.releases.empty() && !in_copy_release(c, m);
+            bool other = !c.releases.empty() && !copy_release(c, m);
             if (m.state != State::changed) {
                 if (other) o << "  " << shown(m.path) << ": from " << origin(c, m) << "\n";
                 else if (all && m.state == State::generated)
