@@ -11,7 +11,7 @@ endif()
 find_package(Threads REQUIRED)
 
 add_library(rscopied_core STATIC
-  src/data.cpp src/diff.cpp src/match.cpp src/report.cpp src/units.cpp)
+  src/accept.cpp src/data.cpp src/diff.cpp src/match.cpp src/report.cpp src/units.cpp)
 target_include_directories(rscopied_core PUBLIC src)
 target_link_libraries(rscopied_core PUBLIC Threads::Threads)
 if(MSVC)

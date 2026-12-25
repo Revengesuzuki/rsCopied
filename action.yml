@@ -1,0 +1,42 @@
+name: rsCopied
+description: Finds libraries pasted into a C or C++ project and lists what was changed in them.
+branding:
+  icon: copy
+  color: orange
+
+inputs:
+  path:
+    description: Folder to look at. An rscopied.accept file is read from the same folder.
+    default: .
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        FOLDER: ${{ inputs.path }}
+      run: |
+        set -euo pipefail
+        version=0.1.0
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          Linux-X64) package=rscopied-$version-linux-x64.tar.gz ;;
+          Windows-X64) package=rscopied-$version-windows-x64.zip ;;
+          *) echo "::error title=rsCopied::There is no build for $RUNNER_OS $RUNNER_ARCH."; exit 2 ;;
+        esac
+        dir="$RUNNER_TEMP/rscopied-$version"
+        if [ ! -d "$dir" ]; then
+          rm -rf "$dir.part"
+          mkdir -p "$dir.part"
+          gh release download "v$version" -R Revengesuzuki/rsCopied -D "$dir.part" -p "$package" -p SHA256SUMS
+          (
+            cd "$dir.part"
+            grep -F "  $package" SHA256SUMS | sha256sum -c --quiet -
+            case "$package" in
+              *.zip) unzip -q "$package" ;;
+              *) tar xzf "$package" ;;
+            esac
+          )
+          mv "$dir.part" "$dir"
+        fi
+        "$dir/rscopied" --github "$FOLDER"
