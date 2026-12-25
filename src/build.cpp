@@ -35,10 +35,10 @@ namespace {
 
 struct Join {
     std::string path;
-    enum Kind { line, part, outside, inside };
+    enum Kind { line, part, maybe, outside, inside };
     std::vector<std::pair<Kind, std::string>> pieces;
     std::set<std::string> drop;
-    std::string border, erase;
+    std::string border, erase, show;
 };
 
 struct GitSource {
@@ -120,10 +120,14 @@ std::vector<Recipe> read_recipes(const fs::path& p) {
             r.joins.emplace_back().path = value;
         } else if (!r.joins.empty() && key == "part") {
             r.joins.back().pieces.push_back({Join::part, value});
+        } else if (!r.joins.empty() && key == "maybe") {
+            r.joins.back().pieces.push_back({Join::maybe, value});
         } else if (!r.joins.empty() && key == "outside") {
             r.joins.back().pieces.push_back({Join::outside, value});
         } else if (!r.joins.empty() && key == "inside") {
             r.joins.back().pieces.push_back({Join::inside, value});
+        } else if (!r.joins.empty() && key == "show") {
+            r.joins.back().show = value;
         } else if (!r.joins.empty() && key == "border") {
             r.joins.back().border = value;
         } else if (!r.joins.empty() && key == "erase") {
@@ -421,7 +425,7 @@ private:
                 within = !within;
                 continue;
             }
-            if (kind != Join::part && within != (kind == Join::inside)) continue;
+            if (kind != Join::part && kind != Join::maybe && within != (kind == Join::inside)) continue;
             if (kind == Join::inside && !j.erase.empty())
                 for (std::size_t p; (p = line.find(j.erase)) != std::string::npos;) line.erase(p, j.erase.size());
             out += line + "\n";
@@ -433,16 +437,17 @@ private:
                     const std::vector<std::pair<std::string, std::int32_t>>& commits,
                     const std::vector<std::pair<std::int32_t, std::string>>& tagged) {
         // Half a file is best looked at in the whole one.
-        std::string shown;
+        std::string shown = j.show;
         std::vector<std::string> parts;
+        std::vector<bool> needed;
         for (auto& [kind, what] : j.pieces) {
             if (kind == Join::outside || kind == Join::inside) shown = what;
-            if (kind != Join::line) parts.push_back(what);
+            if (kind != Join::line) parts.push_back(what), needed.push_back(kind != Join::maybe);
         }
         struct State {
             std::string rev, commit;
             std::int32_t day, release;
-            std::vector<std::string> ids; // one for each part, empty if one is missing
+            std::vector<std::string> ids; // one for each part, "-" if it is not there
         };
         std::vector<State> states;
         for (auto& [commit, day] : commits) states.push_back({commit, commit.substr(0, 10), day, -1, {}});
@@ -454,9 +459,10 @@ private:
         std::vector<std::string> blobs;
         std::map<std::string, std::string> texts;
         ask(git, "--batch-check", names, [&](std::size_t i, const std::string& line, Pipe&) {
-            if (line.find(" blob ") == std::string::npos) return;
+            auto& ids = states[i / parts.size()].ids;
+            if (line.find(" blob ") == std::string::npos) return ids.push_back("-");
             std::string id = line.substr(0, line.find(' '));
-            states[i / parts.size()].ids.push_back(id);
+            ids.push_back(id);
             if (texts.try_emplace(id).second) blobs.push_back(id);
         });
         ask(git, "--batch", blobs, [&](std::size_t i, const std::string& line, Pipe& p) {
@@ -469,14 +475,17 @@ private:
         std::set<std::string> known;
         std::size_t held = 0;
         for (const State& s : states) {
-            if (s.ids.size() != parts.size()) continue;
+            bool whole = true;
+            for (std::size_t i = 0; i < parts.size(); ++i) whole = whole && (s.ids[i] != "-" || !needed[i]);
+            if (!whole) continue;
             std::string key = "join " + j.path;
             for (const auto& id : s.ids) key += " " + id;
             if (known.insert(key).second) {
                 std::string text;
                 std::size_t n = 0;
                 for (auto& [kind, what] : j.pieces)
-                    text += kind == Join::line ? what + "\n" : piece(j, kind, texts[s.ids[n++]]);
+                    if (kind == Join::line) text += what + "\n";
+                    else if (const std::string& id = s.ids[n++]; id != "-") text += piece(j, kind, texts[id]);
                 held += text.size();
                 batch.push_back({key, fs::path(j.path).filename().string(), std::move(text), {}, {}});
                 if (held > (64u << 20)) {

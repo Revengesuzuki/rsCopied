@@ -10,7 +10,7 @@ thirdparty/zlib: zlib 1.2.11 (2017-01-15)
   thirdparty/zlib/inflate.c: changed, compared with 1.2.11
     191: added  if (windowBits > 0 && windowBits < 9) windowBits = 9;
     upstream: https://github.com/madler/zlib/blob/v1.2.11/inflate.c
-26 C/C++ files looked at, 1 library copy found, 1 changed file. Known: 42 libraries, data from 2026-12-25.
+26 C/C++ files looked at, 1 library copy found, 1 changed file. Known: 62 libraries, data from 2026-12-25.
 ```
 
 Update that folder without knowing about line 191 and the patch is gone. The version number in the header does not help: a copy that calls itself 1.2.11 may already have a later fix.
@@ -35,22 +35,21 @@ rsCopied does not say whether a copy is vulnerable. It has no list of security p
 
 | Used for | Libraries |
 |---|---|
-| Compression | bzip2, lz4, miniz, zlib, zlib-ng, zstd, and Chromium's version of zlib |
-| Images and fonts | FreeType, libjpeg-turbo, libpng, libwebp, LodePNG, nanosvg, stb_image_resize |
+| Compression | Brotli, bzip2, lz4, miniz, Snappy, zlib, zlib-ng, zstd, and Chromium's version of zlib |
+| Images and fonts | FreeType, libjpeg-turbo, libpng, libwebp, LodePNG, nanosvg, stb_image_resize, tinyexr |
 | Sound | dr_libs, miniaudio, minimp3 |
-| Text and data | cJSON, Expat, fast_float, fmt, jsmn, JsonCpp, nlohmann/json, pugixml, RapidJSON, stb_sprintf, tinyxml2, utfcpp |
-| Tests | Catch2, GoogleTest |
-| 3D and interface | cgltf, Dear ImGui, GLM, tinyobjloader |
-| Other | cpp-httplib, http-parser, Lua, SQLite, stb, uthash, xxHash |
+| Text and data | cJSON, Expat, fast_float, fmt, jsmn, JsonCpp, nlohmann/json, pugixml, RapidJSON, simdjson, stb_sprintf, tinyxml2, toml++, utfcpp, yaml-cpp |
+| Settings and command lines | CLI11, cxxopts, inih, linenoise |
+| Tests and logs | Catch2, doctest, GoogleTest, spdlog |
+| 3D and interface | cgltf, Dear ImGui, earcut.hpp, GLM, meshoptimizer, Nuklear, sokol, tinyobjloader |
+| Other | BLAKE3, cpp-httplib, Hedley, hiredis, http-parser, Lua, magic_enum, SQLite, stb, uthash, xxHash |
 
 `rscopied --list` prints them with the newest version in your data. A copy of anything else is not reported at all, so "no library copy found" means none of these.
 
 Copies it is known to miss:
 
-- Lua older than 5.1
-- SQLite older than 3.7.16, and SQLite's separate source files. It knows the single-file download.
+- SQLite older than 3.5.2, and SQLite's separate source files. It knows the single-file download.
 - the version of xxHash that was rewritten for the Linux kernel
-- the single `jsoncpp.cpp` that JsonCpp's script puts together. With `--all` it is listed as holding JsonCpp code.
 
 Edits are found by statement. A change inside a comment is not listed, and a long macro counts as one statement.
 
@@ -58,7 +57,7 @@ Edits are found by statement. A change inside a comment is not listed, and a lon
 
 ```yaml
 - uses: actions/checkout@v6
-- uses: Revengesuzuki/rsCopied@v0.1.0
+- uses: Revengesuzuki/rsCopied@v0.2.0
   with:
     path: .
 ```
@@ -101,7 +100,7 @@ cmake -B build
 cmake --build build
 ```
 
-Put `rscopied.dat` from a release next to the program, or make it from the original repositories and downloads. That needs `git` and `curl`, fetches about two gigabytes the first time and has only been tried on Ubuntu:
+Put `rscopied.dat` from a release next to the program, or make it from the original repositories and downloads. That needs `git` and `curl`, fetches about three gigabytes the first time and has only been tried on Ubuntu:
 
 ```sh
 build/rscopied-build --recipes data/libraries.txt --cache cache --out build/rscopied.dat
