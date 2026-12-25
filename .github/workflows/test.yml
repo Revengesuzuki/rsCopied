@@ -26,6 +26,12 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - run: cmake -S . -B build
+      # The last two only mean something on macOS: one program for both kinds of Mac.
+      - run: cmake -S . -B build -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
       - run: cmake --build build --config Release --parallel
       - run: ctest --test-dir build -C Release --output-on-failure
+      - if: runner.os == 'macOS'
+        run: |
+          lipo build/rscopied -verify_arch arm64 x86_64
+          arch -arm64 build/rscopied --version
+          arch -x86_64 build/rscopied --version
