@@ -16,8 +16,10 @@
 #   browse-commit URL        same for code that was never released, {tag} is the commit
 #   dates-from YYYY-MM-DD    release dates before this day are not trusted
 #   join PATH                a file upstream generates from the parts below it
+#     show PATH              where links to it should go
 #     line TEXT
 #     part PATH
+#     maybe PATH             a part that not every version has
 #     drop TEXT              a line left out of the parts
 #     border TEXT            lines with this text mark where a part changes sides:
 #     outside PATH           the lines before the first border, after the second, ...
@@ -65,7 +67,7 @@ browse https://github.com/facebook/zstd/blob/{tag}/{path}
 library xxHash
 home https://github.com/Cyan4973/xxHash
 git https://github.com/Cyan4973/xxHash
-tags ^[vr](\d.*)$
+tags ^(?:v(\d.*)|(r\d+))$
 files ^(xxhash|xxh3|xxh_x86dispatch|xxh-x86dispatch)\.[ch]$
 version xxhash.h define XXH_VERSION_MAJOR,XXH_VERSION_MINOR,XXH_VERSION_RELEASE
 browse https://github.com/Cyan4973/xxHash/blob/{tag}/{path}
@@ -168,9 +170,9 @@ browse {tag}
 library Lua
 home https://www.lua.org
 git https://github.com/lua/lua
-files ^(src/)?(l[a-z0-9]*|print)\.(c|h|hpp)$|^etc/[a-z]+\.(c|h|hpp)$
+files ^(src/)?(l[a-z0-9]*|print)\.(c|h|hpp)$|^etc/[a-z]+\.(c|h|hpp)$|^(include|src|src/lib|src/luac)/[a-z_]+\.[ch]$
 archives lua.txt
-map ^([^/]+)$ => src/$1
+map ^(?:include/|src/lib/)?([^/]+)$ => src/$1
 version lua.h define LUA_VERSION_MAJOR,LUA_VERSION_MINOR,LUA_VERSION_RELEASE
 version lua.h after define LUA_RELEASE	"Lua 
 browse {tag}
@@ -273,6 +275,88 @@ tags ^(\d.*)$
 files ^(include/json|src/lib_json)/[^/]+\.(h|cpp|inl)$
 version version.h define JSONCPP_VERSION_STRING
 browse https://github.com/open-source-parsers/jsoncpp/blob/{tag}/{path}
+join dist/json/json.h
+  show include/json
+  line #ifndef JSON_AMALGAMATED_H_INCLUDED
+  line #define JSON_AMALGAMATED_H_INCLUDED
+  line #define JSON_IS_AMALGAMATION
+  maybe include/json/version.h
+  part include/json/allocator.h
+  part include/json/config.h
+  part include/json/forwards.h
+  maybe include/json/features.h
+  maybe include/json/json_features.h
+  part include/json/value.h
+  part include/json/reader.h
+  part include/json/writer.h
+  part include/json/assertions.h
+  line #endif
+join dist-1/json/json.h
+  show include/json
+  line #ifndef JSON_AMALGAMATED_H_INCLUDED
+  line #define JSON_AMALGAMATED_H_INCLUDED
+  line #define JSON_IS_AMALGAMATION
+  maybe include/json/version.h
+  part include/json/config.h
+  part include/json/forwards.h
+  maybe include/json/features.h
+  maybe include/json/json_features.h
+  part include/json/value.h
+  part include/json/reader.h
+  part include/json/writer.h
+  part include/json/assertions.h
+  line #endif
+join dist/json/json-forwards.h
+  show include/json
+  line #ifndef JSON_FORWARD_AMALGAMATED_H_INCLUDED
+  line #define JSON_FORWARD_AMALGAMATED_H_INCLUDED
+  line #define JSON_IS_AMALGAMATION
+  maybe include/json/version.h
+  part include/json/allocator.h
+  part include/json/config.h
+  part include/json/forwards.h
+  line #endif
+join dist-1/json/json-forwards.h
+  show include/json
+  line #ifndef JSON_FORWARD_AMALGAMATED_H_INCLUDED
+  line #define JSON_FORWARD_AMALGAMATED_H_INCLUDED
+  line #define JSON_IS_AMALGAMATION
+  part include/json/config.h
+  part include/json/forwards.h
+  line #endif
+join dist-0/json/json.h
+  show include/json
+  line #ifndef JSON_AMALGATED_H_INCLUDED
+  line #define JSON_AMALGATED_H_INCLUDED
+  line #define JSON_IS_AMALGAMATION
+  maybe include/json/version.h
+  part include/json/config.h
+  part include/json/forwards.h
+  part include/json/features.h
+  part include/json/value.h
+  part include/json/reader.h
+  part include/json/writer.h
+  part include/json/assertions.h
+  line #endif
+join dist-0/json/json-forwards.h
+  show include/json
+  line #ifndef JSON_FORWARD_AMALGATED_H_INCLUDED
+  line #define JSON_FORWARD_AMALGATED_H_INCLUDED
+  line #define JSON_IS_AMALGAMATION
+  part include/json/config.h
+  part include/json/forwards.h
+  line #endif
+join dist/jsoncpp.cpp
+  show src/lib_json
+  line #include "json/json.h"
+  line #ifndef JSON_IS_AMALGAMATION
+  line #error "Compile with -I PATH_TO_JSON_DIRECTORY"
+  line #endif
+  part src/lib_json/json_tool.h
+  part src/lib_json/json_reader.cpp
+  part src/lib_json/json_valueiterator.inl
+  part src/lib_json/json_value.cpp
+  part src/lib_json/json_writer.cpp
 
 library miniaudio
 home https://github.com/mackron/miniaudio
@@ -418,3 +502,155 @@ tags ^(\d[\d.]*)$
 files ^glm/.*\.(hpp|inl)$
 version setup.hpp define GLM_VERSION_MAJOR,GLM_VERSION_MINOR,GLM_VERSION_PATCH,GLM_VERSION_REVISION
 browse https://github.com/g-truc/glm/blob/{tag}/{path}
+
+library doctest
+home https://github.com/doctest/doctest
+git https://github.com/doctest/doctest
+tags ^v?(\d.*)$
+files ^doctest/(parts/.*|doctest(_fwd)?|extensions/[^/]+)\.(h|cpp)$
+version * define DOCTEST_VERSION_STR
+browse https://github.com/doctest/doctest/blob/{tag}/{path}
+
+library spdlog
+home https://github.com/gabime/spdlog
+git https://github.com/gabime/spdlog
+tags ^v(\d.*)$
+files ^include/spdlog/(?!fmt/bundled/).*\.h$|^src/[^/]+\.cpp$
+version version.h define SPDLOG_VER_MAJOR,SPDLOG_VER_MINOR,SPDLOG_VER_PATCH
+browse https://github.com/gabime/spdlog/blob/{tag}/{path}
+
+library yaml-cpp
+home https://github.com/jbeder/yaml-cpp
+git https://github.com/jbeder/yaml-cpp
+tags ^(?:yaml-cpp-|release-)?(\d.*)$
+files ^(src|include)/(?!.*contrib/dragonbox).*\.(h|cpp)$
+browse https://github.com/jbeder/yaml-cpp/blob/{tag}/{path}
+
+library simdjson
+home https://simdjson.org
+git https://github.com/simdjson/simdjson
+tags ^v(\d.*)$
+files ^singleheader/simdjson\.(h|cpp)$
+version simdjson.h define SIMDJSON_VERSION
+browse https://github.com/simdjson/simdjson/blob/{tag}/{path}
+
+library tinyexr
+home https://github.com/syoyo/tinyexr
+git https://github.com/syoyo/tinyexr
+tags ^v(\d.*)$
+files ^(tinyexr|exr_reader)\.(h|hh|cc)$
+browse https://github.com/syoyo/tinyexr/blob/{tag}/{path}
+
+library Snappy
+home https://github.com/google/snappy
+git https://github.com/google/snappy
+tags ^(\d.*)$
+files ^snappy[^/]*\.(h|cc|h\.in)$
+browse https://github.com/google/snappy/blob/{tag}/{path}
+
+library Brotli
+home https://github.com/google/brotli
+git https://github.com/google/brotli
+tags ^v(\d.*)$
+files ^c/(common|dec|enc|include)/.*\.(c|h|inc)$
+browse https://github.com/google/brotli/blob/{tag}/{path}
+
+library BLAKE3
+home https://github.com/BLAKE3-team/BLAKE3
+git https://github.com/BLAKE3-team/BLAKE3
+tags ^(\d.*)$
+files ^c/(?!main|example|test)[^/]+\.(c|h)$
+version blake3.h define BLAKE3_VERSION_STRING
+browse https://github.com/BLAKE3-team/BLAKE3/blob/{tag}/{path}
+
+library hiredis
+home https://github.com/redis/hiredis
+git https://github.com/redis/hiredis
+tags ^v(\d.*)$
+files ^((adapters|examples)/)?[^/]+\.[ch]$
+version hiredis.h define HIREDIS_MAJOR,HIREDIS_MINOR,HIREDIS_PATCH
+browse https://github.com/redis/hiredis/blob/{tag}/{path}
+
+library linenoise
+home https://github.com/antirez/linenoise
+git https://github.com/antirez/linenoise
+tags ^(\d\.\d)$
+files ^linenoise\.[ch]$
+browse https://github.com/antirez/linenoise/blob/{tag}/{path}
+
+library cxxopts
+home https://github.com/jarro2783/cxxopts
+git https://github.com/jarro2783/cxxopts
+tags ^v(\d.*)$
+files ^(include|src)/cxxopts\.hpp$
+map ^src/ => include/
+version * define CXXOPTS__VERSION_MAJOR,CXXOPTS__VERSION_MINOR,CXXOPTS__VERSION_PATCH
+browse https://github.com/jarro2783/cxxopts/blob/{tag}/{path}
+
+library CLI11
+home https://github.com/CLIUtils/CLI11
+git https://github.com/CLIUtils/CLI11
+tags ^v(\d.*)$
+archives cli11.txt
+files ^include/CLI/.*\.hpp$|^CLI11\.hpp$
+version * define CLI11_VERSION
+browse https://github.com/CLIUtils/CLI11/blob/{tag}/{path}
+
+library toml++
+home https://marzer.github.io/tomlplusplus/
+git https://github.com/marzer/tomlplusplus
+tags ^v\.?(\d.*)$
+files ^toml\.hpp$|^include/toml\+\+/.*\.(h|hpp|inl)$
+version * define TOML_LIB_MAJOR,TOML_LIB_MINOR,TOML_LIB_PATCH
+browse https://github.com/marzer/tomlplusplus/blob/{tag}/{path}
+
+library sokol
+home https://github.com/floooh/sokol
+git https://github.com/floooh/sokol
+files ^(util/)?sokol_[^/]+\.h$
+browse https://github.com/floooh/sokol/blob/{tag}/{path}
+
+library Hedley
+home https://github.com/nemequ/hedley
+git https://github.com/nemequ/hedley
+tags ^v(\d+)$
+files ^hedley\.h$
+version hedley.h define HEDLEY_VERSION
+browse https://github.com/nemequ/hedley/blob/{tag}/{path}
+
+library earcut.hpp
+home https://github.com/mapbox/earcut.hpp
+git https://github.com/mapbox/earcut.hpp
+tags ^v(\d.*)$
+files ^include/mapbox/earcut\.hpp$
+browse https://github.com/mapbox/earcut.hpp/blob/{tag}/{path}
+
+library inih
+home https://github.com/benhoyt/inih
+git https://github.com/benhoyt/inih
+tags ^(r\d+)$
+files ^ini\.[ch]$|^cpp/INIReader\.(cpp|h)$
+browse https://github.com/benhoyt/inih/blob/{tag}/{path}
+
+library magic_enum
+home https://github.com/Neargye/magic_enum
+git https://github.com/Neargye/magic_enum
+tags ^v(\d.*)$
+files ^include/(magic_enum/)?magic_enum[^/]*\.hpp$
+map ^include/(magic_enum[^/]*)$ => include/magic_enum/$1
+version magic_enum.hpp define MAGIC_ENUM_VERSION_MAJOR,MAGIC_ENUM_VERSION_MINOR,MAGIC_ENUM_VERSION_PATCH
+browse https://github.com/Neargye/magic_enum/blob/{tag}/{path}
+
+library meshoptimizer
+home https://github.com/zeux/meshoptimizer
+git https://github.com/zeux/meshoptimizer
+tags ^v(\d.*)$
+files ^src/[^/]+\.(h|cpp)$
+browse https://github.com/zeux/meshoptimizer/blob/{tag}/{path}
+
+library Nuklear
+home https://github.com/Immediate-Mode-UI/Nuklear
+git https://github.com/Immediate-Mode-UI/Nuklear
+tags ^v?(\d.*)$
+files ^nuklear\.h$
+browse https://github.com/Immediate-Mode-UI/Nuklear/blob/{tag}/{path}
