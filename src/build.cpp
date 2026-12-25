@@ -40,6 +40,7 @@ struct Join {
 struct GitSource {
     std::string url;
     std::optional<std::regex> tags;
+    std::int32_t since = 0;
 };
 
 struct Recipe {
@@ -51,6 +52,7 @@ struct Recipe {
     std::vector<VersionRule> rules;
     std::vector<Join> joins;
     std::int32_t dates_from = 0;
+    bool fork = false;
 };
 
 std::string read_file(const fs::path& p) {
@@ -84,8 +86,10 @@ std::vector<Recipe> read_recipes(const fs::path& p) {
         if (key == "home") r.home = value;
         else if (key == "browse") r.browse = value;
         else if (key == "browse-commit") r.browse_commit = value;
-        else if (key == "git") r.gits.push_back({value, {}});
+        else if (key == "git") r.gits.push_back({value, {}, 0});
         else if (key == "tags" && !r.gits.empty()) r.gits.back().tags = std::regex(value);
+        else if (key == "since" && !r.gits.empty()) r.gits.back().since = parse_day(value);
+        else if (key == "fork") r.fork = true;
         else if (key == "archives") r.archives = value;
         else if (key == "files") r.files = std::regex(value);
         else if (key == "dates-from") r.dates_from = parse_day(value);
@@ -122,6 +126,10 @@ std::vector<Recipe> read_recipes(const fs::path& p) {
     }
     return out;
 }
+
+std::string extension_of(const std::string& name) { return fs::path(name).extension().string(); }
+
+bool is_digit(char c) { return c >= '0' && c <= '9'; }
 
 std::string quote(const std::string& s) {
 #ifdef _WIN32
@@ -202,6 +210,7 @@ public:
         lib_.name = r.name;
         lib_.home = r.home;
         lib_.browse = r.browse;
+        lib_.fork = r.fork;
         lib_.browse_commit = r.browse_commit;
         lib_.rules = r.rules;
         lib_.strings.push_back("");
@@ -261,12 +270,12 @@ private:
             if (line[0] == '@') {
                 commit = line.substr(1, 40);
                 day = parse_day(line.substr(42));
-                commits.push_back({commit, day});
+                if (day >= src.since) commits.push_back({commit, day});
                 continue;
             }
             std::size_t parents = line.find_first_not_of(':');
             std::size_t tab = line.find('\t');
-            if (parents == 0 || tab == std::string::npos) continue;
+            if (parents == 0 || tab == std::string::npos || day < src.since) continue;
             std::string path = line.substr(tab + 1);
             if (!std::regex_search(path, r_.files)) continue;
             std::istringstream f(line.substr(parents, tab - parents));
@@ -293,12 +302,16 @@ private:
                 std::string label = tag;
                 for (std::size_t g = m.size(); g-- > 1;)
                     if (m[g].matched) label = m[g];
-                Pipe when(git + "log -1 --format=%cs " + quote(tag));
+                Pipe when(git + "log -1 --format=%cs " + quote("refs/tags/" + tag));
                 when.line(line);
                 std::int32_t d = parse_day(line);
+                if (d < src.since) continue;
+                // Tags like R_2_6_4 and VER-2-13-3.
+                for (std::size_t i = 1; i + 1 < label.size(); ++i)
+                    if ((label[i] == '_' || label[i] == '-') && is_digit(label[i - 1]) && is_digit(label[i + 1])) label[i] = '.';
                 std::int32_t rel = add_release(tag, label, d);
                 tagged.push_back({rel, tag});
-                for (auto& [path, id] : tree(git, tag))
+                for (auto& [path, id] : tree(git, "refs/tags/" + tag))
                     if (std::regex_search(path, r_.files)) found[path].push_back({id, "", "", d, rel, ""});
             }
         }
@@ -392,7 +405,7 @@ private:
             if (rel < 0) last = key;
         };
         for (auto& [commit, day] : commits) at(commit, commit.substr(0, 10), day, -1);
-        for (auto& [rel, tag] : tagged) at(tag, "", order_[rel], rel);
+        for (auto& [rel, tag] : tagged) at("refs/tags/" + tag, "", order_[rel], rel);
     }
 
     void scan_archives() {
@@ -406,13 +419,22 @@ private:
                 fs::path part = dir.string() + ".part";
                 fs::remove_all(part);
                 fs::create_directories(part);
-                fs::path file = part / "archive";
+                // A single header is kept as it is, anything else gets unpacked.
+                std::string name = url.substr(url.rfind('/') + 1);
+                bool plain = extension_of(name) == ".h" || extension_of(name) == ".hpp";
+                fs::path file = part / (plain ? "single/" + name : "archive");
+                fs::create_directories(file.parent_path());
                 ::run("curl -fsSL --retry 3 -o " + quote(file.string()) + " " + quote(url));
-                ::run("cmake -E chdir " + quote(part.string()) + " cmake -E tar xf archive");
-                fs::remove(file);
+                if (!plain) {
+                    ::run("cmake -E chdir " + quote(part.string()) + " cmake -E tar xf archive");
+                    fs::remove(file);
+                }
                 fs::rename(part, dir);
             }
-            std::int32_t day = parse_day(date), rel = add_release(url, label, day);
+            std::int32_t day = parse_day(date), rel = -1;
+            for (std::size_t i = 0; i < lib_.releases.size(); ++i)
+                if (lib_.releases[i].label == label) rel = static_cast<std::int32_t>(i);
+            if (rel < 0) rel = add_release(url, label, day);
             for (const auto& e : fs::recursive_directory_iterator(dir)) {
                 if (!e.is_regular_file()) continue;
                 std::string path = e.path().lexically_relative(dir).generic_string();
@@ -421,7 +443,7 @@ private:
                 std::string key = "archive " + label + " " + path;
                 store(key, e.path().filename().string(), read_file(e.path()));
                 path = usual_path(path);
-                events_[path].push_back({key, last[path], "", day, rel, ""});
+                events_[path].push_back({key, last[path], "", day, rel, fs::exists(dir / "single") ? url : ""});
                 last[path] = key;
             }
         }
@@ -456,24 +478,6 @@ private:
             sorted.push_back(lib_.releases[by[i]]);
         }
         lib_.releases = std::move(sorted);
-    }
-
-    static bool natural_less(const std::string& a, const std::string& b) {
-        std::size_t i = 0, j = 0;
-        auto dig = [](char c) { return c >= '0' && c <= '9'; };
-        while (i < a.size() && j < b.size()) {
-            if (dig(a[i]) && dig(b[j])) {
-                std::size_t x = 0, y = 0;
-                while (i < a.size() && dig(a[i])) x = x * 10 + (a[i++] - '0');
-                while (j < b.size() && dig(b[j])) y = y * 10 + (b[j++] - '0');
-                if (x != y) return x < y;
-            } else if (a[i] != b[j]) {
-                return a[i] < b[j];
-            } else {
-                ++i, ++j;
-            }
-        }
-        return a.size() - i < b.size() - j;
     }
 
     void add_file(const std::string& path, std::vector<Event>& events) {

@@ -38,7 +38,7 @@ struct Version {
     std::string commit;               // first commit with it, empty for archives
     std::int32_t day = 0;
     std::uint32_t stated = 0;         // index into Library::strings
-    std::uint32_t path = 0;           // same, empty if it is UpstreamFile::path
+    std::uint32_t path = 0;           // same, empty if it is UpstreamFile::path; may be a URL
     std::size_t edits = 0;            // offset into Library::bytes
 };
 
@@ -54,6 +54,7 @@ struct UpstreamFile {
 
 struct Library {
     std::string name, home, browse, browse_commit;
+    bool fork = false;                // of another library in the data
     std::vector<VersionRule> rules;
     std::vector<Release> releases;    // oldest first
     std::vector<std::string> strings;
@@ -82,6 +83,9 @@ std::string encode_edits(const std::vector<Hunk>& hunks, const std::vector<std::
 
 std::string write_data(const Data& d);
 Data read_data(std::string bytes);    // throws std::runtime_error if damaged
+
+// "1.9" before "1.10".
+bool natural_less(std::string_view a, std::string_view b);
 
 std::string format_day(std::int32_t day);
 std::int32_t parse_day(std::string_view iso);

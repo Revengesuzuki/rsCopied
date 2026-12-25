@@ -9,11 +9,16 @@
 namespace rsc {
 
 struct Totals {
-    std::size_t copies = 0, files = 0, changed = 0, unreleased = 0, unread = 0;
+    std::size_t copies = 0, files = 0, changed = 0, accepted = 0, unread = 0;
 };
 
 Totals count(const Scan& s);
 void print_text(std::ostream& o, const Data& d, const Scan& s, const std::filesystem::path& root, bool all);
+// For GitHub Actions: the text report, a mark on every changed file and a table
+// for the summary page. prefix is the scanned folder inside the repository.
+void print_github(std::ostream& o, std::ostream& summary, const Data& d, const Scan& s,
+                  const std::filesystem::path& root, const std::string& prefix);
+void print_libraries(std::ostream& o, const Data& d);
 void print_json(std::ostream& o, const Data& d, const Scan& s);
 
 } // namespace rsc

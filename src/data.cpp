@@ -251,6 +251,7 @@ std::string write_data(const Data& d) {
         put(o, std::string_view(lib.home));
         put(o, std::string_view(lib.browse));
         put(o, std::string_view(lib.browse_commit));
+        put(o, lib.fork ? 1 : 0);
         put(o, lib.rules.size());
         for (const VersionRule& r : lib.rules) {
             put(o, std::string_view(r.file));
@@ -322,6 +323,7 @@ Data read_data(std::string bytes) {
         lib.home = r.text();
         lib.browse = r.text();
         lib.browse_commit = r.text();
+        lib.fork = r.num() != 0;
         lib.rules.resize(r.count());
         for (VersionRule& v : lib.rules) {
             v.file = r.text();
@@ -375,6 +377,24 @@ Data read_data(std::string bytes) {
     }
     if (r.p != r.s.size()) damaged();
     return d;
+}
+
+bool natural_less(std::string_view a, std::string_view b) {
+    std::size_t i = 0, j = 0;
+    auto digit = [](char c) { return c >= '0' && c <= '9'; };
+    while (i < a.size() && j < b.size()) {
+        if (digit(a[i]) && digit(b[j])) {
+            std::size_t x = 0, y = 0;
+            while (i < a.size() && digit(a[i])) x = x * 10 + static_cast<std::size_t>(a[i++] - '0');
+            while (j < b.size() && digit(b[j])) y = y * 10 + static_cast<std::size_t>(b[j++] - '0');
+            if (x != y) return x < y;
+        } else if (a[i] != b[j]) {
+            return a[i] < b[j];
+        } else {
+            ++i, ++j;
+        }
+    }
+    return a.size() - i < b.size() - j;
 }
 
 std::string format_day(std::int32_t day) {
