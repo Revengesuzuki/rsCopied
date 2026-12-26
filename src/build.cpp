@@ -321,8 +321,17 @@ private:
         fs::path dir = cache_ / slug(src.url);
         if (!fs::exists(dir)) {
             fs::path part = dir.string() + ".part";
-            fs::remove_all(part);
-            ::run("git clone -q --bare " + quote(src.url) + " " + quote(part.string()));
+            // Some servers turn a clone down when they are busy.
+            for (int tries = 1;; ++tries) {
+                fs::remove_all(part);
+                try {
+                    ::run("git clone -q --bare " + quote(src.url) + " " + quote(part.string()));
+                    break;
+                } catch (const std::exception&) {
+                    if (tries == 3) throw;
+                    std::this_thread::sleep_for(std::chrono::seconds(20 * tries));
+                }
+            }
             fs::rename(part, dir);
         }
         const std::string git = "git -C " + quote(dir.string()) + " ";
