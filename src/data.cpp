@@ -253,7 +253,7 @@ std::string write_data(const Data& d) {
         put(o, std::string_view(lib.home));
         put(o, std::string_view(lib.browse));
         put(o, std::string_view(lib.browse_commit));
-        put(o, lib.fork ? 1 : 0);
+        put(o, lib.overlay ? 2 : lib.fork ? 1 : 0);
         put(o, lib.rules.size());
         for (const VersionRule& r : lib.rules) {
             put(o, std::string_view(r.file));
@@ -339,7 +339,9 @@ Data read_data(std::string bytes) {
         lib.home = r.text();
         lib.browse = r.text();
         lib.browse_commit = r.text();
-        lib.fork = r.num() != 0;
+        const std::uint64_t kind = r.num();
+        lib.fork = kind != 0;
+        lib.overlay = kind == 2;
         lib.rules.resize(r.count());
         for (VersionRule& v : lib.rules) {
             v.file = r.text();

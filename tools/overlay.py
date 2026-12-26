@@ -1,0 +1,124 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Writes the list of files that a bigger project has changed in its copies.
+
+  python3 tools/overlay.py RSCOPIED CLONES NAME...
+
+RSCOPIED must not know the project itself: take the data of a release that is older
+than its entry, or build without it. For each NAME below, all releases are fetched
+into CLONES without their files, then the files in the folders given here. rscopied
+runs on every release. A file it calls changed goes into the project's list in
+data/archives, and so do other versions of that file that it does not know.
+"""
+import collections
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+
+from common import HERE, recipes
+
+GITHUB = "https://raw.githubusercontent.com/{}/{{tag}}/{{path}}"
+# Library: repository, address of a file, tags with the label as group 1, folders.
+PROJECTS = {
+    "LVGL": ("https://github.com/lvgl/lvgl", GITHUB.format("lvgl/lvgl"), r"v([89]\.[\d.]+)", "src"),
+    "Mesa": ("https://gitlab.freedesktop.org/mesa/mesa.git", "https://gitlab.freedesktop.org/mesa/mesa/-/raw/{tag}/{path}",
+             r"mesa-(2[1-9]\.\d+\.0)", "src/util/blake3 src/util/xxhash.h src/imgui"),
+    "Linux": ("https://github.com/torvalds/linux", GITHUB.format("torvalds/linux"), r"v([4-9]\.\d+)",
+              "lib/zstd lib/lz4 lib/zlib_inflate lib/zlib_deflate lib/zlib_dfltcc include/linux/zstd.h include/linux/zstd_lib.h "
+              "include/linux/zstd_errors.h include/linux/lz4.h include/linux/zlib.h include/linux/zutil.h include/linux/zconf.h"),
+    "CPython": ("https://github.com/python/cpython", GITHUB.format("python/cpython"), r"v([23]\.\d+\.\d+)",
+                "Modules/expat Modules/zlib"),
+    "EDK II": ("https://github.com/tianocore/edk2", GITHUB.format("tianocore/edk2"), r"edk2-stable(\d+(?:\.\d+)?)",
+               "BaseTools/Source/C MdeModulePkg/Library"),
+    "SDL_image": ("https://github.com/libsdl-org/SDL_image", GITHUB.format("libsdl-org/SDL_image"), r"release-([\d.]+)", "."),
+    "scikit-learn": ("https://github.com/scikit-learn/scikit-learn", GITHUB.format("scikit-learn/scikit-learn"),
+                     r"(\d+\.\d+(?:\.\d+)?)", "sklearn/utils"),
+    "p7zip": ("https://github.com/p7zip-project/p7zip", GITHUB.format("p7zip-project/p7zip"), r"v([\d.]+)", "C"),
+    "POCO": ("https://github.com/pocoproject/poco", GITHUB.format("pocoproject/poco"), r"poco-([\d.]+)-release",
+             "Foundation/src Foundation/include/Poco XML/src XML/include"),
+    "ZipArchive": ("https://github.com/ZipArchive/ZipArchive", GITHUB.format("ZipArchive/ZipArchive"), r"v?(\d[\d.]*)", "."),
+    "wxWidgets": ("https://github.com/wxWidgets/wxWidgets", GITHUB.format("wxWidgets/wxWidgets"), r"v(\d+\.\d+\.\d+)",
+                  "src/expat src/zlib src/png src/jpeg 3rdparty"),
+    "U-Boot": ("https://github.com/u-boot/u-boot", GITHUB.format("u-boot/u-boot"), r"v(20\d\d\.\d\d)",
+               "lib/lzma lib/zstd lib/zlib lib/lz4.c lib/lz4 lib/xxhash.c lib/bzip2 lib/bzlib.c lib/bzlib_private.h include/bzlib.h"),
+    "StormLib": ("https://github.com/ladislav-zezula/StormLib", GITHUB.format("ladislav-zezula/StormLib"), r"v([\d.]+)", "src"),
+}
+CODE = re.compile(r"\.(c|h|cc|cpp|hpp|m|inc)$")
+GOOD = ("same", "comments", "generated")
+
+
+def numbers(label):
+    return [int(n) for n in re.findall(r"\d+", label)]
+
+
+def update(program, clones, name):
+    url, address, tags, folders = PROJECTS[name]
+    repo = os.path.join(clones, re.sub(r"\W", "_", name))
+
+    def git(*args, text=None):
+        return subprocess.run(["git", "-C", repo, *args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, input=text).stdout
+
+    if not os.path.isdir(repo):
+        os.makedirs(repo)
+        git("init", "-q")
+        for key, value in (("remote.origin.url", url), ("remote.origin.promisor", "true"),
+                           ("remote.origin.partialclonefilter", "blob:none"), ("gc.auto", "0"), ("maintenance.auto", "false")):
+            git("config", key, value)
+    have = set(git("tag").decode().split())
+    found = re.findall(r"refs/tags/(\S+)", git("ls-remote", "--refs", "--tags", "origin").decode())
+    found = [t for t in found if re.fullmatch(tags, t)]
+    new = [f"refs/tags/{t}:refs/tags/{t}" for t in found if t not in have]
+    for i in range(0, len(new), 20):
+        git("fetch", "-q", "--depth", "1", "--filter=blob:none", "--no-tags", "origin", *new[i:i + 20])
+
+    releases = []
+    for tag in found:
+        day = git("log", "-1", "--format=%cs", tag).decode().strip()
+        rows = [line.split(None, 3) for line in git("ls-tree", "-r", tag, *folders.split()).decode().splitlines()]
+        releases.append((day, re.fullmatch(tags, tag)[1], tag, {p: b for _, kind, b, p in rows if kind == "blob" and CODE.search(p)}))
+    releases.sort(key=lambda r: (r[0], numbers(r[1])))
+    wanted = sorted({b for r in releases for b in r[3].values()})
+    with ThreadPoolExecutor(12) as pool:  # git fetches what is missing
+        text = dict(zip(wanted, pool.map(lambda b: git("cat-file", "blob", b), wanted)))
+    alike = {b: hashlib.sha1(re.sub(rb"\s", b"", t)).digest() for b, t in text.items()}
+
+    state, done = {}, set()
+    for _, _, _, files in releases:
+        if not files or str(files) in done:
+            continue
+        done.add(str(files))
+        with tempfile.TemporaryDirectory() as to:
+            for path, blob in files.items():
+                os.makedirs(os.path.dirname(os.path.join(to, path)), exist_ok=True)
+                with open(os.path.join(to, path), "wb") as f:
+                    f.write(text[blob])
+            r = subprocess.run([program, "--json", "--all", to], stdout=subprocess.PIPE)
+        for m in (m for c in json.loads(r.stdout)["copies"] for m in c["files"]):
+            base = m["path"].endswith(os.path.basename(m["upstream_path"]))
+            state.setdefault((m["path"], alike[files[m["path"]]]), m["state"] if m["state"] != "part" or base else "other")
+    paths = {path for (path, _), s in state.items() if s not in GOOD + ("other",)}
+    # The project may move a file and change it too much to be recognised after that.
+    names = {os.path.basename(p) for p in paths}
+    known = {path for path, _ in state}
+    paths |= {p for r in releases for p in r[3] if os.path.basename(p) in names and p not in known}
+
+    out, first, seen = [], {}, {}
+    for day, label, tag, files in releases:
+        now = tuple((p, alike[b]) for p, b in sorted(files.items()) if p in paths and state.get((p, alike[b])) not in GOOD)
+        if now in seen:
+            out.append(f"{label} {day} ={seen[now]}")
+        elif now:
+            seen[now] = label
+            out += [f"{label} {day} " + first.setdefault(f, address.format(tag=tag, path=f[0])) for f in now]
+    with open(os.path.join(HERE, "..", "data", "archives", recipes()[name]["archives"]), "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(out) + "\n")
+    print(name, len(releases), "releases,", len(first), "files,", dict(collections.Counter(state.values())), flush=True)
+
+
+if __name__ == "__main__":
+    for project in sys.argv[3:]:
+        update(os.path.abspath(sys.argv[1]), sys.argv[2], project)

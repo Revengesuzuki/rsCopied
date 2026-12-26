@@ -55,7 +55,7 @@ struct Recipe {
     std::vector<GitSource> gits;
     std::string archives;
     std::regex files;
-    std::optional<std::regex> built, borrowed, theirs;
+    std::optional<std::regex> built, borrowed, theirs, url_path;
     std::vector<std::pair<std::regex, std::string>> maps, archive_maps;
     std::vector<VersionRule> rules;
     std::vector<Setting> settings;
@@ -63,7 +63,7 @@ struct Recipe {
     std::int32_t dates_from = 0;
     std::vector<std::int32_t> import_days;
     bool author_dates = false;
-    bool fork = false;
+    bool fork = false, overlay = false;
 };
 
 std::string read_file(const fs::path& p) {
@@ -105,7 +105,9 @@ std::vector<Recipe> read_recipes(const fs::path& p) {
             if (a == std::string::npos) throw fail("release needs a label and a commit");
             r.gits.back().releases.push_back({value.substr(0, a), value.substr(a + 1)});
         } else if (key == "fork") r.fork = true;
+        else if (key == "overlay") r.fork = r.overlay = true;
         else if (key == "archives") r.archives = value;
+        else if (key == "url-path") r.url_path = std::regex(value);
         else if (key == "files") r.files = std::regex(value);
         else if (key == "built") r.built = std::regex(value);
         else if (key == "borrowed") r.borrowed = std::regex(value);
@@ -274,6 +276,7 @@ public:
         lib_.home = r.home;
         lib_.browse = r.browse;
         lib_.fork = r.fork;
+        lib_.overlay = r.overlay;
         lib_.browse_commit = r.browse_commit;
         lib_.rules = r.rules;
         lib_.settings = r.settings;
@@ -570,7 +573,7 @@ private:
         // A single source file is kept as it is, anything else gets unpacked.
         std::string name = url.substr(url.rfind('/') + 1);
         std::string ext = extension_of(name);
-        bool plain = ext == ".h" || ext == ".hpp" || ext == ".c";
+        bool plain = ext == ".h" || ext == ".hpp" || ext == ".c" || ext == ".cpp";
         fs::path file = part / (plain ? "single/" + name : "archive");
         fs::create_directories(file.parent_path());
         ::run("curl -fsSL --retry 8 -o " + quote(file.string()) + " " + quote(url));
@@ -588,16 +591,30 @@ private:
             std::string label, date, url;
         };
         std::vector<Row> rows;
-        for (Row r; in >> r.label >> r.date >> r.url;) rows.push_back(r);
+        for (Row r; in >> r.label >> r.date >> r.url;) {
+            if (r.url[0] != '=') {
+                rows.push_back(r);
+                continue;
+            }
+            // Nothing new since that release.
+            const std::string like = r.url.substr(1);
+            const std::size_t n = rows.size();
+            for (std::size_t i = 0; i < n; ++i)
+                if (rows[i].label == like) rows.push_back({r.label, r.date, rows[i].url});
+            if (rows.size() == n) throw std::runtime_error(r_.archives + ": no release " + like + " before " + r.label);
+        }
 
         // Some servers take seconds to answer, so ask for a few at a time.
+        std::set<std::string> once;
+        for (const Row& r : rows) once.insert(r.url);
+        const std::vector<std::string> urls(once.begin(), once.end());
         std::atomic<std::size_t> next{0};
         std::vector<std::exception_ptr> failed(6);
         std::vector<std::thread> pool;
         for (auto& f : failed)
             pool.emplace_back([&] {
                 try {
-                    for (std::size_t i; (i = next++) < rows.size();) download(rows[i].url);
+                    for (std::size_t i; (i = next++) < urls.size();) download(urls[i]);
                 } catch (...) {
                     f = std::current_exception();
                 }
@@ -625,6 +642,8 @@ private:
             std::sort(paths.begin(), paths.end());
             for (std::string& path : paths) {
                 const fs::path at = in_it / path;
+                std::smatch in_url;
+                if (r_.url_path && std::regex_search(url, in_url, *r_.url_path)) path = in_url[1];
                 if (!wanted(path)) continue;
                 std::string key = "archive " + url + " " + path;
                 store(key, at.filename().string(), read_file(at));

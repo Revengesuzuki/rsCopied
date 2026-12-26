@@ -61,6 +61,13 @@ void test_units() {
     check(!same_code("s = \"$Id: a\"; t = \"$\";", "s = \"$Id: b\"; t = \"$\";"), "a keyword ends in its own string");
     check(!same_code("s = \"$HOME: a $\";", "s = \"$HOME: b $\";"), "other words between dollar signs");
     check(split_units("/* $Id: a.c 7 joe $ */ a;").text == split_units("/* $Id$ */ a;").text, "keywords in comments");
+    // Blanks in assembly mean nothing, wherever a formatter puts them.
+    check(same_code("__asm volatile( \" .ltorg\t\t\\n\" \"\tbx r14  \\n\" );", "__asm volatile(\" .ltorg \\n\"\" bx  r14\\n\");"),
+          "blanks in assembly");
+    check(same_code("#define F() asm(\"nop\\n\\t\" \"isb\")\n", "#define F() asm(\"nop \\n\" \"isb\")\n"), "a tab written as \\t");
+    check(!same_code("asm(\"mov r0, r1\");", "asm(\"mov r0, r10\");"), "an edit in assembly");
+    check(!same_code("asm(\"mov\" \"r0\");", "asm(\"mov \" \"r0\");"), "a missing blank in assembly");
+    check(!same_code("asm(\"nop\"); puts(\"a  b\");", "asm(\"nop\"); puts(\"a b\");"), "blanks in strings");
     check(split_units("").units.empty() && split_units("// only\n").units.empty(), "nothing but comments");
 
     Source s = split_units("int a;\n\n#include <x.h>\nint b\n  = 2;\n");
@@ -365,6 +372,13 @@ void test_copies() {
     write(fan.dir / "noted.c", "// noted - v1.1\n" + noted);
     fan.commit("2022-04-01");
 
+    // A fork that is known by the one file it changed.
+    std::string spun = core11;
+    replace(spun, "value * 48;", "value * 50;");
+    write(work / "download/spin/core.c", spun);
+    write(work / "recipes/archives/spin.txt",
+          "3.0 2022-06-01 " + url_of(work / "download/spin/core.c") + "\n3.1 2022-07-01 =3.0\n");
+
     std::string url = url_of(up.dir);
     write(work / "recipes/libraries.txt",
           "# test\nlibrary tiny\nhome " + url + "\ngit " + url +
@@ -375,7 +389,8 @@ void test_copies() {
               "join both/pair.c\n  show core.c\n  line #define TINY_PAIR 1\n  maybe config.c\n  maybe core.c\n  part extra.c\n"
               "join split/half.c\n  border // ----\n  erase \"static \"\n  line #include \"tiny.h\"\n  inside core.c\n"
               "git " + url_of(ports.dir) + "\nbrowse https://ports.example.invalid/{tag}/{path}\n"
-              "library fan\nhome x\ngit " + url_of(fan.dir) + "\nfiles ^(vendor/core|fan|loader|noted|twin\\d*)\\.c$\ntheirs ^vendor/\nborrowed ^signal\\.h$\narchives fan.txt\nversion fan.c define FAN_VERSION\nversion noted.c after noted - v\nbrowse x/{path}\n");
+              "library fan\nhome x\ngit " + url_of(fan.dir) + "\nfiles ^(vendor/core|fan|loader|noted|twin\\d*)\\.c$\ntheirs ^vendor/\nborrowed ^signal\\.h$\narchives fan.txt\nversion fan.c define FAN_VERSION\nversion noted.c after noted - v\nbrowse x/{path}\n"
+              "library spin\nhome x\noverlay\narchives spin.txt\nurl-path /(spin/.*)$\nfiles ^spin/core\\.c$\nbrowse x/{path}\n");
     Result b = run(q(builder) + " --recipes " + q(work / "recipes/libraries.txt") + " --cache " + q(work / "cache") +
                    " --out " + q(work / "tiny.dat"));
     check(b.code == 0, "the data builds: " + b.out);
@@ -648,6 +663,17 @@ void test_copies() {
     check(r.code == 1 && r.has("core.c: changed, compared with 1.1") && r.has("    " + std::to_string(line) + ": replaced"),
           "one edited line: " + r.out);
     check(r.has("https://example.invalid/v1.1/core.c") && r.has("1 changed file"), "the upstream file is named: " + r.out);
+
+    write(project("overlay") / "core.c", spun);
+    write(project("overlay") / "extra.c", extra11);
+    write(project("overlay") / "tiny.h", h11);
+    for (const char* f : {"keys.c", "table.c", "big.c", "lock.h"}) write(project("overlay") / f, read(up.dir / f));
+    r = scan(project("overlay"));
+    check(r.code == 0 && r.has("spin 3.0 (2022-06-01) to 3.1") && r.has("tiny 1.1"), "a fork's one file among the original's: " + r.out);
+    replace(spun, "value * 344", "value * 345");
+    write(project("overlay") / "core.c", spun);
+    r = scan(project("overlay"));
+    check(r.code == 1 && r.has("1 changed file"), "an edit in the fork's file: " + r.out);
 
     std::string back = core11;
     replace(back, "    int total_5 = value * 196;\n", "    if (value < 0) return core_refuse(value);\n    int total_5 = value * 196;\n");

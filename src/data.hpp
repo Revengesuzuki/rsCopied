@@ -65,6 +65,7 @@ struct Setting {
 struct Library {
     std::string name, home, browse, browse_commit;
     bool fork = false;                // of another library in the data
+    bool overlay = false;             // a fork, and only the files it changed are here
     std::vector<VersionRule> rules;
     std::vector<Setting> settings;
     std::vector<Release> releases;    // oldest first
