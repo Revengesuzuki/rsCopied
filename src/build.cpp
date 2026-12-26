@@ -613,12 +613,16 @@ private:
             fs::directory_iterator top(dir), none;
             fs::path in_it = top != none && top->is_directory() ? top->path() : dir;
             if (top != none && ++top != none) in_it = dir;
-            for (const auto& e : fs::recursive_directory_iterator(in_it)) {
-                if (!e.is_regular_file()) continue;
-                std::string path = e.path().lexically_relative(in_it).generic_string();
+            // In the same order on every machine.
+            std::vector<std::string> paths;
+            for (const auto& e : fs::recursive_directory_iterator(in_it))
+                if (e.is_regular_file()) paths.push_back(e.path().lexically_relative(in_it).generic_string());
+            std::sort(paths.begin(), paths.end());
+            for (std::string& path : paths) {
+                const fs::path at = in_it / path;
                 if (!std::regex_search(path, r_.files)) continue;
                 std::string key = "archive " + label + " " + path;
-                store(key, e.path().filename().string(), read_file(e.path()));
+                store(key, at.filename().string(), read_file(at));
                 for (const auto& [re, to] : r_.archive_maps) path = std::regex_replace(path, re, to);
                 path = usual_path(path);
                 // Git may have the release, but only this download has the file.
