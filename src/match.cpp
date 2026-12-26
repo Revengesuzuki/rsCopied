@@ -421,7 +421,9 @@ Scan Matcher::scan(const fs::path& root) const {
             c.telling = n;
             closest(data_, units, c);
             double inside = double(c.shared) / double(std::min<std::size_t>(uf.versions[c.version].size, units.size()));
-            if (c.alike >= kAlike || (n >= 40 && inside >= 0.5) || outside.count(at)) x.candidates.push_back(c);
+            // Part of a file is only a sign if it is more than a table everybody has.
+            bool some = n >= 40 && inside >= 0.5 && votes.at(at).words >= kFaint;
+            if (c.alike >= kAlike || some || outside.count(at)) x.candidates.push_back(c);
         }
         if (x.candidates.empty()) return;
         // The version line sits near the top or in a macro; keep the text for later.
