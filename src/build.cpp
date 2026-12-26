@@ -573,7 +573,7 @@ private:
         bool plain = ext == ".h" || ext == ".hpp" || ext == ".c";
         fs::path file = part / (plain ? "single/" + name : "archive");
         fs::create_directories(file.parent_path());
-        ::run("curl -fsSL --retry 3 -o " + quote(file.string()) + " " + quote(url));
+        ::run("curl -fsSL --retry 8 -o " + quote(file.string()) + " " + quote(url));
         if (!plain) {
             ::run("cmake -E chdir " + quote(part.string()) + " cmake -E tar xf archive");
             fs::remove(file);
