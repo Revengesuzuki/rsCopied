@@ -6,11 +6,16 @@
 #   tags REGEX               release tags of the git line above; group 1 is the label
 #   since YYYY-MM-DD         leave out older history of the git line above, for forks
 #   fork                     a fork: near matches go to the original first
+#   overlay                  a fork, but only the files it changed are here. Among
+#                            files of the original they still belong to the fork
 #   release LABEL COMMIT     a release without a usable tag
 #   archives FILE            files that are not in git: "label date url" lines, the
 #                            url is an archive or a single source file. For a
 #                            version whose download is gone it is a folder in data/.
-#                            The label - means that it is no release
+#                            The label - means that it is no release. "label date
+#                            =other" is a release with the same files as the other
+#   url-path REGEX           group 1 is where the file of such an address belongs.
+#                            Without it only its name counts
 #   files REGEX              which upstream files to index
 #   built REGEX              files the build makes, so that copies differ: never "changed"
 #   borrowed REGEX           files upstream took from somebody else. They are not
@@ -86,6 +91,16 @@ files ^((contrib/([^/]+|vstudio/vc70_32)|test|examples)/)?[^/]+\.[ch](\.in)?$
 version zlib.h define ZLIB_VERSION
 browse https://github.com/cloudflare/zlib/blob/{tag}/{path}
 
+# Node copies Chromium's zlib and changes a few files. Only those are here.
+library zlib (Node)
+home https://github.com/nodejs/node
+overlay
+archives node-zlib.txt
+files ^[a-z0-9_]+\.[ch]$
+map ^chunkcopy\.h$ => contrib/optimizations/chunkcopy.h
+map ^(ioapi|mztools|unzip|zip)(\.[ch])$ => contrib/minizip/$1$2
+browse https://github.com/nodejs/node/blob/v{tag}/deps/zlib/{path}
+
 library zlib-ng
 home https://github.com/zlib-ng/zlib-ng
 git https://github.com/zlib-ng/zlib-ng
@@ -111,6 +126,17 @@ version zstd.h define ZSTD_VERSION_MAJOR,ZSTD_VERSION_MINOR,ZSTD_VERSION_RELEASE
 browse https://github.com/facebook/zstd/blob/{tag}/{path}
 
 # zstd's entropy coders, by the same author. The files went back and forth.
+library minizip-ng
+home https://github.com/zlib-ng/minizip-ng
+git https://github.com/zlib-ng/minizip-ng
+fork
+tags ^(\d.*)$
+files ^(src/|compat/)?(mz(_[a-z0-9_]+)?|crypt|ioapi(_[a-z]+)?|iowin32|mztools|unzip|zip|minizip|miniunz)\.[ch]$|^lib/bzip2/[^/]+\.[ch]$
+theirs ^lib/bzip2/
+map ^(?:src|compat)/ => 
+version mz.h define MZ_VERSION
+browse https://github.com/zlib-ng/minizip-ng/blob/{tag}/{path}
+
 library FiniteStateEntropy
 home https://github.com/Cyan4973/FiniteStateEntropy
 git https://github.com/Cyan4973/FiniteStateEntropy
@@ -710,8 +736,9 @@ home https://simdjson.org
 git https://github.com/simdjson/simdjson
 tags ^v(\d.*)$
 files ^singleheader/simdjson\.(h|cpp)$|^(include|src|benchmark/linux)/.*\.(h|cpp)$
-# string-view-lite, PyTorch's list of processors, Alexander Bolz's Grisu2 and an old dirent.
-borrowed ^include/simdjson/nonstd/string_view\.hpp$|/isadetection\.h$|^src/to_chars\.cpp$|^include/simdjson/dirent_portable\.h$
+# string-view-lite, PyTorch's list of processors, Alexander Bolz's Grisu2, an old dirent
+# and the UTF-8 check from fastvalidate-utf-8.
+borrowed ^include/(jsonparser|simdjson)/simdutf8check\.h$|^include/simdjson/nonstd/string_view\.hpp$|/isadetection\.h$|^src/to_chars\.cpp$|^include/simdjson/dirent_portable\.h$
 version simdjson.h define SIMDJSON_VERSION
 browse https://github.com/simdjson/simdjson/blob/{tag}/{path}
 
@@ -749,6 +776,16 @@ tags ^(\d.*)$
 files ^c/(?!main|example|test)[^/]+\.(c|h)$
 version blake3.h define BLAKE3_VERSION_STRING
 browse https://github.com/BLAKE3-team/BLAKE3/blob/{tag}/{path}
+
+# Without the files that LLVM left as they were.
+library BLAKE3 (LLVM)
+home https://github.com/llvm/llvm-project
+overlay
+archives llvm-blake3.txt
+files ^(llvm_)?blake3[a-z0-9_]*\.[ch]$
+map ^blake3\.h$ => include/llvm-c/blake3.h
+map ^((?:llvm_)?blake3[a-z0-9_]*\.[ch])$ => lib/Support/BLAKE3/$1
+browse https://github.com/llvm/llvm-project/blob/llvmorg-{tag}/llvm/{path}
 
 library sds
 home https://github.com/antirez/sds
@@ -1003,8 +1040,8 @@ home https://gitlab.com/libeigen/eigen
 git https://gitlab.com/libeigen/eigen
 tags ^(\d+\.\d+\.\d+)$
 files ^(Eigen|unsupported/Eigen|bench|blas|lapack|disabled)/.*\.(h|hh|inc|cpp)$
-# Intel's header for LAPACK, and COLAMD, which Eigen_Colamd.h is made from.
-borrowed /lapacke(_mangling)?\.h$|^colamd\.c$
+# The headers for LAPACK and BLAS, and COLAMD, which Eigen_Colamd.h is made from.
+borrowed /cblas\.h$|/lapacke(_mangling)?\.h$|^colamd\.c$
 archives eigen.txt
 version Macros.h define EIGEN_WORLD_VERSION,EIGEN_MAJOR_VERSION,EIGEN_MINOR_VERSION
 browse https://gitlab.com/libeigen/eigen/-/blob/{tag}/{path}
@@ -1025,6 +1062,14 @@ git https://github.com/mattconte/tlsf
 files ^tlsf\.[ch]$
 version tlsf.h after memory allocator, version 
 browse https://github.com/mattconte/tlsf/blob/{tag}/{path}
+
+library TLSF (Espressif)
+home https://github.com/espressif/tlsf
+git https://github.com/espressif/tlsf
+fork
+files ^(include/|private_include/)?tlsf(_[a-z_]+)?\.[ch]$
+map ^(?:private_)?include/ => 
+browse https://github.com/espressif/tlsf/blob/{tag}/{path}
 
 library KISS FFT
 home https://github.com/mborgerding/kissfft
@@ -1270,3 +1315,114 @@ browse https://github.com/ARM-software/CMSIS_5/blob/{tag}/{path}
 git https://github.com/ARM-software/CMSIS
 tags ^v(\d.*)$
 browse https://github.com/ARM-software/CMSIS/blob/{tag}/{path}
+
+# From here on: projects that carry copies of the libraries above with edits of
+# their own, and that others take these copies from. Only the edited files are here.
+
+library LVGL
+home https://github.com/lvgl/lvgl
+overlay
+archives lvgl.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h)$
+map ^src/extra/libs/png/ => src/libs/lodepng/
+map ^src/extra/libs/tiny_ttf/ => src/libs/tiny_ttf/
+map ^src/misc/(lv_tlsf\.[ch])$ => src/stdlib/builtin/$1
+browse https://github.com/lvgl/lvgl/blob/v{tag}/{path}
+
+library Mesa
+home https://gitlab.freedesktop.org/mesa/mesa
+overlay
+archives mesa.txt
+url-path ^https://gitlab\.freedesktop\.org/mesa/mesa/-/raw/[^/]+/(.*)$
+files \.(c|h|cpp)$
+browse https://gitlab.freedesktop.org/mesa/mesa/-/blob/mesa-{tag}/{path}
+
+library Linux
+home https://github.com/torvalds/linux
+overlay
+archives linux.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h)$
+browse https://github.com/torvalds/linux/blob/v{tag}/{path}
+
+library CPython
+home https://github.com/python/cpython
+overlay
+archives cpython.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h)$
+browse https://github.com/python/cpython/blob/v{tag}/{path}
+
+library EDK II
+home https://github.com/tianocore/edk2
+overlay
+archives edk2.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h)$
+browse https://github.com/tianocore/edk2/blob/edk2-stable{tag}/{path}
+
+library SDL_image
+home https://github.com/libsdl-org/SDL_image
+overlay
+archives sdl-image.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h)$
+map ^src/ => 
+browse https://github.com/libsdl-org/SDL_image/blob/release-{tag}/{path}
+
+library scikit-learn
+home https://github.com/scikit-learn/scikit-learn
+overlay
+archives scikit-learn.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(cpp|h)$
+browse https://github.com/scikit-learn/scikit-learn/blob/{tag}/{path}
+
+library p7zip
+home https://github.com/p7zip-project/p7zip
+overlay
+archives p7zip.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h)$
+browse https://github.com/p7zip-project/p7zip/blob/v{tag}/{path}
+
+library POCO
+home https://github.com/pocoproject/poco
+overlay
+archives poco.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h|cpp)$
+browse https://github.com/pocoproject/poco/blob/poco-{tag}-release/{path}
+
+library ZipArchive
+home https://github.com/ZipArchive/ZipArchive
+overlay
+archives ziparchive.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h)$
+browse https://github.com/ZipArchive/ZipArchive/blob/{tag}/{path}
+
+library wxWidgets
+home https://github.com/wxWidgets/wxWidgets
+overlay
+archives wxwidgets.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h)$
+browse https://github.com/wxWidgets/wxWidgets/blob/v{tag}/{path}
+
+library U-Boot
+home https://github.com/u-boot/u-boot
+overlay
+archives u-boot.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h)$
+browse https://github.com/u-boot/u-boot/blob/v{tag}/{path}
+
+library StormLib
+home https://github.com/ladislav-zezula/StormLib
+overlay
+archives stormlib.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h|cpp)$
+browse https://github.com/ladislav-zezula/StormLib/blob/v{tag}/{path}
