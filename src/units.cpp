@@ -107,7 +107,7 @@ private:
         u.size = static_cast<std::uint32_t>(unit_.size());
         u.include = unit_.compare(0, 8, "#include") == 0;
         u.words = words_;
-        words_ = false;
+        words_ = asm_ = false;
         out_.units.push_back(u);
         unit_.clear();
     }
@@ -162,6 +162,7 @@ private:
                 p_ = end + 1;
                 continue;
             }
+            if (asm_ && asm_blanks()) continue;
             char c = s_[p_++];
             if (c == '\r' && at(p_) == '\n') break;
             unit_ += c;
@@ -169,6 +170,20 @@ private:
             if (c == '\\' && p_ < s_.size() && s_[p_] != '\n') unit_ += s_[p_++];
         }
         end_ = line_;
+    }
+
+    // An assembler does not care how much space there is, and none is needed around
+    // the end of a line. Formatters turn the tabs in such strings into blanks.
+    bool asm_blanks() {
+        auto tab = [&](std::size_t i) { return at(i) == '\\' && at(i + 1) == 't'; };
+        std::size_t i = p_;
+        while (at(i) == ' ' || at(i) == '\t' || tab(i)) i += at(i) == '\\' ? 2 : 1;
+        if (i == p_) return false;
+        p_ = i;
+        bool before = at(i) == '\\' && at(i + 1) == 'n';
+        bool after = unit_.size() > 1 && unit_.compare(unit_.size() - 2, 2, "\\n") == 0;
+        if (!before && !after) unit_ += ' ';
+        return true;
     }
 
     // Called with p_ on the quote of R"delim(...)delim".
@@ -188,6 +203,7 @@ private:
     }
 
     void word_run() {
+        const std::size_t from = p_;
         bool number = digit(s_[p_]);
         words_ |= !number;
         put(s_[p_++]);
@@ -200,6 +216,8 @@ private:
                 break;
             }
         }
+        std::string_view w = s_.substr(from, p_ - from);
+        asm_ |= w == "asm" || w == "__asm" || w == "__asm__" || w == "__ASM";
         if (at(p_) == '"' && unit_.back() == 'R') raw_literal();
     }
 
@@ -236,7 +254,7 @@ private:
     std::size_t p_ = 0;
     std::uint32_t line_ = 1, first_ = 1, end_ = 1;
     std::string unit_;
-    bool gap_ = false, bol_ = true, directive_ = false, words_ = false;
+    bool gap_ = false, bol_ = true, directive_ = false, words_ = false, asm_ = false;
     Source out_;
 };
 

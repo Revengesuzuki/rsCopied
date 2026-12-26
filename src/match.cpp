@@ -26,6 +26,7 @@ namespace {
 constexpr std::uintmax_t kBiggest = 128u << 20;
 constexpr std::uint32_t kTelling = 10;   // characters before a unit says anything about its origin
 constexpr std::uint32_t kFaint = 10;     // fewer telling units in common than this need a second file to go with them
+constexpr std::ptrdiff_t kCandidates = 10;  // files compared in full, zlib alone has seven relatives
 constexpr double kAlike = 0.7;           // share of units two versions of one file have in common
 constexpr double kNear = 0.1;            // how much less a version may have and still be about as close
 
@@ -401,8 +402,9 @@ Scan Matcher::scan(const fs::path& root) const {
         std::stable_sort(order.begin(), order.end(), [](auto& a, auto& b) { return b.first < a.first; });
         if (exact)
             order.erase(std::find_if(order.begin(), order.end(), [](auto& o) { return o.first != UINT32_MAX; }), order.end());
-        else if (order.size() > 6)
-            order.resize(6);
+        else if (std::ssize(order) > kCandidates)
+            order.erase(std::remove_if(order.begin() + kCandidates, order.end(),
+                                       [&](auto& o) { return !outside.count(o.second); }), order.end());
 
         for (auto [n, at] : order) {
             const UpstreamFile& uf = data_.libraries[at.lib].files[at.file];
@@ -482,14 +484,15 @@ Scan Matcher::scan(const fs::path& root) const {
     for (std::size_t n = 0; n < found.size(); ++n) {
         Pending& x = found[n];
         const Candidate* best = picks[n];
-        // One odd file in a folder full of another library belongs to that
-        // library, even if a fork has the very same edit.
+        // One odd file in a folder full of another library belongs to that library,
+        // even if a fork has the very same edit. An overlay never has more files.
         std::string at = root_for(x, *best);
         std::size_t own = placed[{best->at.lib, at}];
         std::optional<Candidate> moved;
         for (std::uint32_t l = 0; l < data_.libraries.size(); ++l) {
             auto w = placed.find({l, at});
             if (l == best->at.lib || w == placed.end() || w->second < std::max<std::size_t>(4, 3 * own)) continue;
+            if (best->exact && data_.libraries[best->at.lib].overlay) break;
             const Library& lib = data_.libraries[l];
             for (std::uint32_t f = 0; f < lib.files.size(); ++f) {
                 if (lib.files[f].theirs || base_name(lib.files[f].path) != base_name(x.path) ||
