@@ -15,6 +15,8 @@ enum class State {
     layout,    // same code, other comments
     changed,   // upstream code with edits no upstream version has
     generated, // made by upstream's build, from an .in file or by a generator
+    older,     // states a version from before the first one known, so edits cannot be told
+    newer,     // the same for a version after the last one known
     part,      // holds or grew out of upstream code, too far apart to list edits
 };
 
@@ -34,6 +36,8 @@ struct FileMatch {
     std::vector<Edit> edits;
     std::uint32_t shared = 0, units = 0;
     std::string stated;               // version the project's file states
+    std::string bound;                // if older or newer: the first or last version known to be stated
+    float first = 0, last = 0;        // share of units it has in common with the first and last known version
     std::uint64_t code = 0;           // Source::code
     bool accepted = false;            // changed, but listed in the accept file
 };
@@ -47,6 +51,9 @@ struct Copy {
     std::int32_t snapshot = 0;        // if set, unreleased code of this day or later
     std::string commit;               // the newest commit in a snapshot
     std::string stated;               // version a snapshot states
+    State known = State::same;        // older or newer if most of its files are
+    std::string bound;                // the first or last known release then
+    std::uint32_t edge = UINT32_MAX;  // the same in Library::releases, if it is one
 };
 
 struct Scan {

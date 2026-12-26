@@ -9,7 +9,7 @@
 namespace rsc {
 
 struct Totals {
-    std::size_t copies = 0, files = 0, changed = 0, accepted = 0, unread = 0;
+    std::size_t copies = 0, files = 0, changed = 0, accepted = 0, older = 0, newer = 0, unread = 0;
 };
 
 Totals count(const Scan& s);

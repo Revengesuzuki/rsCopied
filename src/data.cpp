@@ -155,6 +155,7 @@ std::string stated_version(const VersionRule& rule, std::string_view file, std::
         std::size_t p = text.find(rule.after);
         // It is a heading, so do not go looking through the whole file.
         if (p == std::string_view::npos || p > 4000) return {};
+        if (!rule.macros.empty()) return rule.macros[0];
         p += rule.after.size();
         std::size_t e = p;
         while (e < text.size() && version_char(text[e])) ++e;
@@ -209,13 +210,14 @@ std::vector<std::uint32_t> Library::version_units(const UpstreamFile& f, std::ui
     return seq;
 }
 
-void Library::each_added_unit(const UpstreamFile& f, const std::function<void(std::uint32_t)>& fn) const {
+void Library::each_added_run(const UpstreamFile& f,
+                             const std::function<void(std::uint32_t, std::uint32_t)>& fn) const {
     for (const Version& v : f.versions)
         walk(
             bytes, v.edits, [](std::uint32_t) {}, [](std::uint32_t) {},
             [&](std::uint32_t first, std::uint32_t n) {
                 if (std::uint64_t(first) + n > units.size()) damaged();
-                for (std::uint32_t i = 0; i < n; ++i) fn(first + i);
+                fn(first, n);
             });
 }
 
@@ -287,7 +289,7 @@ std::string write_data(const Data& d) {
         std::size_t edits = 0;
         for (const UpstreamFile& f : lib.files) {
             put(o, std::string_view(f.path));
-            put(o, f.built ? 1 : 0);
+            put(o, f.built + 2 * f.theirs);
             put(o, f.versions.size());
             day = 0;
             for (const Version& v : f.versions) {
@@ -372,7 +374,9 @@ Data read_data(std::string bytes) {
         std::size_t edits = 0;
         for (UpstreamFile& f : lib.files) {
             f.path = r.text();
-            f.built = r.num() != 0;
+            std::uint64_t kind = r.num();
+            f.built = kind & 1;
+            f.theirs = kind & 2;
             f.versions.resize(r.count());
             day = 0;
             for (std::size_t i = 0; i < f.versions.size(); ++i) {
