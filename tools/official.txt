@@ -309,6 +309,11 @@ nlohmann/json	https://github.com/nlohmann/json/releases/download/v3.3.0/include.
 nlohmann/json	https://github.com/nlohmann/json/releases/download/v3.7.3/json.hpp
 nlohmann/json	https://github.com/nlohmann/json/releases/download/v3.9.1/include.zip
 Nuklear	https://github.com/Immediate-Mode-UI/Nuklear/archive/refs/tags/4.12.0.tar.gz
+ppp	https://download.samba.org/pub/ppp/ppp-2.4.2.tar.gz
+ppp	https://download.samba.org/pub/ppp/ppp-2.4.5.tar.gz
+ppp	https://download.samba.org/pub/ppp/ppp-2.4.7.tar.gz
+ppp	https://download.samba.org/pub/ppp/ppp-2.5.0.tar.gz
+ppp	https://download.samba.org/pub/ppp/ppp-2.5.5.tar.gz
 pugixml	https://github.com/zeux/pugixml/releases/download/v1.0/pugixml-1.0.zip
 pugixml	https://github.com/zeux/pugixml/releases/download/v1.11.4/pugixml-1.11.4.tar.gz
 pugixml	https://github.com/zeux/pugixml/releases/download/v1.11/pugixml-1.11.zip
@@ -339,11 +344,13 @@ Snappy	https://github.com/google/snappy/releases/download/1.1.4/snappy-1.1.4.tar
 Snappy	https://snapshot.debian.org/archive/debian/20110415T213502Z/pool/main/s/snappy/snappy_1.0.1.orig.tar.gz
 Snappy	https://snapshot.debian.org/archive/debian/20110429T035600Z/pool/main/s/snappy/snappy_1.0.2.orig.tar.gz
 Snappy	https://snapshot.debian.org/archive/debian/20110603T155103Z/pool/main/s/snappy/snappy_1.0.3.orig.tar.gz
+spdlog	https://ftp.fau.de/macports/distfiles/spdlog0/spdlog-0.17.0.tar.gz
 spdlog	https://github.com/gabime/spdlog/archive/refs/tags/v1.13.0.tar.gz
 spdlog	https://github.com/gabime/spdlog/archive/refs/tags/v1.3.1.tar.gz
 spdlog	https://snapshot.debian.org/archive/debian/20161009T170015Z/pool/main/s/spdlog/spdlog_0.11.0.orig.tar.gz
 spdlog	https://snapshot.debian.org/archive/debian/20171202T163635Z/pool/main/s/spdlog/spdlog_0.14.0.orig.tar.gz
 spdlog	https://snapshot.debian.org/archive/debian/20180217T221625Z/pool/main/s/spdlog/spdlog_0.16.3.orig.tar.gz
+SQLite	https://snapshot.debian.org/archive/debian/20080518T000000Z/pool/main/s/sqlite3/sqlite3_3.5.9.orig.tar.gz
 SQLite	https://www.sqlite.org/2013/sqlite-amalgamation-3080200.zip
 SQLite	https://www.sqlite.org/2014/sqlite-amalgamation-3080600.zip
 SQLite	https://www.sqlite.org/2015/sqlite-autoconf-3081002.tar.gz

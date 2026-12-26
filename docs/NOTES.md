@@ -1,11 +1,11 @@
 # Working notes
 
-State on 26 December 2026, with 1.0.1. Findings in other people's projects are left out on purpose: they are not written down in this repository.
+State on 26 December 2026, with 1.0.2. Findings in other people's projects are left out on purpose: they are not written down in this repository.
 
 ## Where things stand
 
-- 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 fixes its data. It knows 102 libraries and has packages for macOS, x64 Linux and x64 Windows.
-- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7.
+- 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 and 1.0.2 fix its data. It knows 105 libraries and has packages for macOS, x64 Linux and x64 Windows.
+- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9.
 
 | Set | How it was chosen | Files | As upstream | Other comments | Changed | Made by the build | Holds library code |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -16,8 +16,18 @@ State on 26 December 2026, with 1.0.1. Findings in other people's projects are l
 | 5 | the next 60 by that rule | 33,119 | 1,520 | 3 | 67 | 0 | 18 |
 | 6 | the next 60 by that rule | 23,831 | 729 | 0 | 39 | 0 | 16 |
 | 7 | the next 60 by that rule | 18,195 | 532 | 1 | 60 | 0 | 13 |
+| 8 | the next 60 by that rule | 19,646 | 639 | 0 | 28 | 0 | 1 |
+| 9 | the next 60 by that rule | 11,549 | 350 | 2 | 12 | 0 | 2 |
 
-Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102. `tools/verify.py` finds nothing wrong in sets 5 to 7 and in the 156 older projects.
+Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105. `tools/verify.py` finds nothing wrong in sets 5 to 9 and in the 156 older projects.
+
+What was wrong before 1.0.2:
+
+- Set 8 had one changed file that was no copy: the `gettimeofday` for Windows that lwIP's port has from a web page. Set 9 had none.
+- Sets 6 and 7 had such files too, so they were looked for on purpose this time. rsCopied ran on 137 repositories that libraries take code from: C libraries, OpenGL headers, checksum and string code. Two libraries were blamed for a lot of it. Code from ppp was called a changed lwIP (25 files), and `sds.c` from Redis a changed hiredis (20 of 30 random copies, 10 with the new data). ppp and sds are libraries of their own now, and so is readerwriterqueue, whose `atomicops.h` was taken for concurrentqueue.
+- Clara was called a changed Catch2 and divsufsort a changed zstd. string-view-lite, OpenGL's `glcorearb.h`, the clock from portable-snippets and lists of error names "held code" of simdjson, Dear ImGui, munit, miniaudio and dr_libs. They are `borrowed` or `theirs` now. For that, `borrowed` works on downloads too: Dear ImGui's loader is made from `glcorearb.h`, but that header is not in its repository.
+- About 1,500 old downloads were compared, from snapshot.debian.org and from the mirrors that NetBSD, OpenBSD, OpenWrt and MacPorts keep. SQLite's `config.h.in` was called changed in 3.5.9 and 3.6.10, and spdlog's `tests/test_sink.h` in 0.17.0. `config.h.in` is left out now, because every program with autoconf has one.
+- Three downloads differ from the final release and are left as they are. Debian has libpng 1.2.13 and 1.2.27 from the day before, with another date in them, and MacPorts has a SQLite 3.51.0 whose source id ends in `-experimental`.
 
 What was wrong before 1.0.1:
 
@@ -64,7 +74,7 @@ Still left out: FatFs (its site refused downloads here), the Khronos headers (ge
 ## Next
 
 1. Measure on the next 60 projects of `tools/pick.py`, look at every changed and partial file, fix false alarms with a test first.
-2. Compare the tags of more libraries with the downloads of the same version. utfcpp showed that a tag can hold other code. `snapshot.debian.org/mr/package/NAME/` lists what Debian has kept.
+2. Compare the tags of more libraries with the downloads of the same version. utfcpp showed that a tag can hold other code. `snapshot.debian.org/mr/package/NAME/` lists what Debian has kept, and `cdn.netbsd.org/pub/pkgsrc/distfiles/`, `ftp.openbsd.org/pub/OpenBSD/distfiles/`, `sources.openwrt.org` and `ftp.fau.de/macports/distfiles/` have old downloads by name.
 3. Rebuild the data before each release, so that new versions of the libraries are in it. `rscopied-build` never updates what is in the cache, so start with an empty cache folder. That takes 16 minutes with two cores.
 
 Dates: development until 20 January 2027, only checks and bug fixes from 21 January, last version on 23 January, end on 25 January.
@@ -75,6 +85,7 @@ Dates: development until 20 January 2027, only checks and bug fixes from 21 Janu
 - If a library and a project both took a file from a third place, the library is named as the source. Seen with number formatting code, CRC code for POWER and a list of HTTP status texts. If upstream has that code in a file of its own, `borrowed` helps.
 - Local edits in files marked `built`, made from an `.in` file, or older or newer than the data do not fail the check.
 - The data will age. A copy newer than the data is recognised only if the file states its version.
+- FiniteStateEntropy is by the author of zstd and shares files with it. A copy is called a changed zstd. So is Nonius for Catch2 with `--all`.
 - A library rewritten in another style, such as Lua 3.1 turned into C++, is mostly "holds library code".
 - The macOS program is not notarized.
 - A formatter that breaks a macro over several lines adds backslashes, so such a file is "with other comments" even if the comments are the same.
