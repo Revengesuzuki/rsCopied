@@ -1,11 +1,11 @@
 # Working notes
 
-State on 26 December 2026, with 1.0.3. Findings in other people's projects are left out on purpose: they are not written down in this repository.
+State on 26 December 2026, with 1.0.4. Findings in other people's projects are left out on purpose: they are not written down in this repository.
 
 ## Where things stand
 
-- 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 to 1.0.3 fix its data. It knows 109 libraries and has packages for macOS, x64 Linux and x64 Windows.
-- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10.
+- 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 to 1.0.4 fix its data. It knows 115 libraries and has packages for macOS, x64 Linux and x64 Windows.
+- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10, 1.0.4 on set 11.
 
 | Set | How it was chosen | Files | As upstream | Other comments | Changed | Made by the build | Holds library code |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -19,8 +19,36 @@ State on 26 December 2026, with 1.0.3. Findings in other people's projects are l
 | 8 | the next 60 by that rule | 19,646 | 639 | 0 | 28 | 0 | 1 |
 | 9 | the next 60 by that rule | 11,549 | 350 | 2 | 12 | 0 | 2 |
 | 10 | the next 60 by that rule | 25,119 | 1,003 | 221 | 39 | 11 | 3 |
+| 11 | the next 60 by that rule | 18,317 | 1,094 | 66 | 110 | 0 | 11 |
 
-Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105, set 10 with 109. `tools/verify.py` finds nothing wrong in sets 5 to 10 and in the 156 older projects.
+Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105, set 10 with 109, set 11 with 115. `tools/verify.py` finds nothing wrong in sets 5 to 11 and in the 156 older projects.
+
+What was wrong before 1.0.4:
+
+- Five of 115 changed files in set 11 were false alarms: SDL has its own version of HIDAPI. It is a library of its own now.
+- An edited copy of stb_sprintf 1.10 was called too new. The commit that made it 1.10 changed only the number in a comment, and the data kept the first version it had seen with that code, 1.09.
+- If two libraries have the same file, the first in `data/libraries.txt` should be named. With more than 16 candidates the sort mixed them up.
+- `tools/official.py` found nothing with the data of 1.0.3. Its only alarms came from entries added since and are fixed.
+- rsCopied ran on 93 more repositories that code comes from, and on 5,229 random copies of files with 147 names. Many were called changed because the code or the edits come from a third place. The copies in the last column have edits that are not from there:
+
+| File | Called | Comes from | Copies | Changed before | Changed now |
+|---|---|---|---:|---:|---:|
+| `utilbitmap.c` | FreeType | X Window System | 45 | 43 | 0 |
+| `xtensa_timer.h`, `xtensa_rtos.h`, `xtensa_context.h`, `xtensa_config.h` | FreeRTOS | Cadence | 180 | 79 | 0 |
+| `kbtree.h`, `kopen.c`, `kseq.h`, `ksw.c`, `kvec.h` | klib | BWA | 223 | 121 | 53 |
+| `kdq.h`, `kalloc.h`, `kalloc.c` | klib | minimap2 | 132 | 44 | 8 |
+| `PMurHash.c`, `PMurHash.h` | MurmurHash | Shane Day | 81 | 28 | 0 |
+| `hidapi.h` | HIDAPI | SDL | 39 | 21 | 1 |
+| `adler32_simd.c` | Chromium's zlib | Cloudflare's zlib | 45 | 17 | 7 |
+| `crc_folding.c` | Chromium's zlib, zlib-ng | Intel's zlib | 45 | 16 | 11 |
+| `mpmc_bounded_queue.h` | spdlog | Dmitry Vyukov | 33 | 8 | 0 |
+| `ansi2knr.c` | libjpeg-turbo | Ghostscript | 40 | 7 | 0 |
+| `grisu2.h` | simdjson | Alexander Bolz | 12 | 5 | 0 |
+| `lua.h`, `lauxlib.h` | Lua | LuaJIT | 71 | 14 | 10 |
+
+- `assetsys.h`, which holds miniz, was called a changed tinyexr. tinyexr holds miniz too, and that part is no sign of tinyexr any more.
+- Unchanged copies got the wrong name as well: `sssort.c` and `trsort.c` of libdivsufsort were taken for zstd, `lapacke.h` for Eigen, `isadetection.h` for simdjson.
+- New entries are LuaJIT, SDL's HIDAPI, Cloudflare's and Intel's zlib, and klib as BWA and minimap2 have it. The rest is `borrowed` now.
 
 What was wrong before 1.0.3:
 
@@ -82,9 +110,10 @@ Still left out: FatFs (its site refused downloads here), the Khronos headers (ge
 
 ## Next
 
-1. Measure on the next 60 projects of `tools/pick.py`, look at every changed and partial file, fix false alarms with a test first.
+1. Measure on the next 60 projects of `tools/pick.py` (set 12), look at every changed and partial file, fix false alarms with a test first.
 2. Compare the tags of more libraries with the downloads of the same version. utfcpp showed that a tag can hold other code. `snapshot.debian.org/mr/package/NAME/` lists what Debian has kept, and `cdn.netbsd.org/pub/pkgsrc/distfiles/`, `ftp.openbsd.org/pub/OpenBSD/distfiles/`, `sources.openwrt.org` and `ftp.fau.de/macports/distfiles/` have old downloads by name.
 3. Rebuild the data before each release, so that new versions of the libraries are in it. `rscopied-build` never updates what is in the cache, so start with an empty cache folder. That takes 16 minutes with two cores.
+4. Look for more forks. `tools/copies.py` shows them as edits that many projects share. Node's zlib and LLVM's BLAKE3 are two that have no entry.
 
 Dates: development until 20 January 2027, only checks and bug fixes from 21 January, last version on 23 January, end on 25 January.
 
@@ -100,8 +129,10 @@ Dates: development until 20 January 2027, only checks and bug fixes from 21 Janu
 - The macOS program is not notarized.
 - A formatter that breaks a macro over several lines adds backslashes, so such a file is "with other comments" even if the comments are the same.
 - A changed copy of one very small file is not reported if no other file of the library is with it.
+- `borrowed` files are not reported at all, so edits in them are not seen: FreeType's `pcfutil.c`, the `xtensa_*` files of FreeRTOS, `to_chars.hpp` of nlohmann/json and others.
+- COLAMD 2.1 and 2.3 are still "holds library code" of Eigen, with `--all` only.
 - Upstream's tests and examples are mostly left out of the recipes, so edits in them are not seen.
-- lwIP's older `contrib` comes from Savannah and utfcpp 2.3.2 from snapshot.debian.org. If one of them is down, the data cannot be built.
+- lwIP's older `contrib` comes from Savannah and utfcpp 2.3.2 from snapshot.debian.org. If one of them is down, the data cannot be built. On 26 December 2026 SourceForge answered with error 503 for a while. `rscopied-build` lets curl try eight times since then, which takes about four minutes. Before a release, look whether `downloads.sourceforge.net` answers with 200.
 - FreeType 1 is another library than FreeType 2, but a few of its headers are called changed copies of early FreeType 2.
 
 ## Decisions
@@ -109,7 +140,7 @@ Dates: development until 20 January 2027, only checks and bug fixes from 21 Janu
 - The data holds hashes and no source text. A unit is a statement, a long comma list or a preprocessor directive, without comments and blanks.
 - A file counts as a changed copy from 70% shared units. Below that it "holds library code" and is shown only with `--all`.
 - Rows made only of numbers are evidence only if the file name fits. Unrelated projects share key tables and CRC constants.
-- A fork gets near matches only when the original does not fit better. The kernel's xxHash, Chromium's zlib and zlib-ng are entries of their own.
+- A fork gets near matches only when the original does not fit better. The kernel's xxHash, SDL's HIDAPI, zlib-ng and the zlib of Chromium, Cloudflare and Intel are entries of their own.
 - Some tags are wrong upstream. libpng's `v1.6.20` holds pngcrush, and there never was a libpng 1.5.3. `tools/tags.py` finds such tags.
 - Release dates that are only the day of an import into Git are left out (`import-day`, `dates-from`).
 - "Latest" follows the newest numbering scheme. lz4's r131 is older than 1.12.0.
