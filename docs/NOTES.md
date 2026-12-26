@@ -1,12 +1,11 @@
 # Working notes
 
-State on 26 December 2026, with 0.5.0. Findings in other people's projects are left out on purpose: they are not written down in this repository.
+State on 26 December 2026, with 1.0.0. Findings in other people's projects are left out on purpose: they are not written down in this repository.
 
 ## Where things stand
 
-- 0.1.0 to 0.5.0 are published as pre-releases. 0.5.0 knows 102 libraries and has packages for macOS, x64 Linux and x64 Windows.
-- The Action was tried on all three systems with 0.5.0, with a clean copy, an edited copy and an accepted edit. The published Linux package gave the same results on set 5 and on the official downloads as the local build.
-- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and once more on 156 older projects.
+- 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release. It knows 102 libraries and has packages for macOS, x64 Linux and x64 Windows.
+- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6.
 
 | Set | How it was chosen | Files | As upstream | Other comments | Changed | Made by the build | Holds library code |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -15,12 +14,21 @@ State on 26 December 2026, with 0.5.0. Findings in other people's projects are l
 | 3 | 60, by the rule in `tools/pick.py` | 22,145 | 339 | 6 | 15 | 0 | 8 |
 | 4 | the next 60 by that rule | 15,292 | 853 | 2 | 81 | 0 | 4 |
 | 5 | the next 60 by that rule | 33,119 | 1,520 | 3 | 67 | 0 | 18 |
+| 6 | the next 60 by that rule | 23,831 | 729 | 0 | 39 | 0 | 16 |
 
-Sets 1 to 3 were counted with 63 libraries, set 4 with 98, set 5 with 102. `tools/verify.py` finds nothing wrong in set 5 and in the 156 older projects.
+Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 and 6 with 102. `tools/verify.py` finds nothing wrong in set 5, in set 6 and in the 156 older projects.
+
+What was wrong before 1.0.0:
+
+- Three of 42 changed files in set 6 were no copies: a class of a few lines that everybody writes the same way, and code that pybind11 has from LLVM. Such files upstream are `borrowed` now, and a changed file with fewer than ten telling statements in common needs a second file of the library next to it.
+- 197 more official downloads went into `tools/official.txt`. Twelve files in them were called changed. Expat 1.95.0 differs from Git only in what CVS filled into `$Header$`, so filled-in keywords count as empty now, in strings and in comments. That also turned 18 of 39 "with other comments" into "as upstream". Lua 1.0 and 2.4 and the LZMA SDK 4.65 had folders that their recipes left out.
+- The link to upstream was broken for releases that Git does not have, such as GLFW 2.7.
+- uthash is known from 1.0 of 2006 instead of 1.9.7, from its downloads on SourceForge. 4 of 18 random copies were older than 1.9.7.
+- The packages unpacked into the current folder and could overwrite a README there. They hold one folder now.
 
 What was wrong before 0.5.0:
 
-- The `miniz.h` in miniz's own release files 2.0.0 to 2.2.0 was called changed, because upstream packs it a little differently than the parts in Git suggest. After that came up in set 5, two scripts were written that run rsCopied where nothing may be called changed. `tools/official.py` takes 181 official downloads and `tools/trees.py` takes upstream's own trees at several releases of every library. With 0.4.0 the first finds 184 such files in 46 downloads, most of them in lwIP, FreeType and GLFW 2. The second found 196 more, most of them in Catch2, before its findings went into the recipes.
+- The `miniz.h` in miniz's own release files 2.0.0 to 2.2.0 was called changed, because upstream packs it a little differently than the parts in Git suggest. After that came up in set 5, two scripts were written that run rsCopied where nothing may be called changed. `tools/official.py` took 181 official downloads and `tools/trees.py` takes upstream's own trees at several releases of every library. With 0.4.0 the first finds 184 such files in 46 downloads, most of them in lwIP, FreeType and GLFW 2. The second found 196 more, most of them in Catch2, before its findings went into the recipes.
 - `tools/copies.py` looks at random copies of a file from all over GitHub. If unrelated projects share the same "edit", it is a version the data lacks. It showed that JsonCpp's single file of 2011 to 2015 was put together without `json_batchallocator.h`, and that Catch2's `include` folder was missing.
 - FreeType, GLFW and meshoptimizer ship other libraries with edits of their own (`theirs`). A copy of FreeType seemed to hold an edited zlib.
 - A version older than the first one known was called changed, or not reported at all if little of it was left. In random copies from GitHub's code search that was so for 18 of 60 `core_cm3.h`, 7 of 40 `core_cm4.h` and 17 of 60 `dirent.h`.
@@ -37,11 +45,9 @@ Still left out: FatFs (its site refused downloads here), the Khronos headers (ge
 
 ## Next
 
-The files of an archive are now read in a fixed order, so the data comes out the same on every machine. That is in `main` but not in 0.5.0.
-
 1. Measure on the next 60 projects of `tools/pick.py`, look at every changed and partial file, fix false alarms with a test first.
-2. Add downloads to `tools/official.txt`: older versions of the libraries that are there, and the ones that have release files but are missing.
-3. Prepare the first full release, due by 10 January: README from the view of somebody who has never seen it, all three packages, the Action.
+2. Look at random copies of files whose history starts late (`tools/copies.py`), such as `stb_truetype.h`: half of 39 copies were older than the first version in Git. Old downloads that still exist somewhere help, as with uthash.
+3. Rebuild the data before each release, so that new versions of the libraries are in it.
 
 Dates: development until 20 January 2027, only checks and bug fixes from 21 January, last version on 23 January, end on 25 January.
 
@@ -54,8 +60,8 @@ Dates: development until 20 January 2027, only checks and bug fixes from 21 Janu
 - A library rewritten in another style, such as Lua 3.1 turned into C++, is mostly "holds library code".
 - The macOS program is not notarized.
 - A formatter that breaks a macro over several lines adds backslashes, so such a file is "with other comments" even if the comments are the same.
+- A changed copy of one very small file is not reported if no other file of the library is with it.
 - Upstream's tests and examples are mostly left out of the recipes, so edits in them are not seen.
-- `tools/trees.py` still finds one file, in zlib-ng's old tag v1.2.8-jtkv4.
 - lwIP's older `contrib` comes from Savannah. If that server is down, the data cannot be built.
 
 ## Decisions
@@ -92,6 +98,6 @@ python3 tools/copies.py build/rscopied miniz-copies miniz.c
 
 1. Branch `next` from `main`, open a pull request, merge it, delete the branch. The tests run on Linux when `main` changes. Windows and macOS are started by hand.
 2. Raise the version in `CMakeLists.txt`, `action.yml` and the example in `README.md`. They must match the tag.
-3. Make a draft pre-release with the new tag, then run the `release` workflow once. With 0.5.0 it took 16 minutes, with 0.4.0 23, most of them on Linux for the library data. `data_from` reuses the data of an older release.
+3. Make a draft release with the new tag, then run the `release` workflow once. With 0.5.0 it took 16 minutes, with 0.4.0 23, most of them on Linux for the library data. `data_from` reuses the data of an older release.
 4. Download the packages, check `SHA256SUMS`, run one on the measured projects and compare with `measure.py compare`. Then publish.
 5. Run `try the action` once for each system that is affected.

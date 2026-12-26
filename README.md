@@ -1,6 +1,6 @@
 # rsCopied
 
-Somebody pasted zlib into your project years ago. rsCopied tells you which zlib it was and which lines have been edited since.
+Somebody pasted zlib into your project years ago. rsCopied tells you which zlib it was and which lines have been edited since. It knows zlib and 101 other libraries that people paste into C and C++ projects.
 
 ```console
 $ rscopied engine
@@ -15,6 +15,19 @@ thirdparty/zlib: zlib 1.2.11 (2017-01-15)
 
 Update that folder without knowing about line 191 and the patch is gone. The version number in the header does not help: a copy that calls itself 1.2.11 may already have a later fix.
 
+## Try it
+
+Each [release](https://github.com/Revengesuzuki/rsCopied/releases) has a package for macOS, x64 Linux and x64 Windows. It holds the program and the library data, so there is nothing to install:
+
+```sh
+tar xzf rscopied-1.0.0-linux-x64.tar.gz
+rscopied-1.0.0/rscopied path/to/your/project
+```
+
+On Windows, unpack the zip file and run `rscopied.exe` the same way. The program reads the C and C++ files in the folder, changes none of them and does not use the network.
+
+The macOS program runs on Apple silicon and Intel. It is not notarized by Apple, so macOS may refuse to open it if you downloaded it with a browser.
+
 ## How a file is judged
 
 The code is cut into statements, without comments and layout. Those are compared with every version of the file in the library's public history, released or not.
@@ -28,7 +41,7 @@ The code is cut into statements, without comments and layout. Those are compared
 | too old, too new | The file states a version from before the first known one or after the last. What is different about it may be upstream's own work, so it is not compared. |
 | holds library code | Too different to list edits, for example a library pasted into a bigger file. Shown with `--all`. |
 
-Running a formatter over the copy, changing its line ends or renaming `.c` to `.cpp` does not count as a change. Code from a commit that never became a release does not either; its date and commit are named instead. An edit that upstream also made later is marked, but it is still an edit.
+Running a formatter over the copy, changing its line ends or renaming `.c` to `.cpp` does not count as a change, and neither does what CVS or Subversion filled into a line like `$Id$`. Code from a commit that never became a release does not either; its date and commit are named instead. An edit that upstream also made later is marked, but it is still an edit.
 
 Some histories start late. Arm's public ones begin with CMSIS 4.3, while many projects still have version 1.30 from 2009:
 
@@ -41,7 +54,43 @@ cmsis: CMSIS-Core older than 4.3.0
 1 C/C++ file looked at, 1 library copy found, 0 changed files, 1 too old to compare. Known: 102 libraries, data from 2026-12-26.
 ```
 
-rsCopied does not say whether a copy is vulnerable. It has no list of security problems.
+## In GitHub Actions
+
+```yaml
+- uses: actions/checkout@v6
+- uses: Revengesuzuki/rsCopied@v1.0.0
+  with:
+    path: .
+```
+
+The step fails if a copy was changed, marks the first edit in every changed file and writes a table to the summary page. It runs on GitHub's macOS, x64 Linux and x64 Windows machines.
+
+## Edits you want to keep
+
+`rscopied --accept` writes every changed file to `rscopied.accept` in the scanned folder. Commit it, and those edits stop failing the check:
+
+```
+# needed by our old save files
+48923734dbcad374 thirdparty/zlib/inflate.c
+```
+
+The first part is a hash of the code. If someone edits `inflate.c` again, it no longer fits and the file is reported again. Notes that start with `#` are yours; running `--accept` once more keeps them.
+
+## Options
+
+```
+rscopied [--data FILE] [--all] [--json | --github | --accept | --list] [folder]
+```
+
+`--all` lists unchanged files too, `--json` prints everything for another program, and `rscopied --help` explains the rest.
+
+| Exit code | |
+|---|---|
+| 0 | no changed copy, or all changes are accepted |
+| 1 | at least one copy was changed |
+| 2 | something could not be checked, or the program could not run |
+
+If a copy was changed and another file could not be read, the exit code is 1 and the file is listed as not checked.
 
 ## Libraries it knows
 
@@ -63,51 +112,19 @@ rsCopied does not say whether a copy is vulnerable. It has no list of security p
 
 SQLite is known as the single-file download since 3.5.2 and as separate source files since the beginning. Its generated files are known from 3.5.2 on, and from 2.8.17.
 
+## What it does not see
+
 If a library and your project both took a file from a third place, the library is named as the source.
 
 Edits are found by statement. A change inside a comment is not listed, and a long macro counts as one statement.
 
 Your own edits are not found in a file that was made from an `.in` file or by a generator, nor in one that is too old or too new to compare. Such files do not fail the check. In GitHub Actions the second kind gets a warning.
 
-## In GitHub Actions
+A changed file that has fewer than ten telling statements in common with a library is only reported next to another file of that library. A class of six lines looks the same everywhere.
 
-```yaml
-- uses: actions/checkout@v6
-- uses: Revengesuzuki/rsCopied@v0.5.0
-  with:
-    path: .
-```
+The library data is as old as the release it came with. Of later versions rsCopied only knows what the copy itself says.
 
-The step fails if a copy was changed, marks the first edit in every changed file and writes a table to the summary page. It runs on GitHub's macOS, x64 Linux and x64 Windows machines.
-
-## On your computer
-
-Each [release](https://github.com/Revengesuzuki/rsCopied/releases) has a package for macOS, x64 Linux and x64 Windows with the program and the library data in it. Unpack it and run `rscopied` on a folder. It does not use the network.
-
-The macOS program runs on Apple silicon and Intel. It is not notarized by Apple, so macOS may refuse to open it if you downloaded it with a browser.
-
-```
-rscopied [--data FILE] [--all] [--json | --github | --accept | --list] [folder]
-```
-
-| Exit code | |
-|---|---|
-| 0 | no changed copy, or all changes are accepted |
-| 1 | at least one copy was changed |
-| 2 | something could not be checked, or the program could not run |
-
-If a copy was changed and another file could not be read, the exit code is 1 and the file is listed as not checked.
-
-## Edits you want to keep
-
-`rscopied --accept` writes every changed file to `rscopied.accept` in the scanned folder. Commit it, and those edits stop failing the check:
-
-```
-# needed by our old save files
-48923734dbcad374 thirdparty/zlib/inflate.c
-```
-
-The first part is a hash of the code. If someone edits `inflate.c` again, it no longer fits and the file is reported again. Notes that start with `#` are yours; running `--accept` once more keeps them.
+rsCopied does not say whether a copy is vulnerable. It has no list of security problems.
 
 ## Build it yourself
 
@@ -118,7 +135,7 @@ cmake -B build
 cmake --build build
 ```
 
-Put `rscopied.dat` from a release next to the program, or make it from the original repositories and downloads. That needs `git` and `curl`, fetches about four gigabytes the first time and has only been tried on Ubuntu:
+Put `rscopied.dat` from a release next to the program, or make it from the original repositories and downloads. That needs `git` and `curl`, fetches about four gigabytes the first time, keeps 6.5 on disk and has only been tried on Ubuntu:
 
 ```sh
 build/rscopied-build --recipes data/libraries.txt --cache cache --out build/rscopied.dat

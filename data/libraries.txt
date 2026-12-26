@@ -211,9 +211,9 @@ browse https://github.com/sqlite/sqlite/blob/{tag}/{path}
 library Lua
 home https://www.lua.org
 git https://github.com/lua/lua
-files ^(src/)?[a-z][a-z0-9_]*\.(c|h|hpp)$|^etc/[a-z]+\.(c|h|hpp)$|^(include|src|src/lib|src/luac)/[a-z_]+\.[ch]$
+files ^(src/)?[a-z][a-z0-9_]*\.(c|h|hpp)$|^etc/[a-z]+\.(c|h|hpp)$|^(include|src|src/lib|src/luac|clients/lib|clients/lua|fixed)/[a-z_]+\.[ch]$
 archives lua.txt
-map ^(?:include/|src/lib/)?([^/]+)$ => src/$1
+map ^(?:include/|src/lib/|clients/lib/|clients/lua/)?([^/]+)$ => src/$1
 version lua.h define LUA_VERSION_MAJOR,LUA_VERSION_MINOR,LUA_VERSION_RELEASE
 version lua.h after define LUA_RELEASE	"Lua 
 browse {tag}
@@ -463,6 +463,7 @@ library uthash
 home https://github.com/troydhanson/uthash
 git https://github.com/troydhanson/uthash
 tags ^v(\d.*)$
+archives uthash.txt
 files ^src/ut[a-z]+\.h$
 version uthash.h define UTHASH_VERSION
 browse https://github.com/troydhanson/uthash/blob/{tag}/{path}
@@ -606,6 +607,7 @@ home https://github.com/jbeder/yaml-cpp
 git https://github.com/jbeder/yaml-cpp
 tags ^(?:yaml-cpp-|release-)?(\d.*)$
 files ^(src|include)/(?!.*contrib/dragonbox).*\.(h|cpp)$
+borrowed ^include/noncopyable\.h$
 browse https://github.com/jbeder/yaml-cpp/blob/{tag}/{path}
 
 library simdjson
@@ -749,8 +751,9 @@ tags ^(\d.*)$
 import-day 2022-03-18
 import-day 2023-12-17
 archives lzma.txt
-files ^(C|SRC)/((7zip/(Compress/LZMA_C|Archive/7z_C)|Archive/7z|Compress/[A-Z][A-Za-z]+)/)?[^/]+\.[ch]$
+files ^(C|SRC)/((7zip/(Compress/LZMA_C|Archive/7z_C)|Archive/7z|LzmaUtil|Util/Lzma|Compress/[A-Z][A-Za-z]+)/)?[^/]+\.[ch]$
 map ^SRC/ => C/
+map ^C/LzmaUtil/(LzmaUtil\.c)$ => C/Util/Lzma/$1
 version 7zVersion.h define MY_VERSION_NUMBERS
 version 7zVersion.h define MY_VERSION
 browse https://github.com/ip7z/7zip/blob/{tag}/{path}
@@ -877,6 +880,7 @@ home https://github.com/pybind/pybind11
 git https://github.com/pybind/pybind11
 tags ^v(\d.*)$
 files ^include/pybind(11)?/.*\.h$
+borrowed ^include/pybind11/detail/function_ref\.h$
 map ^include/pybind/(.*)$ => include/pybind11/$1
 version common.h define PYBIND11_VERSION_MAJOR,PYBIND11_VERSION_MINOR
 browse https://github.com/pybind/pybind11/blob/{tag}/{path}

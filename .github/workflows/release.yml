@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Tag of the draft release, such as v0.5.0
+        description: Tag of the draft release, such as v1.0.0
         required: true
       data_from:
         description: Take the library data from this release instead of building it (20 minutes)
@@ -46,11 +46,12 @@ jobs:
         env:
           TAG: ${{ inputs.tag }}
         run: |
-          mkdir pack
-          cp build/rscopied rscopied.dat LICENSE NOTICE README.md pack/
-          strip pack/rscopied
-          pack/rscopied .
-          tar czf "rscopied-${TAG#v}-linux-x64.tar.gz" -C pack .
+          pack="rscopied-${TAG#v}"
+          mkdir "$pack"
+          cp build/rscopied rscopied.dat LICENSE NOTICE README.md "$pack/"
+          strip "$pack/rscopied"
+          "$pack/rscopied" .
+          tar czf "$pack-linux-x64.tar.gz" "$pack"
       - uses: actions/upload-artifact@v7
         with:
           name: linux
@@ -78,11 +79,11 @@ jobs:
         env:
           TAG: ${{ inputs.tag }}
         run: |
-          mkdir pack
-          cp build/Release/rscopied.exe rscopied.dat LICENSE NOTICE README.md pack/
-          pack/rscopied.exe .
-          cd pack
-          7z a -bso0 "../rscopied-${TAG#v}-windows-x64.zip" .
+          pack="rscopied-${TAG#v}"
+          mkdir "$pack"
+          cp build/Release/rscopied.exe rscopied.dat LICENSE NOTICE README.md "$pack/"
+          "$pack/rscopied.exe" .
+          7z a -bso0 "$pack-windows-x64.zip" "$pack"
       - uses: actions/upload-artifact@v7
         with:
           name: windows
@@ -107,12 +108,13 @@ jobs:
         env:
           TAG: ${{ inputs.tag }}
         run: |
-          mkdir pack
-          cp build/rscopied rscopied.dat LICENSE NOTICE README.md pack/
-          strip pack/rscopied
-          arch -arm64 pack/rscopied .
-          arch -x86_64 pack/rscopied .
-          tar czf "rscopied-${TAG#v}-macos.tar.gz" -C pack .
+          pack="rscopied-${TAG#v}"
+          mkdir "$pack"
+          cp build/rscopied rscopied.dat LICENSE NOTICE README.md "$pack/"
+          strip "$pack/rscopied"
+          arch -arm64 "$pack/rscopied" .
+          arch -x86_64 "$pack/rscopied" .
+          tar czf "$pack-macos.tar.gz" "$pack"
       - uses: actions/upload-artifact@v7
         with:
           name: macos

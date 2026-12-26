@@ -1,3 +1,4 @@
+1.0 1993-07-28 https://www.lua.org/ftp/lua-1.0.tar.gz
 1.1 1994-09-08 https://www.lua.org/ftp/lua-1.1.tar.gz
 2.1 1995-09-13 https://www.lua.org/ftp/lua-2.1.tar.gz
 2.2 1995-11-28 https://www.lua.org/ftp/lua-2.2.tar.gz

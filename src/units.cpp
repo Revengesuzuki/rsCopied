@@ -22,6 +22,25 @@ bool word(char c) {
            static_cast<unsigned char>(c) >= 0x80;
 }
 
+// Checking a file out of RCS, CVS or Subversion turns "$Id$" into "$Id: a.c,v 1.2 ... $",
+// and the import into Git or an export may turn it back. If text goes on with such a
+// keyword at i, returns where its colon is and sets end to the last dollar sign.
+std::size_t filled_in(std::string_view text, std::size_t i, std::size_t& end) {
+    static constexpr std::string_view kWords[] = {
+        "Author", "Date", "Header", "Id", "Locker", "Log", "Name", "RCSfile", "Revision", "Source", "State",
+        "HeadURL", "LastChangedBy", "LastChangedDate", "LastChangedRevision", "Rev", "URL",
+        "DragonFly", "FreeBSD", "NetBSD", "OpenBSD"};
+    if (text[i] != '$') return 0;
+    std::size_t colon = i + 1;
+    while (colon < text.size() && word(text[colon])) ++colon;
+    if (colon == text.size() || text[colon] != ':') return 0;
+    end = text.find_first_of("$\"\n", colon);
+    if (end == std::string_view::npos || text[end] != '$') return 0;
+    for (std::string_view w : kWords)
+        if (w == text.substr(i + 1, colon - i - 1)) return colon;
+    return 0;
+}
+
 class Splitter {
 public:
     explicit Splitter(std::string_view s) : s_(s) {}
@@ -32,6 +51,11 @@ public:
         for (std::size_t i = p_; i < s_.size(); ++i) {
             char c = s_[i];
             if (!blank(c)) text = (text ^ static_cast<unsigned char>(c)) * kPrime;
+            std::size_t end = 0;
+            if (std::size_t colon = c == '$' ? filled_in(s_, i, end) : 0) {
+                for (++i; i < colon; ++i) text = (text ^ static_cast<unsigned char>(s_[i])) * kPrime;
+                i = end - 1;
+            }
         }
         out_.text = mix(text);
 
@@ -129,6 +153,13 @@ private:
             if (std::size_t n = splice(p_)) {
                 p_ += n;
                 ++line_;
+                continue;
+            }
+            std::size_t end = 0;
+            if (std::size_t colon = filled_in(s_, p_, end)) {
+                unit_ += s_.substr(p_, colon - p_);
+                unit_ += '$';
+                p_ = end + 1;
                 continue;
             }
             char c = s_[p_++];

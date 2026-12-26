@@ -124,6 +124,7 @@ std::string link(const Copy& c, const FileMatch& m) {
     }
     const std::string& path = where ? lib.strings[where] : upstream(c, m).path;
     if (path.compare(0, 8, "https://") == 0) s = path;
+    else if (ref.find("://") != std::string::npos) s = ref; // Git does not have this release
     for (auto [key, to] : {std::pair<std::string, std::string>{"{tag}", ref}, {"{path}", path}})
         if (std::size_t p = s.find(key); p != std::string::npos) s.replace(p, key.size(), to);
     return s;

@@ -29,7 +29,7 @@ def fetch(url, to):
     os.makedirs(part)
     name = os.path.join(part, os.path.basename(url))
     subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", name, url], check=True)
-    if re.search(r"\.(zip|pack|tar\.\w+)$", name):
+    if re.search(r"\.(zip|7z|pack|tar\.\w+)$", name):
         subprocess.run(["cmake", "-E", "tar", "xf", os.path.basename(name)], cwd=part, check=True)
         os.remove(name)
     os.rename(part, to)
