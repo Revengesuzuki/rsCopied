@@ -1,0 +1,6 @@
+2.1 2009-01-23 old/utfcpp-2.1
+2.2.4 2009-09-30 old/utfcpp-2.2.4
+2.3 2009-12-31 old/utfcpp-2.3
+2.3.1 2010-12-31 old/utfcpp-2.3.1
+2.3.2 2012-05-27 https://snapshot.debian.org/archive/debian/20130406T153138Z/pool/main/u/utfcpp/utfcpp_2.3.2.orig.tar.gz
+2.3.4 2013-02-18 http://archive.debian.org/debian/pool/main/u/utfcpp/utfcpp_2.3.4.orig.tar.gz

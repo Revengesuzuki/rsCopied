@@ -1,11 +1,11 @@
 # Working notes
 
-State on 26 December 2026, with 1.0.0. Findings in other people's projects are left out on purpose: they are not written down in this repository.
+State on 26 December 2026, with 1.0.1. Findings in other people's projects are left out on purpose: they are not written down in this repository.
 
 ## Where things stand
 
-- 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release. It knows 102 libraries and has packages for macOS, x64 Linux and x64 Windows.
-- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6.
+- 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 fixes its data. It knows 102 libraries and has packages for macOS, x64 Linux and x64 Windows.
+- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7.
 
 | Set | How it was chosen | Files | As upstream | Other comments | Changed | Made by the build | Holds library code |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -15,8 +15,17 @@ State on 26 December 2026, with 1.0.0. Findings in other people's projects are l
 | 4 | the next 60 by that rule | 15,292 | 853 | 2 | 81 | 0 | 4 |
 | 5 | the next 60 by that rule | 33,119 | 1,520 | 3 | 67 | 0 | 18 |
 | 6 | the next 60 by that rule | 23,831 | 729 | 0 | 39 | 0 | 16 |
+| 7 | the next 60 by that rule | 18,195 | 532 | 1 | 60 | 0 | 13 |
 
-Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 and 6 with 102. `tools/verify.py` finds nothing wrong in set 5, in set 6 and in the 156 older projects.
+Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102. `tools/verify.py` finds nothing wrong in sets 5 to 7 and in the 156 older projects.
+
+What was wrong before 1.0.1:
+
+- utfcpp's own release 2.3.4 of 2013 was called changed. The tag `v2.3.4` was made in 2015 with other code, and the history has nothing older. Of 94 copies of `checked.h` found with GitHub's code search, 62 were called changed, 35 of them this release. The releases 2.1, 2.2.4, 2.3, 2.3.1, 2.3.2 and 2.3.4 are in the data now, the tag is left out, and 19 of the 94 are changed.
+- `stb_image.c` and `stb_vorbis.c` state their version in a way that the recipe did not know, so old copies were called changed instead of too old. In a search for 29 old versions of stb_image that was so for all of 1.27 to 1.31.
+- stb_truetype 0.3, 0.5 and 0.6c and stb_image 1.29 to 1.31 are in the data. Their history in Git starts with 0.7 and 1.33.
+- Four of 64 changed files in set 7 were no copies: a list of error numbers and two PPP headers, which lwIP has from elsewhere. They are `borrowed` now.
+- 286 source packages of 56 projects from snapshot.debian.org were looked at once, because Debian keeps upstream's downloads. They showed that Expat's `expat.h.in`, zstd's `dibio.c` in `programs` and the LZMA SDK's old `Branch` folder were missing. 25 downloads were added to `tools/official.txt`.
 
 What was wrong before 1.0.0:
 
@@ -41,13 +50,22 @@ If a file states a version outside the range that upstream's versions of this fi
 
 The libraries added for this: CMSIS-Core (public history from 4.3, but versions 1.30 to 3.x are everywhere) and dirent (from 1.20). MikkTSpace has no useful version number. Its older copies turned out to be Blender's, tag by tag, so that is an entry of its own.
 
+Versions from before a history, whose downloads are gone, are in `data/old` with a line in `data/archives`. The label `-` there means that the file is no release of the whole library. These are the rules for such a file:
+
+- It comes from copies found with GitHub's code search. Copies with the same code are one group.
+- The chosen group has nothing that neither the version before nor the one after it has, except what the version history in the file explains. Edits that spread from one project to many are found that way: more copies of stb_truetype 0.5 have an edited line than have not.
+- For utfcpp the copies that also hold `ReleaseNotes` say which release they are. All 22 projects with the notes of 2.2.4 have the same three files. 2.3 rests on two projects only, and stb_image 1.30 on a single copy that differs from 1.31 in 14 lines, most of them the leaks 1.31 says it fixed.
+- The dates of utfcpp before 2.3.2 are not known. The ones in the list only give the order and are not shown (`dates-from`).
+
+stb_image before 1.29 stays too old to compare. Good copies of 1.03, 1.08, 1.09, 1.14, 1.16 and 1.18 exist, but not of 1.12, 1.27 and 1.28, and a version missing in the middle would be called changed. stb_image 0.50 is still on the author's site.
+
 Still left out: FatFs (its site refused downloads here), the Khronos headers (generated, history starts in 2016), CMSIS-DSP (`arm_math.h`).
 
 ## Next
 
 1. Measure on the next 60 projects of `tools/pick.py`, look at every changed and partial file, fix false alarms with a test first.
-2. Look at random copies of files whose history starts late (`tools/copies.py`), such as `stb_truetype.h`: half of 39 copies were older than the first version in Git. Old downloads that still exist somewhere help, as with uthash.
-3. Rebuild the data before each release, so that new versions of the libraries are in it.
+2. Compare the tags of more libraries with the downloads of the same version. utfcpp showed that a tag can hold other code. `snapshot.debian.org/mr/package/NAME/` lists what Debian has kept.
+3. Rebuild the data before each release, so that new versions of the libraries are in it. `rscopied-build` never updates what is in the cache, so start with an empty cache folder. That takes 16 minutes with two cores.
 
 Dates: development until 20 January 2027, only checks and bug fixes from 21 January, last version on 23 January, end on 25 January.
 
@@ -62,7 +80,8 @@ Dates: development until 20 January 2027, only checks and bug fixes from 21 Janu
 - A formatter that breaks a macro over several lines adds backslashes, so such a file is "with other comments" even if the comments are the same.
 - A changed copy of one very small file is not reported if no other file of the library is with it.
 - Upstream's tests and examples are mostly left out of the recipes, so edits in them are not seen.
-- lwIP's older `contrib` comes from Savannah. If that server is down, the data cannot be built.
+- lwIP's older `contrib` comes from Savannah and utfcpp 2.3.2 from snapshot.debian.org. If one of them is down, the data cannot be built.
+- FreeType 1 is another library than FreeType 2, but a few of its headers are called changed copies of early FreeType 2.
 
 ## Decisions
 
@@ -91,6 +110,8 @@ python3 tools/official.py build/rscopied downloads             # 1 GB the first 
 python3 tools/trees.py build/rscopied cache
 python3 tools/copies.py build/rscopied miniz-copies miniz.c
 ```
+
+`pick.py` and `copies.py` ask GitHub through `gh`. The same searches work in a browser: `api.github.com/search/repositories` answers 10 requests a minute without a login, and the code search page returns JSON with the headers `Accept: application/json` and `X-Requested-With: XMLHttpRequest`.
 
 `tools/measured.txt` holds hashes of the projects used so far. `pick.py` skips them; add the hashes it prints when a set is done.
 

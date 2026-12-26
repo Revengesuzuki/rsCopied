@@ -8,7 +8,9 @@
 #   fork                     a fork: near matches go to the original first
 #   release LABEL COMMIT     a release without a usable tag
 #   archives FILE            files that are not in git: "label date url" lines, the
-#                            url is an archive or a single source file
+#                            url is an archive or a single source file. For a
+#                            version whose download is gone it is a folder in data/.
+#                            The label - means that it is no release
 #   files REGEX              which upstream files to index
 #   built REGEX              files the build makes, so that copies differ: never "changed"
 #   borrowed REGEX           files upstream took from somebody else. They are not
@@ -79,7 +81,7 @@ library zstd
 home https://github.com/facebook/zstd
 git https://github.com/facebook/zstd
 tags ^v(?!0\.0\.29$)(\d[\d.]*)$
-files ^(lib|dictBuilder|zlibWrapper|contrib/linux-kernel)/.*\.[ch]$|^contrib/seekable_format/[^/]+\.[ch]$
+files ^(lib|dictBuilder|zlibWrapper|contrib/linux-kernel)/.*\.[ch]$|^contrib/seekable_format/[^/]+\.[ch]$|^programs/dibio\.[ch]$
 version zstd.h define ZSTD_VERSION_MAJOR,ZSTD_VERSION_MINOR,ZSTD_VERSION_RELEASE
 browse https://github.com/facebook/zstd/blob/{tag}/{path}
 
@@ -172,8 +174,13 @@ library stb
 home https://github.com/nothings/stb
 git https://github.com/nothings/stb
 files ^(deprecated/|old/)?stb[^/]*\.(h|c)$|^deprecated/.+/[^/]+\.(h|c)$
+archives stb.txt
 map ^(?:deprecated|old)/(.*)$ => $1
 version * after - v
+version * after stbi-
+version * after stbiw-
+version stb.h after stb-
+version stb_vorbis.c after -- version 
 browse https://github.com/nothings/stb/blob/{tag}/{path}
 
 library stb_image_resize
@@ -289,7 +296,7 @@ library Expat
 home https://github.com/libexpat/libexpat
 git https://github.com/libexpat/libexpat
 tags ^R_(\d.*)$
-files ^expat/[a-z]+/[^/]+\.[ch]$
+files ^expat/[a-z]+/[^/]+\.[ch](\.in)?$
 borrowed ^expat/lib/loadlibrary\.c$
 version expat.h define XML_MAJOR_VERSION,XML_MINOR_VERSION,XML_MICRO_VERSION
 browse https://github.com/libexpat/libexpat/blob/{tag}/{path}
@@ -479,8 +486,11 @@ browse https://github.com/libarchive/bzip2/blob/{tag}/{path}
 library utfcpp
 home https://github.com/nemtrif/utfcpp
 git https://github.com/nemtrif/utfcpp
-tags ^v(\d.*)$
-files ^source/.*\.h$
+tags ^v(?!2\.3\.4$)(\d.*)$
+archives utfcpp.txt
+dates-from 2012-05-27
+files ^(source/)?utf8.*\.h$
+archive-map ^utf8 => source/utf8
 browse https://github.com/nemtrif/utfcpp/blob/{tag}/{path}
 
 library Catch2
@@ -751,8 +761,9 @@ tags ^(\d.*)$
 import-day 2022-03-18
 import-day 2023-12-17
 archives lzma.txt
-files ^(C|SRC)/((7zip/(Compress/LZMA_C|Archive/7z_C)|Archive/7z|LzmaUtil|Util/Lzma|Compress/[A-Z][A-Za-z]+)/)?[^/]+\.[ch]$
+files ^(C|SRC)/((7zip/(Compress/LZMA_C|Archive/7z_C)|Archive/7z|LzmaUtil|Util/Lzma|Compress/[A-Z][A-Za-z]+)/)?[^/]+\.[ch]$|^(C|SRC)/7zip/Compress/Branch/Branch[A-Z][A-Z0-9][A-Za-z0-9]*\.[ch]$
 map ^SRC/ => C/
+map ^C/7zip/(Compress/Branch/) => C/$1
 map ^C/LzmaUtil/(LzmaUtil\.c)$ => C/Util/Lzma/$1
 version 7zVersion.h define MY_VERSION_NUMBERS
 version 7zVersion.h define MY_VERSION
@@ -787,7 +798,7 @@ tags ^STABLE-(?!2_0_1$|2_0_2_RELEASE$)(\d+_\d+_\d+)(?:_RELEASE)?(?:_VER)?$
 files ^(src|contrib|test)/.*\.[ch](\.cmake\.in)?$|^(ports|apps|addons|examples)/.*\.[ch]$
 archives lwip.txt
 map ^(ports|apps|addons|examples)/ => contrib/$1/
-borrowed ^src/(include/)?netif/ppp/(polarssl/)?(lwip_)?(arc4|des|md4|md5|sha1)\.[ch]$|^src/apps/.*/makefsdata/tinydir\.h$
+borrowed ^src/(include/)?netif/ppp/(polarssl/)?(lwip_)?(arc4|des|md4|md5|sha1)\.[ch]$|^src/include/lwip/errno\.h$|^src/netif/ppp/net/(ppp_defs|slcompress)\.h$|^src/apps/.*/makefsdata/tinydir\.h$
 version init.h define LWIP_VERSION_MAJOR,LWIP_VERSION_MINOR,LWIP_VERSION_REVISION
 browse https://github.com/lwip-tcpip/lwip/blob/{tag}/{path}
 git https://git.savannah.nongnu.org/git/lwip/lwip-contrib.git
