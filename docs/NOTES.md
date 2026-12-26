@@ -5,6 +5,7 @@ State on 26 December 2026, with 0.5.0. Findings in other people's projects are l
 ## Where things stand
 
 - 0.1.0 to 0.5.0 are published as pre-releases. 0.5.0 knows 102 libraries and has packages for macOS, x64 Linux and x64 Windows.
+- The Action was tried on all three systems with 0.5.0, with a clean copy, an edited copy and an accepted edit. The published Linux package gave the same results on set 5 and on the official downloads as the local build.
 - 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and once more on 156 older projects.
 
 | Set | How it was chosen | Files | As upstream | Other comments | Changed | Made by the build | Holds library code |
@@ -35,6 +36,8 @@ The libraries added for this: CMSIS-Core (public history from 4.3, but versions 
 Still left out: FatFs (its site refused downloads here), the Khronos headers (generated, history starts in 2016), CMSIS-DSP (`arm_math.h`).
 
 ## Next
+
+The files of an archive are now read in a fixed order, so the data comes out the same on every machine. That is in `main` but not in 0.5.0.
 
 1. Measure on the next 60 projects of `tools/pick.py`, look at every changed and partial file, fix false alarms with a test first.
 2. Add downloads to `tools/official.txt`: older versions of the libraries that are there, and the ones that have release files but are missing.
@@ -89,6 +92,6 @@ python3 tools/copies.py build/rscopied miniz-copies miniz.c
 
 1. Branch `next` from `main`, open a pull request, merge it, delete the branch. The tests run on Linux when `main` changes. Windows and macOS are started by hand.
 2. Raise the version in `CMakeLists.txt`, `action.yml` and the example in `README.md`. They must match the tag.
-3. Make a draft pre-release with the new tag, then run the `release` workflow once. With 0.4.0 it took 23 minutes, 20 of them on Linux for the library data. `data_from` reuses the data of an older release.
+3. Make a draft pre-release with the new tag, then run the `release` workflow once. With 0.5.0 it took 16 minutes, with 0.4.0 23, most of them on Linux for the library data. `data_from` reuses the data of an older release.
 4. Download the packages, check `SHA256SUMS`, run one on the measured projects and compare with `measure.py compare`. Then publish.
 5. Run `try the action` once for each system that is affected.
