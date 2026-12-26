@@ -424,6 +424,12 @@ void test_copies() {
     write(project("numbers") / "table.c", table);
     r = scan(project("numbers"));
     check(r.code == 0 && r.has("1 as upstream"), "a file of numbers under its own name: " + r.out);
+    std::string checksum = decoder;
+    for (int i = 0; i < 300; ++i)
+        checksum += "long checksum_" + std::to_string(i) + "(const char* text) {\n    return text[" + std::to_string(i) + "] ^ sum_of(text);\n}\n";
+    write(project("checksum") / "table.c", checksum + table);
+    r = scan(project("checksum"), "--all");
+    check(r.code == 0 && !r.has("holds tiny code"), "the same table in another file of that name: " + r.out);
     std::string other_key = keys;
     replace(other_key, "{ 0x1007, 0x20003 }", "{ 0x1007, 0x20004 }");
     write(project("table") / "unicode.c", other_key);

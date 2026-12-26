@@ -47,7 +47,8 @@ library zlib
 home https://github.com/madler/zlib
 git https://github.com/madler/zlib
 tags ^v(\d.*)$
-files ^((contrib/[^/]+|test|examples)/)?[^/]+\.[ch](\.in)?$
+files ^((contrib/([^/]+|vstudio/vc70_32)|test|examples)/)?[^/]+\.[ch](\.in)?$
+map ^contrib/vstudio/vc70_32/(gvmat32c\.c)$ => contrib/masmx86/$1
 configure zconf.h #ifdef HAVE_UNISTD_H => #if 1
 configure zconf.h #ifdef HAVE_STDARG_H => #if 1
 configure zconf.h #ifdef Z_PREFIX => #if 1
@@ -63,6 +64,8 @@ home https://chromium.googlesource.com/chromium/src/third_party/zlib
 git https://chromium.googlesource.com/chromium/src/third_party/zlib
 fork
 files ^((contrib/([^/]+/)+|google/|examples/|test/))?[^/]+\.(c|h|cc)$
+# Mozilla's.
+borrowed ^mozzconf\.h$
 version zlib.h define ZLIB_VERSION
 browse https://chromium.googlesource.com/chromium/src/third_party/zlib/+/{tag}/{path}
 
@@ -87,6 +90,15 @@ files ^(lib|dictBuilder|zlibWrapper|contrib/linux-kernel)/.*\.[ch]$|^contrib/see
 theirs (^|/)divsufsort[^/]*$
 version zstd.h define ZSTD_VERSION_MAJOR,ZSTD_VERSION_MINOR,ZSTD_VERSION_RELEASE
 browse https://github.com/facebook/zstd/blob/{tag}/{path}
+
+# zstd's entropy coders, by the same author. The files went back and forth.
+library FiniteStateEntropy
+home https://github.com/Cyan4973/FiniteStateEntropy
+git https://github.com/Cyan4973/FiniteStateEntropy
+files ^(lib/)?[^/]+\.[ch]$
+map ^([^/]+)$ => lib/$1
+version fse.h define FSE_VERSION_MAJOR,FSE_VERSION_MINOR,FSE_VERSION_RELEASE
+browse https://github.com/Cyan4973/FiniteStateEntropy/blob/{tag}/{path}
 
 library xxHash
 home https://github.com/Cyan4973/xxHash
@@ -295,6 +307,8 @@ import-day 2011-09-03
 archives libpng.txt
 files ^(png(?!crush)|example)[^/]*\.[ch]$|^(arm|intel|mips|powerpc|loongarch|riscv|contrib/.+)/[^/]+\.[ch]$|^scripts/pnglibconf\.h\.prebuilt$
 map ^scripts/pnglibconf\.h\.prebuilt$ => pnglibconf.h
+# The build writes the settings and the version of zlib into it.
+built ^pnglibconf\.h$
 version png.h define PNG_LIBPNG_VER_STRING
 browse https://github.com/pnggroup/libpng/blob/{tag}/{path}
 
@@ -320,6 +334,9 @@ home https://github.com/fmtlib/fmt
 git https://github.com/fmtlib/fmt
 tags ^v?(\d.*)$
 files ^include/fmt/[^/]+\.h$|^src/[^/]+\.cc$|^(cppformat|fmt)/[^/]+\.(h|cc)$|^(format|posix)\.(h|cc)$
+# Dragonbox is part of format-inl.h.
+borrowed ^dragonbox\.h$
+archives fmt.txt
 browse https://github.com/fmtlib/fmt/blob/{tag}/{path}
 
 library RapidJSON
@@ -329,6 +346,13 @@ tags ^v(\d.*)$
 files ^include/rapidjson/(?!msinttypes/).*\.h$
 version rapidjson.h define RAPIDJSON_MAJOR_VERSION,RAPIDJSON_MINOR_VERSION,RAPIDJSON_PATCH_VERSION
 browse https://github.com/Tencent/rapidjson/blob/{tag}/{path}
+
+# RapidJSON's dtoa.h is made from it.
+library dtoa-benchmark
+home https://github.com/miloyip/dtoa-benchmark
+git https://github.com/miloyip/dtoa-benchmark
+files ^src/(milo/dtoa_milo\.h|emyg/emyg_dtoa\.[ch])$
+browse https://github.com/miloyip/dtoa-benchmark/blob/{tag}/{path}
 
 library JsonCpp
 home https://github.com/open-source-parsers/jsoncpp
@@ -515,6 +539,16 @@ borrowed ^(third_party|include/external)/clara\.hpp$|/catch_clara_upstream\.hpp$
 version * after Catch v
 browse https://github.com/catchorg/Catch2/blob/{tag}/{path}
 
+# Catch2's benchmarks are made from it.
+library Nonius
+home https://github.com/libnonius/nonius
+git https://github.com/libnonius/nonius
+tags ^v(\d.*)$
+files ^include/nonius/.*\.h(\+\+)?$|^nonius\.h\+\+$
+borrowed ^include/nonius/detail/cpptempl\.h$
+archives nonius.txt
+browse https://github.com/libnonius/nonius/blob/{tag}/{path}
+
 library fast_float
 home https://github.com/fastfloat/fast_float
 git https://github.com/fastfloat/fast_float
@@ -600,6 +634,8 @@ tags ^(?:(\d[\d.]*)|(jpeg-\d.*))$
 author-dates
 files ^(src/|java/)?(?!md5|config\.)[a-z][a-z0-9_-]*\.([ch]|cxx)(\.in)?$|^(simd|win)/.*\.(c|h|h\.in|inc)$
 map ^src/([^/]+)$ => $1
+# The settings for one computer, written by the build or by hand.
+built ^jconfig\.h$
 browse https://github.com/libjpeg-turbo/libjpeg-turbo/blob/{tag}/{path}
 
 library GLM
@@ -690,6 +726,8 @@ home https://github.com/redis/hiredis
 git https://github.com/redis/hiredis
 tags ^v(\d.*)$
 files ^((adapters|examples)/)?[^/]+\.[ch]$
+# Redis's.
+borrowed ^anet\.[ch]$
 theirs ^ffc\.h$
 version hiredis.h define HIREDIS_MAJOR,HIREDIS_MINOR,HIREDIS_PATCH
 browse https://github.com/redis/hiredis/blob/{tag}/{path}
@@ -807,6 +845,8 @@ home https://github.com/FreeRTOS/FreeRTOS-Kernel
 git https://github.com/FreeRTOS/FreeRTOS-Kernel
 tags ^V(?!10\.3\.0-k)(\d[\d.]*(?:-LTS-Patch-\d+)?)(?:-kernel-only)?$
 files ^(FreeRTOS/Source/|Source/)?((croutine|event_groups|list|queue|stream_buffer|tasks|timers)\.c|(include|portable)/(?!.*CMakeFiles).*\.(c|h|inc))$|^(CCRH|CCS|Cadence|GCC|GHS|IAR|RISC-V_RV32_MPU|TI|Tasking|Z88DK)/.*\.(c|h|inc)$|^(FreeRTOS/)?Demo/.*/(FreeRTOS_Source/portable/.*|heap_\d|ioat91sam7x\d+|iodefine_RL78\w*)\.[ch]$
+# Atmel's headers for the chips.
+borrowed /(lib_|io)?(AT91SAM7|at91sam7)[^/]*\.[ch]$
 map ^(?:FreeRTOS/)?Source/(.*)$ => $1
 map ^portable/ThirdParty/(Community|Partner)-Supported-Ports/ => portable/ThirdParty/
 map ^(CCRH|CCS|Cadence|GCC|GHS|IAR|RISC-V_RV32_MPU|TI|Tasking|Z88DK)/ => portable/ThirdParty/$1/
@@ -880,6 +920,19 @@ files ^(cpp/|test/)?k[a-z0-9_]+\.(c|h|hpp)$
 map ^test/ => 
 version khash.h define AC_VERSION_KHASH_H
 browse https://github.com/attractivechaos/klib/blob/{tag}/{path}
+
+# The same author's first home for these files. SAMtools and HTSlib went on with them.
+library klib (HTSlib)
+home https://github.com/samtools/htslib
+git https://github.com/samtools/htslib
+fork
+tags ^(\d[\d.]*)$
+files ^(htslib/|api/|bcftools/)?k(aln|bitset|func|hash|list|min|netfile|probaln|roundup|seq|sort|string)\.[ch]$|^probaln\.c$
+map ^(?:htslib|api|bcftools)/ => 
+map ^probaln\.c$ => kprobaln.c
+browse https://github.com/samtools/htslib/blob/{tag}/{path}
+git https://github.com/samtools/samtools
+browse https://github.com/samtools/samtools/blob/{tag}/{path}
 
 library Eigen
 home https://gitlab.com/libeigen/eigen
@@ -993,6 +1046,9 @@ home https://github.com/jlblancoc/nanoflann
 git https://github.com/jlblancoc/nanoflann
 tags ^(?!1\.8\.0$)v?(\d.*)$
 files ^include/nanoflann\.hpp$
+# FLANN's, from which it is made.
+borrowed ^kdtree_single_index\.h$
+archives nanoflann.txt
 version nanoflann.hpp define NANOFLANN_VERSION_STRING
 browse https://github.com/jlblancoc/nanoflann/blob/{tag}/{path}
 
