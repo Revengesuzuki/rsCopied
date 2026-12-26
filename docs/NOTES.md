@@ -1,11 +1,11 @@
 # Working notes
 
-State on 26 December 2026, with 1.0.4. Findings in other people's projects are left out on purpose: they are not written down in this repository.
+State on 27 December 2026, with 1.0.5. Findings in other people's projects are left out on purpose: they are not written down in this repository.
 
 ## Where things stand
 
-- 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 to 1.0.4 fix its data. It knows 115 libraries and has packages for macOS, x64 Linux and x64 Windows.
-- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10, 1.0.4 on set 11.
+- 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 to 1.0.5 fix its data. It knows 119 libraries and the edited copies in 13 bigger projects, and has packages for macOS, x64 Linux and x64 Windows.
+- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10, 1.0.4 on set 11, 1.0.5 on set 12.
 
 | Set | How it was chosen | Files | As upstream | Other comments | Changed | Made by the build | Holds library code |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -20,8 +20,20 @@ State on 26 December 2026, with 1.0.4. Findings in other people's projects are l
 | 9 | the next 60 by that rule | 11,549 | 350 | 2 | 12 | 0 | 2 |
 | 10 | the next 60 by that rule | 25,119 | 1,003 | 221 | 39 | 11 | 3 |
 | 11 | the next 60 by that rule | 18,317 | 1,094 | 66 | 110 | 0 | 11 |
+| 12 | the next 60 by that rule | 12,310 | 753 | 6 | 12 | 0 | 6 |
 
-Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105, set 10 with 109, set 11 with 115. `tools/verify.py` finds nothing wrong in sets 5 to 11 and in the 156 older projects.
+Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105, set 10 with 109, set 11 with 115, set 12 with 132. `tools/verify.py` finds nothing wrong in sets 5 to 12 and in the 156 older projects.
+
+What was wrong before 1.0.5:
+
+- Four of 16 changed files in set 12 were false alarms. Three were ports of FreeRTOS with another number of blanks in their assembly strings. Blanks in assembly do not count any more. The fourth was the UTF-8 check that simdjson has from fastvalidate-utf-8. It is `borrowed` now, and so is Eigen's `cblas.h`.
+- New libraries are minizip-ng, Node's zlib, LLVM's BLAKE3 and Espressif's TLSF.
+- Many copies do not come from the library but from a bigger project that has edited it. All of LVGL 9.3's Expat was called changed, 19 files, with its LodePNG, lz4, TLSF and stb. Such projects are entries of the kind `overlay` now. They hold only the files that the project has changed, for every release.
+- An overlay's file stays with the overlay, even in a folder full of the original's files. Before, such a file went to the original, which is still right for other forks.
+- A file was compared in full with the six files that have the most in common with it. zlib alone has seven relatives now, so it is ten, and files that state an older or newer version are never dropped.
+- rsCopied ran on 4,165 random copies of files with 90 more names. 699 were called changed with 1.0.4 and 563 are now.
+
+To find the projects, the files called changed were looked up by their hash in the release tags of 82 big projects. A clone with `--depth 1 --filter=blob:none` of all tags is small. `tools/overlay.py` then writes the list of a project that was hit: rsCopied runs on every release, and each file it calls changed goes into `data/archives`.
 
 What was wrong before 1.0.4:
 
@@ -110,10 +122,11 @@ Still left out: FatFs (its site refused downloads here), the Khronos headers (ge
 
 ## Next
 
-1. Measure on the next 60 projects of `tools/pick.py` (set 12), look at every changed and partial file, fix false alarms with a test first.
+1. Measure on the next 60 projects of `tools/pick.py` (set 13), look at every changed and partial file, fix false alarms with a test first.
 2. Compare the tags of more libraries with the downloads of the same version. utfcpp showed that a tag can hold other code. `snapshot.debian.org/mr/package/NAME/` lists what Debian has kept, and `cdn.netbsd.org/pub/pkgsrc/distfiles/`, `ftp.openbsd.org/pub/OpenBSD/distfiles/`, `sources.openwrt.org` and `ftp.fau.de/macports/distfiles/` have old downloads by name.
-3. Rebuild the data before each release, so that new versions of the libraries are in it. `rscopied-build` never updates what is in the cache, so start with an empty cache folder. That takes 16 minutes with two cores.
-4. Look for more forks. `tools/copies.py` shows them as edits that many projects share. Node's zlib and LLVM's BLAKE3 are two that have no entry.
+3. Rebuild the data before each release, so that new versions of the libraries are in it. `rscopied-build` never updates what is in the cache, so start with an empty cache folder. That takes 21 minutes with two cores.
+4. Look for more forks and overlays. `tools/copies.py` shows them as edits that many projects share. Candidates that nobody has looked at closely: Assimp, ESP-IDF, FreeBSD, Godot, JUCE, OpenCV, Qt, ReactOS, Rockbox, STM32Cube and VTK.
+5. Run `tools/overlay.py` for all overlays before a release. Their lists do not grow by themselves. The program it runs must not know the overlays, so build the data without the last section of `data/libraries.txt` for it. With the clones in place all 13 take 11 minutes. The lists for Node and LLVM were made by hand.
 
 Dates: development until 20 January 2027, only checks and bug fixes from 21 January, last version on 23 January, end on 25 January.
 
@@ -161,6 +174,7 @@ python3 tools/tags.py cache
 python3 tools/official.py build/rscopied downloads             # 1 GB the first time
 python3 tools/trees.py build/rscopied cache
 python3 tools/copies.py build/rscopied miniz-copies miniz.c
+python3 tools/overlay.py without-overlays/rscopied clones LVGL
 ```
 
 `pick.py` and `copies.py` ask GitHub through `gh`. The same searches work in a browser: `api.github.com/search/repositories` answers 10 requests a minute without a login (all of step 1 takes 215 requests), and the code search page returns JSON with the headers `Accept: application/json` and `X-Requested-With: XMLHttpRequest`.
@@ -173,4 +187,5 @@ python3 tools/copies.py build/rscopied miniz-copies miniz.c
 2. Raise the version in `CMakeLists.txt`, `action.yml` and the example in `README.md`. They must match the tag.
 3. Make a draft release with the new tag, then run the `release` workflow once. With 0.5.0 it took 16 minutes, with 0.4.0 23, most of them on Linux for the library data. `data_from` reuses the data of an older release.
 4. Download the packages, check `SHA256SUMS`, run one on the measured projects and compare with `measure.py compare`. Then publish.
-5. Run `try the action` once for each system that is affected.
+5. The published `rscopied.dat` should have the SHA-256 of one built here from an empty cache. If not, a library got new commits in between. `git ls-remote` shows which branches of the fresh cache have moved. Put them back to the last commit before the workflow ran and build again: with 1.0.4 the files were the same then.
+6. Run `try the action` once for each system that is affected.
