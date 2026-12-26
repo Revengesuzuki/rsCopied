@@ -22,10 +22,10 @@ def stated(text, macros):
 
 
 for name, lib in recipes().items():
-    rules = [r.split(" ", 2) for r in lib["version"] if r.split(" ", 2)[1] == "define"]
+    rules = [r.split(" ", 2) for r in lib.get("version", []) if r.split(" ", 2)[1] == "define"]
     if "git" not in lib or "tags" not in lib or not rules:
         continue
-    repo, files = os.path.join(sys.argv[1], slug(lib["git"])), re.compile(lib["files"])
+    repo, files = os.path.join(sys.argv[1], slug(lib["git"][0])), re.compile(lib["files"])
     count, odd = 0, []
     for tag in git(repo, "tag").decode().split():
         m = re.match(lib["tags"], tag)

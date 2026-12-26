@@ -19,7 +19,7 @@ def run(program, projects, results):
     count = collections.Counter()
     copies, changed = set(), set()
     for name in sorted(os.listdir(projects)):
-        r = subprocess.run([program, "--json", "--all", os.path.join(projects, name)], capture_output=True)
+        r = subprocess.run([program, "--json", "--all", os.path.join(projects, name)], stdout=subprocess.PIPE)
         with open(os.path.join(results, name + ".json"), "wb") as f:
             f.write(r.stdout)
         found = json.loads(r.stdout)

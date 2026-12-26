@@ -13,12 +13,17 @@
 #   built REGEX              files the build makes, so that copies differ: never "changed"
 #   borrowed REGEX           files upstream took from somebody else. They are not
 #                            indexed, and their code is no sign of this library
+#   theirs REGEX             files of another library here that upstream has edited: only
+#                            a copy without further edits belongs to this library
 #   configure FILE A => B    the build may turn statement A of this file into B, or
 #                            add B if A is empty
 #   map REGEX => PATH        moves an old or odd path to the usual one
+#   archive-map REGEX => PATH  the same for files from archives only
 #   version FILE define A,B  the file states its version in these macros
 #   version FILE after TEXT  the file states its version right after this text
-#   browse URL               where to look at a file; {tag} and {path} are filled in
+#   version FILE text V TEXT  a file with this text near the top is version V
+#   browse URL               where to look at a file; {tag} and {path} are filled in.
+#                            After a second git line it is for files from there
 #   browse-commit URL        same for code that was never released, {tag} is the commit
 #   dates-from YYYY-MM-DD    release dates before this day are not trusted
 #   import-day YYYY-MM-DD    nor on this day, when old releases were put into git
@@ -63,7 +68,7 @@ git https://github.com/zlib-ng/zlib-ng
 since 2019-06-01
 fork
 tags ^v?(\d.*)$
-files ^(arch/([^/]+/)?|test/)?[^/]+\.[ch](\.in)?$
+files ^(arch/([^/]+/)?|test/)?[^/]+\.[ch](\.in)?$|^(test|utils|tools)/.*\.(c|cc|h)$
 version zlib.h.in define ZLIBNG_VERSION
 version zlib-ng.h.in define ZLIBNG_VERSION
 version zlib.h define ZLIBNG_VERSION
@@ -74,7 +79,7 @@ library zstd
 home https://github.com/facebook/zstd
 git https://github.com/facebook/zstd
 tags ^v(?!0\.0\.29$)(\d[\d.]*)$
-files ^(lib|zlibWrapper)/.*\.[ch]$|^contrib/(seekable_format/[^/]+|linux-kernel/(test/.*|[^/]+))\.[ch]$
+files ^(lib|dictBuilder|zlibWrapper|contrib/linux-kernel)/.*\.[ch]$|^contrib/seekable_format/[^/]+\.[ch]$
 version zstd.h define ZSTD_VERSION_MAJOR,ZSTD_VERSION_MINOR,ZSTD_VERSION_RELEASE
 browse https://github.com/facebook/zstd/blob/{tag}/{path}
 
@@ -99,8 +104,8 @@ library lz4
 home https://github.com/lz4/lz4
 git https://github.com/lz4/lz4
 tags ^(?:v(\d.*)|(r\d+))$
-files ^lib/[^/]+\.[ch]$|^lz4[^/]*\.[ch]$
-map ^(lz4[^/]*\.[ch])$ => lib/$1
+files ^lib/[^/]+\.[ch]$|^(lz4|xxhash)[^/]*\.[ch]$
+map ^((?:lz4|xxhash)[^/]*\.[ch])$ => lib/$1
 version lz4.h define LZ4_VERSION_MAJOR,LZ4_VERSION_MINOR,LZ4_VERSION_RELEASE
 browse https://github.com/lz4/lz4/blob/{tag}/{path}
 
@@ -112,6 +117,8 @@ files ^miniz[^/]*\.[ch]$
 version * define MZ_VERSION
 browse https://github.com/richgel999/miniz/releases/tag/{tag}
 browse-commit https://github.com/richgel999/miniz/tree/{tag}
+archives miniz.txt
+archive-map ^(miniz\.[ch])$ => release/$1
 join release/miniz.h
   line #ifndef MINIZ_EXPORT
   line #define MINIZ_EXPORT
@@ -164,7 +171,7 @@ join header-only/miniz.h
 library stb
 home https://github.com/nothings/stb
 git https://github.com/nothings/stb
-files ^(deprecated/|old/)?stb[^/]*\.(h|c)$
+files ^(deprecated/|old/)?stb[^/]*\.(h|c)$|^deprecated/.+/[^/]+\.(h|c)$
 map ^(?:deprecated|old)/(.*)$ => $1
 version * after - v
 browse https://github.com/nothings/stb/blob/{tag}/{path}
@@ -188,7 +195,14 @@ home https://www.sqlite.org
 git https://github.com/sqlite/sqlite
 tags ^version-(\d.*)$
 archives sqlite.txt
-files ^(sqlite3\.[ch]|sqlite3ext\.h|shell\.c|(parse|opcodes|fts5)\.[ch]|(keywordhash|pragma)\.h|ctime\.c)$|^(src|ext/[^/]+)/(?!md5|test_md5|sha1|lempar)[^/]+\.[ch](\.in)?$
+files ^(sqlite3\.[ch]|tool/version-info\.c|sqlite3ext\.h|shell\.c|(parse|opcodes|fts5)\.[ch]|(keywordhash|pragma)\.h|ctime\.c)$|^(src|test|ext/.+)/(?!md5|test_md5|sha1|lempar|tt3_core|threadtest3|dbselftest)[^/]+\.[ch](\.in)?$
+join tea/generic/tclsqlite3.c
+  line #ifdef USE_SYSTEM_SQLITE
+  line # include <sqlite3.h>
+  line #else
+  line #include "sqlite3.c"
+  line #endif
+  part src/tclsqlite.c
 built ^src/(parse|opcodes|keywordhash|pragma|ctime)\.
 map ^((parse|opcodes|keywordhash|pragma|ctime)\.[ch])$ => src/$1
 version * define SQLITE_VERSION
@@ -197,7 +211,7 @@ browse https://github.com/sqlite/sqlite/blob/{tag}/{path}
 library Lua
 home https://www.lua.org
 git https://github.com/lua/lua
-files ^(src/)?(l[a-z0-9]*|print)\.(c|h|hpp)$|^etc/[a-z]+\.(c|h|hpp)$|^(include|src|src/lib|src/luac)/[a-z_]+\.[ch]$
+files ^(src/)?[a-z][a-z0-9_]*\.(c|h|hpp)$|^etc/[a-z]+\.(c|h|hpp)$|^(include|src|src/lib|src/luac)/[a-z_]+\.[ch]$
 archives lua.txt
 map ^(?:include/|src/lib/)?([^/]+)$ => src/$1
 version lua.h define LUA_VERSION_MAJOR,LUA_VERSION_MINOR,LUA_VERSION_RELEASE
@@ -217,7 +231,7 @@ library nlohmann/json
 home https://github.com/nlohmann/json
 git https://github.com/nlohmann/json
 tags ^v(\d.*)$
-files ^(single_)?include/nlohmann/(?!thirdparty/).*\.hpp$|^src/json\.hpp$|^develop/(?!thirdparty/).*\.hpp$
+files ^(single_)?include/nlohmann/(?!thirdparty/).*\.hpp$|^src/json\.hpp$|^develop/(?!thirdparty/).*\.hpp$|^tests/abi/include/.*\.hpp$
 map ^src/json\.hpp$ => single_include/nlohmann/json.hpp
 map ^develop/(.*)$ => include/nlohmann/$1
 version * define NLOHMANN_JSON_VERSION_MAJOR,NLOHMANN_JSON_VERSION_MINOR,NLOHMANN_JSON_VERSION_PATCH
@@ -250,7 +264,8 @@ library Dear ImGui
 home https://github.com/ocornut/imgui
 git https://github.com/ocornut/imgui
 tags ^v(\d.*)$
-files ^(imgui|imconfig|imstb|stb_)[^/]*\.(cpp|h)$|^backends/[^/]*\.(cpp|h)$|^examples/([^/]*/)?imgui_impl[^/]*\.(cpp|h)$|^misc/(cpp|freetype|fonts)/[^/]*\.(cpp|h)$
+files ^(imgui|imconfig|imstb|stb_)[^/]*\.(cpp|h)$|^backends/[^/]*\.(cpp|h)$|^examples/([^/]*/)?imgui_impl[^/]*\.(cpp|h)$|^(misc/(cpp|freetype|fonts)|extra_fonts)/[^/]*\.(cpp|h)$
+map ^extra_fonts/ => misc/fonts/
 map ^examples/(?:[^/]*/)?(imgui_impl[^/]*)$ => backends/$1
 version imgui.h define IMGUI_VERSION
 browse https://github.com/ocornut/imgui/blob/{tag}/{path}
@@ -264,7 +279,8 @@ release 1.5.8 0f59bbb5b681b9d13772e120c57ad18b792577c0
 import-day 2009-04-06
 import-day 2009-04-16
 import-day 2011-09-03
-files ^(png(?!crush)|example)[^/]*\.[ch]$|^(arm|intel|mips|powerpc|loongarch|riscv|contrib/(examples|gregbook|libtests|pngexif|pngminim|pngminus|tools|visupng|arm-neon|mips-msa|mips-mmi|powerpc-vsx))/[^/]+\.[ch]$|^scripts/pnglibconf\.h\.prebuilt$
+archives libpng.txt
+files ^(png(?!crush)|example)[^/]*\.[ch]$|^(arm|intel|mips|powerpc|loongarch|riscv|contrib/.+)/[^/]+\.[ch]$|^scripts/pnglibconf\.h\.prebuilt$
 map ^scripts/pnglibconf\.h\.prebuilt$ => pnglibconf.h
 version png.h define PNG_LIBPNG_VER_STRING
 browse https://github.com/pnggroup/libpng/blob/{tag}/{path}
@@ -273,7 +289,7 @@ library Expat
 home https://github.com/libexpat/libexpat
 git https://github.com/libexpat/libexpat
 tags ^R_(\d.*)$
-files ^expat/lib/[^/]+\.[ch]$
+files ^expat/[a-z]+/[^/]+\.[ch]$
 borrowed ^expat/lib/loadlibrary\.c$
 version expat.h define XML_MAJOR_VERSION,XML_MINOR_VERSION,XML_MICRO_VERSION
 browse https://github.com/libexpat/libexpat/blob/{tag}/{path}
@@ -290,7 +306,7 @@ library fmt
 home https://github.com/fmtlib/fmt
 git https://github.com/fmtlib/fmt
 tags ^v?(\d.*)$
-files ^include/fmt/[^/]+\.h$|^src/[^/]+\.cc$|^(cppformat|fmt)/[^/]+\.(h|cc)$|^format\.(h|cc)$
+files ^include/fmt/[^/]+\.h$|^src/[^/]+\.cc$|^(cppformat|fmt)/[^/]+\.(h|cc)$|^(format|posix)\.(h|cc)$
 browse https://github.com/fmtlib/fmt/blob/{tag}/{path}
 
 library RapidJSON
@@ -387,29 +403,60 @@ join dist/jsoncpp.cpp
   line #endif
   part src/lib_json/json_tool.h
   part src/lib_json/json_reader.cpp
+  maybe src/lib_json/json_batchallocator.h
   part src/lib_json/json_valueiterator.inl
   part src/lib_json/json_value.cpp
   part src/lib_json/json_writer.cpp
+join dist-0/jsoncpp.cpp
+  show src/lib_json
+  line #include <json/json.h>
+  part src/lib_json/json_tool.h
+  part src/lib_json/json_reader.cpp
+  maybe src/lib_json/json_batchallocator.h
+  part src/lib_json/json_valueiterator.inl
+  part src/lib_json/json_value.cpp
+  part src/lib_json/json_writer.cpp
+join dist-1/jsoncpp.cpp
+  show src/lib_json
+  line #include "json/json.h"
+  part src/lib_json/json_tool.h
+  part src/lib_json/json_reader.cpp
+  maybe src/lib_json/json_batchallocator.h
+  part src/lib_json/json_valueiterator.inl
+  part src/lib_json/json_value.cpp
+  part src/lib_json/json_writer.cpp
+join dist-00/json/json.h
+  show include/json
+  line #ifndef JSON_AMALGATED_H_INCLUDED
+  line #define JSON_AMALGATED_H_INCLUDED
+  line #define JSON_IS_AMALGAMATION
+  part include/json/config.h
+  part include/json/forwards.h
+  part include/json/features.h
+  part include/json/value.h
+  part include/json/reader.h
+  part include/json/writer.h
+  line #endif
 
 library miniaudio
 home https://github.com/mackron/miniaudio
 git https://github.com/mackron/miniaudio
-files ^(miniaudio|mini_al)\.[ch]$|^extras/(miniaudio_split/miniaudio|miniaudio_[a-z]+|(decoders|nodes)/.*)\.[ch]$
+files ^(miniaudio|mini_al)\.[ch]$|^extras/(miniaudio_split/miniaudio|miniaudio_[a-z]+|(decoders|nodes)/.*)\.[ch]$|^(examples|research)/.*\.[ch]$
 version * after - v
 browse https://github.com/mackron/miniaudio/blob/{tag}/{path}
 
 library dr_libs
 home https://github.com/mackron/dr_libs
 git https://github.com/mackron/dr_libs
-files ^(old/)?dr_(?!vulkan)[a-z0-9]+\.h$
-map ^old/(.*)$ => $1
+files ^(old/|wip/)?dr(_(?!vulkan)[a-z0-9]+)?\.h$
+map ^(?:old|wip)/(.*)$ => $1
 version * after - v
 browse https://github.com/mackron/dr_libs/blob/{tag}/{path}
 
 library minimp3
 home https://github.com/lieff/minimp3
 git https://github.com/lieff/minimp3
-files ^minimp3[^/]*\.h$
+files ^minimp3[^/]*\.[ch]$
 browse https://github.com/lieff/minimp3/blob/{tag}/{path}
 
 library uthash
@@ -439,7 +486,7 @@ library Catch2
 home https://github.com/catchorg/Catch2
 git https://github.com/catchorg/Catch2
 tags ^[vV](\d[\d.]*)$
-files ^single_include/.*\.hpp$|^src/catch2/.*\.(hpp|cpp)$|^extras/catch_amalgamated\.(hpp|cpp)$|^third_party/clara\.hpp$
+files ^single_include/.*\.hpp$|^catch[^/]*\.(h|hpp|cpp)$|^include/.*\.(h|hpp|cpp)$|^internal/.*\.(h|hpp|cpp)$|^src/catch2/.*\.(hpp|cpp)$|^extras/catch_amalgamated\.(hpp|cpp)$|^third_party/clara\.hpp$
 version * after Catch v
 browse https://github.com/catchorg/Catch2/blob/{tag}/{path}
 
@@ -509,14 +556,15 @@ library libwebp
 home https://github.com/webmproject/libwebp
 git https://github.com/webmproject/libwebp
 tags ^v(\d[\d.]*)$
-files ^(src|sharpyuv)/.*\.[ch]$
+files ^(src|sharpyuv|extras)/.*\.[ch]$
 browse https://github.com/webmproject/libwebp/blob/{tag}/{path}
 
 library FreeType
 home https://freetype.org
 git https://github.com/freetype/freetype
 tags ^VER-(\d[\d-]*)$
-files ^(src|include)/(?!gzip/(?!ftgzip\.)|base/md5\.|autofit/hb-|tools/).*\.[ch]$
+files ^(src|include|builds|devel)/(?!base/md5\.|autofit/hb-|tools/).*\.[ch]$|^builds/unix/ftconfig\.(h\.)?in$
+theirs ^src/gzip/(?!ftgzip\.)
 version freetype.h define FREETYPE_MAJOR,FREETYPE_MINOR,FREETYPE_PATCH
 browse https://github.com/freetype/freetype/blob/{tag}/{path}
 
@@ -525,7 +573,7 @@ home https://github.com/libjpeg-turbo/libjpeg-turbo
 git https://github.com/libjpeg-turbo/libjpeg-turbo
 tags ^(?:(\d[\d.]*)|(jpeg-\d.*))$
 author-dates
-files ^(src/)?[jc][a-z0-9_-]*\.[ch]$|^simd/.*\.(c|h)$
+files ^(src/|java/)?(?!md5|config\.)[a-z][a-z0-9_-]*\.([ch]|cxx)(\.in)?$|^(simd|win)/.*\.(c|h|h\.in|inc)$
 map ^src/([^/]+)$ => $1
 browse https://github.com/libjpeg-turbo/libjpeg-turbo/blob/{tag}/{path}
 
@@ -533,7 +581,7 @@ library GLM
 home https://github.com/g-truc/glm
 git https://github.com/g-truc/glm
 tags ^(\d[\d.]*)$
-files ^glm/.*\.(hpp|inl|h|cpp)$
+files ^(glm|util)/.*\.(hpp|inl|h|cpp)$
 version setup.hpp define GLM_VERSION_MAJOR,GLM_VERSION_MINOR,GLM_VERSION_PATCH,GLM_VERSION_REVISION
 browse https://github.com/g-truc/glm/blob/{tag}/{path}
 
@@ -564,7 +612,7 @@ library simdjson
 home https://simdjson.org
 git https://github.com/simdjson/simdjson
 tags ^v(\d.*)$
-files ^singleheader/simdjson\.(h|cpp)$
+files ^singleheader/simdjson\.(h|cpp)$|^(include|src|benchmark/linux)/.*\.(h|cpp)$
 version simdjson.h define SIMDJSON_VERSION
 browse https://github.com/simdjson/simdjson/blob/{tag}/{path}
 
@@ -579,6 +627,8 @@ library Snappy
 home https://github.com/google/snappy
 git https://github.com/google/snappy
 tags ^(\d.*)$
+archives snappy.txt
+built ^snappy-stubs-public\.h$
 files ^snappy[^/]*\.(h|cc|h\.in)$
 browse https://github.com/google/snappy/blob/{tag}/{path}
 
@@ -586,7 +636,8 @@ library Brotli
 home https://github.com/google/brotli
 git https://github.com/google/brotli
 tags ^v(\d.*)$
-files ^c/(common|dec|enc|include)/.*\.(c|h|inc)$
+files ^(c/)?(common|dec|enc|include|tools|fuzz)/.*\.(c|cc|h|inc)$
+map ^(common|dec|enc|include|tools|fuzz)/ => c/$1/
 browse https://github.com/google/brotli/blob/{tag}/{path}
 
 library BLAKE3
@@ -656,7 +707,8 @@ library earcut.hpp
 home https://github.com/mapbox/earcut.hpp
 git https://github.com/mapbox/earcut.hpp
 tags ^v(\d.*)$
-files ^include/mapbox/earcut\.hpp$
+files ^include/(mapbox/)?earcut\.hpp$
+map ^include/earcut => include/mapbox/earcut
 browse https://github.com/mapbox/earcut.hpp/blob/{tag}/{path}
 
 library inih
@@ -679,7 +731,8 @@ library meshoptimizer
 home https://github.com/zeux/meshoptimizer
 git https://github.com/zeux/meshoptimizer
 tags ^v(\d.*)$
-files ^src/[^/]+\.(h|cpp)$
+files ^src/[^/]+\.(h|hpp|cpp)$|^extern/cgltf\.h$
+theirs ^extern/
 browse https://github.com/zeux/meshoptimizer/blob/{tag}/{path}
 
 library Nuklear
@@ -696,8 +749,8 @@ tags ^(\d.*)$
 import-day 2022-03-18
 import-day 2023-12-17
 archives lzma.txt
-files ^C/[^/]+\.[ch]$|^[^/]+\.[ch]$|^(7zip/(Compress/LZMA_C|Archive/7z_C)|Archive/7z|Compress/[A-Z][A-Za-z]+)/[^/]+\.[ch]$
-map ^((7zip|Archive|Compress)/.*|[^/]+)$ => C/$1
+files ^(C|SRC)/((7zip/(Compress/LZMA_C|Archive/7z_C)|Archive/7z|Compress/[A-Z][A-Za-z]+)/)?[^/]+\.[ch]$
+map ^SRC/ => C/
 version 7zVersion.h define MY_VERSION_NUMBERS
 version 7zVersion.h define MY_VERSION
 browse https://github.com/ip7z/7zip/blob/{tag}/{path}
@@ -713,25 +766,37 @@ library FreeRTOS
 home https://github.com/FreeRTOS/FreeRTOS-Kernel
 git https://github.com/FreeRTOS/FreeRTOS-Kernel
 tags ^V(?!10\.3\.0-k)(\d[\d.]*(?:-LTS-Patch-\d+)?)(?:-kernel-only)?$
-files ^(FreeRTOS/Source/|Source/)?((croutine|event_groups|list|queue|stream_buffer|tasks|timers)\.c|(include|portable)/(?!.*CMakeFiles).*\.[ch])$
+files ^(FreeRTOS/Source/|Source/)?((croutine|event_groups|list|queue|stream_buffer|tasks|timers)\.c|(include|portable)/(?!.*CMakeFiles).*\.(c|h|inc))$|^(CCRH|CCS|Cadence|GCC|GHS|IAR|RISC-V_RV32_MPU|TI|Tasking|Z88DK)/.*\.(c|h|inc)$|^(FreeRTOS/)?Demo/.*/(FreeRTOS_Source/portable/.*|heap_\d|ioat91sam7x\d+|iodefine_RL78\w*)\.[ch]$
 map ^(?:FreeRTOS/)?Source/(.*)$ => $1
+map ^portable/ThirdParty/(Community|Partner)-Supported-Ports/ => portable/ThirdParty/
+map ^(CCRH|CCS|Cadence|GCC|GHS|IAR|RISC-V_RV32_MPU|TI|Tasking|Z88DK)/ => portable/ThirdParty/$1/
 version task.h define tskKERNEL_VERSION_MAJOR,tskKERNEL_VERSION_MINOR,tskKERNEL_VERSION_BUILD
 browse https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/{tag}/{path}
+git https://github.com/FreeRTOS/FreeRTOS-Kernel-Community-Supported-Ports
+browse https://github.com/FreeRTOS/FreeRTOS-Kernel-Community-Supported-Ports/blob/{tag}/{path}
+git https://github.com/FreeRTOS/FreeRTOS-Kernel-Partner-Supported-Ports
+browse https://github.com/FreeRTOS/FreeRTOS-Kernel-Partner-Supported-Ports/blob/{tag}/{path}
 
 library lwIP
 home https://savannah.nongnu.org/projects/lwip/
 git https://github.com/lwip-tcpip/lwip
 tags ^STABLE-(?!2_0_1$|2_0_2_RELEASE$)(\d+_\d+_\d+)(?:_RELEASE)?(?:_VER)?$
-files ^src/.*\.[ch]$
+files ^(src|contrib|test)/.*\.[ch](\.cmake\.in)?$|^(ports|apps|addons|examples)/.*\.[ch]$
+archives lwip.txt
+map ^(ports|apps|addons|examples)/ => contrib/$1/
 borrowed ^src/(include/)?netif/ppp/(polarssl/)?(lwip_)?(arc4|des|md4|md5|sha1)\.[ch]$|^src/apps/.*/makefsdata/tinydir\.h$
 version init.h define LWIP_VERSION_MAJOR,LWIP_VERSION_MINOR,LWIP_VERSION_REVISION
 browse https://github.com/lwip-tcpip/lwip/blob/{tag}/{path}
+git https://git.savannah.nongnu.org/git/lwip/lwip-contrib.git
+browse https://git.savannah.gnu.org/cgit/lwip/lwip-contrib.git/tree/{path}?id={tag}
 
 library GLFW
 home https://github.com/glfw/glfw
 git https://github.com/glfw/glfw
 tags ^(\d.*)$
-files ^(include/(GL|GLFW)/glfw[^/]*\.h|(src|lib)/.*\.(c|h|m)(\.in)?|deps/tinycthread\.[ch])$
+files ^(include/(GL|GLFW)/glfw[^/]*\.h|(src|lib)/.*\.(c|h|m)(\.in)?|deps/(tinycthread\.[ch]|nuklear\.h))$
+theirs ^deps/
+archives glfw.txt
 version glfw3.h define GLFW_VERSION_MAJOR,GLFW_VERSION_MINOR,GLFW_VERSION_REVISION
 version glfw.h define GLFW_VERSION_MAJOR,GLFW_VERSION_MINOR,GLFW_VERSION_REVISION
 browse https://github.com/glfw/glfw/blob/{tag}/{path}
@@ -762,7 +827,8 @@ browse https://github.com/ThrowTheSwitch/Unity/blob/{tag}/{path}
 library klib
 home https://github.com/attractivechaos/klib
 git https://github.com/attractivechaos/klib
-files ^(cpp/)?k[a-z0-9_]+\.(c|h|hpp)$
+files ^(cpp/|test/)?k[a-z0-9_]+\.(c|h|hpp)$
+map ^test/ => 
 version khash.h define AC_VERSION_KHASH_H
 browse https://github.com/attractivechaos/klib/blob/{tag}/{path}
 
@@ -770,7 +836,7 @@ library Eigen
 home https://gitlab.com/libeigen/eigen
 git https://gitlab.com/libeigen/eigen
 tags ^(\d+\.\d+\.\d+)$
-files ^(Eigen|unsupported/Eigen|bench|blas|lapack)/.*\.(h|hh)$
+files ^(Eigen|unsupported/Eigen|bench|blas|lapack|disabled)/.*\.(h|hh|inc|cpp)$
 version Macros.h define EIGEN_WORLD_VERSION,EIGEN_MAJOR_VERSION,EIGEN_MINOR_VERSION
 browse https://gitlab.com/libeigen/eigen/-/blob/{tag}/{path}
 
@@ -778,7 +844,8 @@ library ArduinoJson
 home https://github.com/bblanchon/ArduinoJson
 git https://github.com/bblanchon/ArduinoJson
 tags ^v(\d.*)$
-files ^((src|include)/.*|JsonGenerator/[^/]+|JsonParser/[^/]+)\.(h|hpp|cpp|ipp)$
+files ^((src|include)/.*|JsonGenerator/[^/]+|JsonParser/[^/]+|Json[^/]+)\.(h|hpp|cpp|ipp)$
+map ^(Json[^/]+)$ => JsonParser/$1
 version version.hpp define ARDUINOJSON_VERSION
 browse https://github.com/bblanchon/ArduinoJson/blob/{tag}/{path}
 
@@ -793,7 +860,7 @@ library KISS FFT
 home https://github.com/mborgerding/kissfft
 git https://github.com/mborgerding/kissfft
 tags ^v?(\d.*)$
-files ^(tools/)?(_?kiss_[a-z0-9_]+|kfc|kissfft)\.(c|h|hh)$
+files ^(tools/)?(_?kiss_[a-z0-9_]+|kfc|kissfft(_i32)?)\.(c|h|hh)$
 map ^tools/(.*)$ => $1
 browse https://github.com/mborgerding/kissfft/blob/{tag}/{path}
 
@@ -911,7 +978,7 @@ library Easylogging++
 home https://github.com/abumq/easyloggingpp
 git https://github.com/abumq/easyloggingpp
 tags ^v?(\d.*)$
-files ^(src/)?easylogging\+\+\.(h|cc)$
+files ^(src/|experimental/.*/)?easylogging\+\+\.(h|cc)$
 map ^([^/]+)$ => src/$1
 version easylogging++.h after Easylogging++ v
 browse https://github.com/abumq/easyloggingpp/blob/{tag}/{path}
@@ -943,7 +1010,7 @@ library Mongoose
 home https://github.com/cesanta/mongoose
 git https://github.com/cesanta/mongoose
 tags ^(\d[\d.]*)$
-files ^mongoose\.[ch]$
+files ^(test/tls_multirec/patched_)?mongoose\.[ch]$
 borrowed ^src/(md5|sha1|sha256|base64|tls_(aes128|chacha20|uecc|x25519|rsa)|common/cs_(md5|sha1|base64))\.[ch]$
 version mongoose.h define MG_VERSION
 version mongoose.c define MONGOOSE_VERSION
@@ -953,6 +1020,7 @@ library ENet
 home https://github.com/lsalzman/enet
 git https://github.com/lsalzman/enet
 tags ^v(\d.*)$
+archives enet.txt
 files ^(include/enet/)?[^/]+\.[ch]$
 version enet.h define ENET_VERSION_MAJOR,ENET_VERSION_MINOR,ENET_VERSION_PATCH
 browse https://github.com/lsalzman/enet/blob/{tag}/{path}
@@ -970,3 +1038,49 @@ tags ^(\d.*)$
 files ^src/.*\.[ch]$|^(monocypher|sha512)\.[ch]$
 map ^([^/]+)$ => src/$1
 browse https://github.com/LoupVaillant/Monocypher/blob/{tag}/{path}
+
+library dirent
+home https://github.com/tronkko/dirent
+git https://github.com/tronkko/dirent
+tags ^(\d.*)$
+files ^include/dirent\.h$
+version dirent.h after * Version 
+version dirent.h after $Id: dirent.h,v 
+version dirent.h text 1.12  * Sep 30, 2012,
+version dirent.h text 1.11  * Mar 15, 2011,
+version dirent.h text 1.10  * Aug 11, 2010,
+version dirent.h text 1.9  * Dec 15, 2009,
+version dirent.h text 1.8  * Jan 18, 2008,
+version dirent.h text 1.7  * Mar 4, 2007,
+browse https://github.com/tronkko/dirent/blob/{tag}/{path}
+
+library MikkTSpace
+home https://github.com/mmikk/MikkTSpace
+git https://github.com/mmikk/MikkTSpace
+files ^mikktspace\.[ch]$
+browse https://github.com/mmikk/MikkTSpace/blob/{tag}/{path}
+
+library MikkTSpace (Blender)
+home https://github.com/blender/blender
+fork
+archives blender-mikktspace.txt
+files ^mikktspace\.[ch]$
+browse https://github.com/blender/blender/tree/v{tag}/intern/mikktspace
+
+library CMSIS-Core
+home https://github.com/ARM-software/CMSIS_6
+git https://github.com/ARM-software/CMSIS_6
+tags ^v(\d.*)$
+files ^CMSIS/(Core/|C(?:ore|ORE)_A/)?Include/(?!arm_(math|common_tables|const_structs))[^.]+\.h$
+map ^CMSIS/Include/ => CMSIS/Core/Include/
+map ^CMSIS/CORE_A/ => CMSIS/Core_A/
+version * after @version  V
+version * after @version V
+version * after @version:  V
+browse https://github.com/ARM-software/CMSIS_6/blob/{tag}/{path}
+git https://github.com/ARM-software/CMSIS_5
+tags ^(\d.*)$
+browse https://github.com/ARM-software/CMSIS_5/blob/{tag}/{path}
+git https://github.com/ARM-software/CMSIS
+tags ^v(\d.*)$
+browse https://github.com/ARM-software/CMSIS/blob/{tag}/{path}

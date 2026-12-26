@@ -2,6 +2,8 @@
 #include "match.hpp"
 
 #include <algorithm>
+#include <atomic>
+#include <exception>
 #include <fstream>
 #include <iterator>
 #include <map>
@@ -11,7 +13,6 @@
 #include <stdexcept>
 #include <thread>
 #include <tuple>
-#include <atomic>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -25,6 +26,7 @@ namespace {
 constexpr std::uintmax_t kBiggest = 128u << 20;
 constexpr std::uint32_t kTelling = 10;   // characters before a unit says anything about its origin
 constexpr double kAlike = 0.7;           // share of units two versions of one file have in common
+constexpr double kNear = 0.1;            // how much less a version may have and still be about as close
 
 const std::set<std::string>& extensions() {
     static const std::set<std::string> e{".c",   ".h",   ".cc",  ".cpp", ".cxx", ".hh",  ".hpp", ".hxx",
@@ -65,13 +67,49 @@ std::string root_of(std::string path, std::string upstream) {
     return path.empty() ? "." : path;
 }
 
+// Calls fn(0) to fn(n - 1) on every core. An exception in one of them ends up here.
+template <class Fn>
+void in_parallel(std::size_t n, Fn fn) {
+    std::atomic<std::size_t> next{0};
+    std::mutex lock;
+    std::exception_ptr failed;
+    auto work = [&] {
+        for (std::size_t i; (i = next++) < n;) {
+            try {
+                fn(i);
+            } catch (...) {
+                std::lock_guard g(lock);
+                if (!failed) failed = std::current_exception();
+            }
+        }
+    };
+    std::vector<std::thread> pool;
+    for (std::size_t i = 1; i < std::min<std::size_t>(n, std::thread::hardware_concurrency()); ++i) pool.emplace_back(work);
+    work();
+    for (auto& t : pool) t.join();
+    if (failed) std::rethrow_exception(failed);
+}
+
 } // namespace
 
+// Which upstream files ever had a unit. A sorted table with a second one that says
+// where each range of hashes starts: quicker to fill than a hash map.
 struct Matcher::Index {
-    // unit hash -> upstream files that ever had it
-    std::unordered_map<std::uint64_t, std::pair<std::uint32_t, std::uint32_t>> units; // offset, count
+    static constexpr int kSlotBits = 18;
+
+    std::vector<std::uint64_t> units;  // sorted, one for each place
     std::vector<Place> places;
+    std::vector<std::uint32_t> slots;  // where the units with these top bits start
     std::unordered_map<std::uint64_t, std::vector<Place>> codes;
+
+    static std::size_t slot(std::uint64_t unit) { return static_cast<std::size_t>(unit >> (kUnitBits - kSlotBits)); }
+
+    template <class Fn>
+    void each_place(std::uint64_t unit, Fn fn) const {
+        auto end = units.begin() + slots[slot(unit) + 1];
+        for (auto i = std::lower_bound(units.begin() + slots[slot(unit)], end, unit); i != end && *i == unit; ++i)
+            fn(places[static_cast<std::size_t>(i - units.begin())]);
+    }
 };
 
 namespace {
@@ -81,6 +119,7 @@ struct Candidate {
     std::uint32_t version = 0;
     std::uint32_t shared = 0;     // units in common, repeats counted
     bool exact = false;
+    bool outside = false;         // states a version from outside the known range
     double name = 0;              // 1 if only the ending differs, 1.5 for the same name
     double alike = 0;
 };
@@ -92,7 +131,7 @@ struct Pending {
 };
 
 // Finds the version of c.at that has the most in common with the units.
-void closest(const Data& d, const std::vector<Unit>& units, Candidate& c) {
+void closest(const Data& d, const std::vector<Unit>& units, Candidate& c, std::vector<double>* all = nullptr) {
     const Library& lib = d.libraries[c.at.lib];
     const UpstreamFile& uf = lib.files[c.at.file];
     // How often the project's file has each of the library's units.
@@ -113,6 +152,7 @@ void closest(const Data& d, const std::vector<Unit>& units, Candidate& c) {
             if (left[u]) --left[u], ++shared;
         for (std::uint32_t u : touched) left[u] = have[u];
         double alike = double(shared) / double(std::max(seq.size(), units.size()));
+        if (all) all->push_back(alike);
         // Ties go to the version that was released.
         bool released = false;
         if (any && alike == c.alike)
@@ -126,35 +166,138 @@ void closest(const Data& d, const std::vector<Unit>& units, Candidate& c) {
     });
 }
 
+// 5.0 and 5.00 are the same as 5.
+bool before(std::string_view a, std::string_view b) {
+    auto cut = [](std::string_view s) {
+        for (std::size_t p; (p = s.rfind('.')) != std::string_view::npos && s.find_first_not_of('0', p + 1) == std::string_view::npos;)
+            s = s.substr(0, p);
+        return s;
+    };
+    return natural_less(cut(a), cut(b));
+}
+
+bool is_number(std::string_view s) { return !s.empty() && s[0] >= '0' && s[0] <= '9'; }
+
+// Is the stated version from before or after all versions known of this file? bound
+// is then the nearest known one.
+State side_of(const Library& lib, const UpstreamFile& uf, const std::string& stated, std::string& bound) {
+    if (!is_number(stated)) return State::same;
+    std::string_view low, high;
+    for (const Version& v : uf.versions) {
+        std::string_view s = lib.strings[v.stated];
+        if (!is_number(s)) continue;
+        if (low.empty() || before(s, low)) low = s;
+        if (high.empty() || before(high, s)) high = s;
+    }
+    if (low.empty()) return State::same;
+    if (before(stated, low)) return bound = low, State::older;
+    // A fork may well write 1.3-ours into its copy of 1.2.
+    bool plain = stated.find_first_not_of("0123456789.") == std::string::npos;
+    if (plain && before(high, stated)) return bound = high, State::newer;
+    return State::same;
+}
+
+// Whatever is different about a file from outside the known range may be upstream's.
+void place_outside(const Library& lib, const UpstreamFile& uf, const std::vector<double>& alike, FileMatch& m) {
+    std::string bound;
+    State side = side_of(lib, uf, m.stated, bound);
+    if (side == State::same) return;
+    // Somebody who counts the versions of a fork from 1 again is not older.
+    double most = 0, at_edge = 0;
+    for (std::size_t v = 0; v < alike.size(); ++v) {
+        most = std::max(most, alike[v]);
+        if (lib.strings[uf.versions[v].stated] == bound) at_edge = std::max(at_edge, alike[v]);
+    }
+    if (most >= kAlike && at_edge + kNear < most) return;
+    m.state = side;
+    m.bound = bound;
+}
+
+// A copy that is too old or too new as a whole: files that state no version go with
+// the ones that do.
+void settle_outside(Copy& c) {
+    const Library& lib = *c.library;
+    for (State side : {State::older, State::newer}) {
+        const FileMatch* sign = nullptr;
+        for (const FileMatch& m : c.files)
+            if (m.state == side) sign = &m;
+        if (!sign) continue;
+        std::size_t whole = 0, outside = 0;
+        std::uint32_t edge = UINT32_MAX;
+        for (FileMatch& m : c.files) {
+            const UpstreamFile& uf = lib.files[m.file];
+            double alike = double(m.shared) / std::max(uf.versions[m.version].size, m.units);
+            if (m.state == State::changed && m.stated.empty() && (side == State::older ? m.first : m.last) + kNear >= alike) {
+                m.state = side;
+                m.edits.clear();
+            }
+            whole += m.state != State::part;
+            if (m.state != side) continue;
+            ++outside;
+            for (const ReleaseRun& r : uf.runs) {
+                if (m.bound.empty() || lib.strings[uf.versions[r.version].stated] != m.bound) continue;
+                std::uint32_t at = side == State::older ? r.first : r.first + r.count - 1;
+                if (edge == UINT32_MAX || (side == State::older ? at < edge : at > edge)) edge = at;
+            }
+        }
+        if (outside * 2 <= whole) continue;
+        c.known = side;
+        c.edge = edge;
+        c.bound = edge == UINT32_MAX ? sign->bound : lib.releases[edge].label;
+    }
+}
+
 } // namespace
 
 Matcher::Matcher(const Data& d) : index_(std::make_unique<Index>()), data_(d) {
-    std::vector<std::pair<std::uint64_t, Place>> all;
-    for (std::uint32_t l = 0; l < d.libraries.size(); ++l) {
+    using Entry = std::pair<std::uint64_t, Place>;
+    std::vector<std::vector<Entry>> found(d.libraries.size());
+    in_parallel(d.libraries.size(), [&](std::size_t l) {
         const Library& lib = d.libraries[l];
         std::vector<std::uint32_t> seen(lib.units.size(), UINT32_MAX);
         std::vector<char> foreign(lib.units.size());
         for (std::uint32_t u : lib.borrowed) foreign[u] = 1;
-        for (std::uint32_t f = 0; f < lib.files.size(); ++f) {
-            lib.each_added_unit(lib.files[f], [&](std::uint32_t u) {
-                if (seen[u] == f || foreign[u]) return;
-                seen[u] = f;
-                all.push_back({lib.units[u], {l, f}});
+        for (std::uint32_t f = 0; f < lib.files.size(); ++f)
+            if (!lib.files[f].theirs) lib.each_added_run(lib.files[f], [&](std::uint32_t first, std::uint32_t n) {
+                for (std::uint32_t u = first; u < first + n; ++u) {
+                    if (seen[u] == f || foreign[u]) continue;
+                    seen[u] = f;
+                    found[l].push_back({lib.units[u], {static_cast<std::uint32_t>(l), f}});
+                }
             });
-            for (const Version& v : lib.files[f].versions) {
+    });
+    std::size_t versions = 0;
+    for (const Library& lib : d.libraries)
+        for (const UpstreamFile& f : lib.files) versions += f.versions.size();
+    index_->codes.reserve(versions);
+    for (std::uint32_t l = 0; l < d.libraries.size(); ++l)
+        for (std::uint32_t f = 0; f < d.libraries[l].files.size(); ++f)
+            for (const Version& v : d.libraries[l].files[f].versions) {
                 auto& p = index_->codes[v.code];
                 if (p.empty() || !(p.back() == Place{l, f})) p.push_back({l, f});
             }
-        }
+
+    // Sort by the top bits first, then every small range on its own.
+    auto& slots = index_->slots;
+    slots.assign((std::size_t(1) << Index::kSlotBits) + 1, 0);
+    for (const auto& part : found)
+        for (const Entry& e : part) ++slots[Index::slot(e.first) + 1];
+    for (std::size_t i = 1; i < slots.size(); ++i) slots[i] += slots[i - 1];
+    std::vector<Entry> all(slots.back());
+    std::vector<std::uint32_t> next(slots.begin(), slots.end() - 1);
+    for (auto& part : found) {
+        for (const Entry& e : part) all[next[Index::slot(e.first)]++] = e;
+        part = {};
     }
-    std::sort(all.begin(), all.end());
-    index_->places.reserve(all.size());
-    for (std::size_t i = 0; i < all.size();) {
-        std::size_t j = i;
-        while (j < all.size() && all[j].first == all[i].first) index_->places.push_back(all[j++].second);
-        index_->units.emplace(all[i].first, std::pair{static_cast<std::uint32_t>(i), static_cast<std::uint32_t>(j - i)});
-        i = j;
-    }
+    index_->units.resize(all.size());
+    index_->places.resize(all.size());
+    constexpr std::size_t kStep = 4096;
+    in_parallel((slots.size() - 1) / kStep, [&](std::size_t step) {
+        for (std::size_t i = step * kStep; i < (step + 1) * kStep; ++i)
+            std::sort(all.begin() + slots[i], all.begin() + slots[i + 1]);
+        for (std::size_t i = slots[step * kStep]; i < slots[(step + 1) * kStep]; ++i)
+            std::tie(index_->units[i], index_->places[i]) = all[i];
+    });
 }
 
 Matcher::~Matcher() = default;
@@ -195,7 +338,6 @@ Scan Matcher::scan(const fs::path& root) const {
 
     std::vector<Pending> found;
     std::mutex lock;
-    std::atomic<std::size_t> next{0};
 
     auto look = [&](const fs::path& p) {
         std::ifstream f(p, std::ios::binary);
@@ -224,12 +366,11 @@ Scan Matcher::scan(const fs::path& root) const {
             if (u.size < kTelling || u.include || !once.insert(u.hash).second) continue;
             ++telling.all;
             telling.words += u.words;
-            if (auto k = index_->units.find(u.hash); k != index_->units.end())
-                for (std::uint32_t i = 0; i < k->second.second; ++i) {
-                    Votes& v = votes[index_->places[k->second.first + i]];
-                    ++v.all;
-                    v.words += u.words;
-                }
+            index_->each_place(u.hash, [&](Place at) {
+                Votes& v = votes[at];
+                ++v.all;
+                v.words += u.words;
+            });
         }
         std::vector<std::pair<std::uint32_t, Place>> order;
         if (auto k = index_->codes.find(x.source.code); k != index_->codes.end())
@@ -239,10 +380,19 @@ Scan Matcher::scan(const fs::path& root) const {
                 if (telling.words >= 5 || (telling.all >= 2 && named)) order.push_back({UINT32_MAX, at});
             }
         bool exact = !order.empty();
+        // A much older version can have little in common with the ones known. Its name
+        // and the version it states make up for that.
+        std::set<Place> outside;
         for (auto [at, v] : votes) {
-            bool named = stem(data_.libraries[at.lib].files[at.file].path) == stem(name);
+            const Library& lib = data_.libraries[at.lib];
+            const UpstreamFile& uf = lib.files[at.file];
+            bool named = stem(uf.path) == stem(name);
             std::uint32_t n = named ? v.all : v.words;
-            if (n >= 20 || (named && n >= 5 && n * 2 >= telling.all)) order.push_back({n, at});
+            if (n >= 5 && base_name(uf.path) == name) {
+                std::string bound;
+                if (side_of(lib, uf, stated_version(lib.rules, name, text), bound) != State::same) outside.insert(at);
+            }
+            if (n >= 20 || (named && n >= 5 && n * 2 >= telling.all) || outside.count(at)) order.push_back({n, at});
         }
         if (order.empty()) return;
         std::sort(order.begin(), order.end(), [](auto& a, auto& b) { return b.first < a.first; });
@@ -255,6 +405,7 @@ Scan Matcher::scan(const fs::path& root) const {
             const UpstreamFile& uf = data_.libraries[at.lib].files[at.file];
             Candidate c;
             c.at = at;
+            c.outside = outside.count(at) > 0;
             c.name = base_name(uf.path) == name ? 1.5 : stem(uf.path) == stem(name) ? 1 : 0;
             if (n == UINT32_MAX) {
                 c.exact = true;
@@ -267,7 +418,7 @@ Scan Matcher::scan(const fs::path& root) const {
             }
             closest(data_, units, c);
             double inside = double(c.shared) / double(std::min<std::size_t>(uf.versions[c.version].size, units.size()));
-            if (c.alike >= kAlike || (n >= 40 && inside >= 0.5)) x.candidates.push_back(c);
+            if (c.alike >= kAlike || (n >= 40 && inside >= 0.5) || outside.count(at)) x.candidates.push_back(c);
         }
         if (x.candidates.empty()) return;
         // The version line sits near the top or in a macro; keep the text for later.
@@ -276,21 +427,14 @@ Scan Matcher::scan(const fs::path& root) const {
         found.push_back(std::move(x));
     };
 
-    std::vector<std::string> errors;
-    auto work = [&] {
-        for (std::size_t i; (i = next++) < todo.size();) {
-            try {
-                look(todo[i]);
-            } catch (const std::exception& e) {
-                std::lock_guard g(lock);
-                out.unread.push_back(todo[i].lexically_relative(root).generic_string() + ": " + e.what());
-            }
+    in_parallel(todo.size(), [&](std::size_t i) {
+        try {
+            look(todo[i]);
+        } catch (const std::exception& e) {
+            std::lock_guard g(lock);
+            out.unread.push_back(todo[i].lexically_relative(root).generic_string() + ": " + e.what());
         }
-    };
-    std::vector<std::thread> pool;
-    for (unsigned i = 1; i < std::max(1u, std::thread::hardware_concurrency()); ++i) pool.emplace_back(work);
-    work();
-    for (auto& t : pool) t.join();
+    });
     std::sort(found.begin(), found.end(), [](auto& a, auto& b) { return a.path < b.path; });
     std::sort(out.unread.begin(), out.unread.end());
 
@@ -317,8 +461,10 @@ Scan Matcher::scan(const fs::path& root) const {
         for (const Candidate& c : x.candidates) {
             std::string at = root_for(x, c);
             double s = (c.alike >= kAlike ? 10 : 0) + (c.exact ? 20 : c.alike * 20) + c.name;
-            if (data_.libraries[c.at.lib].fork && !c.exact) s -= 1;
-            if ((at == "." ? "" : at + "/") + data_.libraries[c.at.lib].files[c.at.file].path == x.path) s += 0.25;
+            const Library& lib = data_.libraries[c.at.lib];
+            if ((lib.fork || c.outside) && !c.exact) s -= 1;
+            if (lib.files[c.at.file].theirs) s -= 1;
+            if ((at == "." ? "" : at + "/") + lib.files[c.at.file].path == x.path) s += 0.25;
             double here = weight[{c.at.lib, at}];
             if (heaviest[at] > 0) s += 3 * here / heaviest[at];
             // One library can have the same file in two places.
@@ -340,7 +486,8 @@ Scan Matcher::scan(const fs::path& root) const {
             if (l == best->at.lib || w == placed.end() || w->second < std::max<std::size_t>(4, 3 * own)) continue;
             const Library& lib = data_.libraries[l];
             for (std::uint32_t f = 0; f < lib.files.size(); ++f) {
-                if (base_name(lib.files[f].path) != base_name(x.path) || root_of(x.path, lib.files[f].path) != at) continue;
+                if (lib.files[f].theirs || base_name(lib.files[f].path) != base_name(x.path) ||
+                    root_of(x.path, lib.files[f].path) != at) continue;
                 Candidate c;
                 c.at = {l, f};
                 closest(data_, x.source.units, c);
@@ -364,9 +511,17 @@ Scan Matcher::scan(const fs::path& root) const {
             m.state = std::find(t.begin(), t.end(), static_cast<std::uint32_t>(x.source.text)) != t.end()
                           ? State::same
                           : State::layout;
-        } else if (best->alike < kAlike) {
-            m.state = State::part;
         } else {
+            Candidate again;
+            again.at = best->at;
+            std::vector<double> alike;
+            closest(data_, x.source.units, again, &alike);
+            m.first = static_cast<float>(alike.front());
+            m.last = static_cast<float>(alike.back());
+            m.state = best->alike < kAlike ? State::part : State::changed;
+            if (m.state == State::changed || best->name > 0) place_outside(lib, uf, alike, m);
+        }
+        if (m.state == State::changed) {
             auto is_template = [](const std::string& n) { return n.size() > 3 && n.compare(n.size() - 3, 3, ".in") == 0; };
             m.state = uf.built || (is_template(uf.path) && !is_template(x.path)) ? State::generated : State::changed;
             std::vector<std::uint64_t> theirs, mine;
@@ -445,11 +600,12 @@ Scan Matcher::scan(const fs::path& root) const {
 
     for (auto& [key, c] : copies) {
         std::sort(c.files.begin(), c.files.end(), [](const FileMatch& a, const FileMatch& b) { return a.path < b.path; });
+        settle_outside(c);
         // The release most files agree on. Edited files only break ties.
         const Library& lib = *c.library;
         std::vector<double> score(lib.releases.size());
         for (const FileMatch& m : c.files) {
-            if (m.state == State::part) continue;
+            if (m.state == State::part || m.state == State::older || m.state == State::newer) continue;
             for (const ReleaseRun& r : lib.files[m.file].runs)
                 if (r.version == m.version)
                     for (std::uint32_t i = 0; i < r.count; ++i) score[r.first + i] += m.state == State::changed ? 0.5 : 1;
@@ -467,7 +623,7 @@ Scan Matcher::scan(const fs::path& root) const {
         std::int32_t day = 0;
         bool header = false;
         for (const FileMatch& m : c.files) {
-            if (m.state == State::part) continue;
+            if (m.state == State::part || m.state == State::older || m.state == State::newer) continue;
             const UpstreamFile& uf = lib.files[m.file];
             ++whole;
             const std::string& says = lib.strings[uf.versions[m.version].stated];
@@ -485,6 +641,11 @@ Scan Matcher::scan(const fs::path& root) const {
         if (!lib.releases.empty() && unreleased && (header || fitting * 2 <= whole)) {
             c.releases.clear();
             c.snapshot = day;
+        }
+        if (c.known != State::same) {
+            c.releases.clear();
+            c.snapshot = 0;
+            c.commit.clear();
         }
         out.copies.push_back(std::move(c));
     }

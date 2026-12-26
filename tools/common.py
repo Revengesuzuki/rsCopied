@@ -17,12 +17,20 @@ def recipes():
             continue
         key, _, value = line.rstrip("\n").partition(" ")
         if key == "library":
-            libs.append({"name": value, "version": []})
-        elif key == "version":
-            libs[-1]["version"].append(value)
+            libs.append({"name": value})
+        elif key in ("version", "git"):
+            libs[-1].setdefault(key, []).append(value)
         else:
             libs[-1].setdefault(key, value)
     return {lib["name"]: lib for lib in libs}
+
+
+def archives(lib):
+    """The label, date and address of every download a library uses."""
+    if "archives" not in lib:
+        return []
+    with open(os.path.join(HERE, "..", "data", "archives", lib["archives"]), encoding="utf-8") as f:
+        return [line.split() for line in f]
 
 
 def slug(url):

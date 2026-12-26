@@ -1,0 +1,17 @@
+2.0.0 2016-11-25 https://github.com/richgel999/miniz/releases/download/2.0.0/miniz-2.0.0.zip
+2.0.1 2016-11-28 https://github.com/richgel999/miniz/releases/download/2.0.1/miniz-2.0.1.zip
+2.0.2 2017-01-03 https://github.com/richgel999/miniz/releases/download/2.0.2/miniz-2.0.2.zip
+2.0.3 2017-03-11 https://github.com/richgel999/miniz/releases/download/2.0.3/miniz-2.0.3.zip
+2.0.4 2017-03-13 https://github.com/richgel999/miniz/releases/download/2.0.4/miniz-2.0.4.zip
+2.0.5 2017-03-13 https://github.com/richgel999/miniz/releases/download/2.0.5/miniz-2.0.5.zip
+2.0.6 2017-07-08 https://github.com/richgel999/miniz/releases/download/2.0.6/miniz-2.0.6.zip
+2.0.7 2018-02-20 https://github.com/richgel999/miniz/releases/download/2.0.7/miniz-2.0.7.zip
+2.0.8 2018-09-19 https://github.com/richgel999/miniz/releases/download/2.0.8/miniz-2.0.8.zip
+2.1.0 2019-04-11 https://github.com/richgel999/miniz/releases/download/2.1.0/miniz-2.1.0.zip
+2.2.0 2021-06-27 https://github.com/richgel999/miniz/releases/download/2.2.0/miniz-2.2.0.zip
+3.0.0 2022-10-23 https://github.com/richgel999/miniz/releases/download/3.0.0/miniz-3.0.0.zip
+3.0.1 2022-11-06 https://github.com/richgel999/miniz/releases/download/3.0.1/miniz-3.0.1.zip
+3.0.2 2023-01-15 https://github.com/richgel999/miniz/releases/download/3.0.2/miniz-3.0.2.zip
+3.1.0 2025-09-21 https://github.com/richgel999/miniz/releases/download/3.1.0/miniz-3.1.0.zip
+3.1.1 2026-02-03 https://github.com/richgel999/miniz/releases/download/3.1.1/miniz-3.1.1.zip
+3.1.2 2026-07-01 https://github.com/richgel999/miniz/releases/download/3.1.2/miniz-3.1.2.zip

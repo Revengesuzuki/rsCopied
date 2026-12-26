@@ -70,9 +70,13 @@ int main(int argc, char** argv) try {
     }
     if (as_json + github + accept + list > 1)
         throw std::runtime_error("use only one of --json, --github, --accept and --list");
-    std::ifstream f(data, std::ios::binary);
+    std::ifstream f(data, std::ios::binary | std::ios::ate);
     if (!f) throw std::runtime_error("no library data at " + data.string());
-    rsc::Data d = rsc::read_data({std::istreambuf_iterator<char>(f), {}});
+    std::string bytes(static_cast<std::size_t>(f.tellg()), '\0');
+    f.seekg(0);
+    if (!f.read(bytes.data(), static_cast<std::streamsize>(bytes.size())))
+        throw std::runtime_error("cannot read " + data.string());
+    rsc::Data d = rsc::read_data(std::move(bytes));
     if (list) {
         rsc::print_libraries(std::cout, d);
         return 0;

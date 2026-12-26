@@ -47,6 +47,7 @@ struct GitSource {
     std::optional<std::regex> tags;
     std::int32_t since = 0;
     std::vector<std::pair<std::string, std::string>> releases; // label, commit
+    std::string browse;      // links into this history if there is more than one
 };
 
 struct Recipe {
@@ -54,8 +55,8 @@ struct Recipe {
     std::vector<GitSource> gits;
     std::string archives;
     std::regex files;
-    std::optional<std::regex> built, borrowed;
-    std::vector<std::pair<std::regex, std::string>> maps;
+    std::optional<std::regex> built, borrowed, theirs;
+    std::vector<std::pair<std::regex, std::string>> maps, archive_maps;
     std::vector<VersionRule> rules;
     std::vector<Setting> settings;
     std::vector<Join> joins;
@@ -94,9 +95,9 @@ std::vector<Recipe> read_recipes(const fs::path& p) {
         if (out.empty()) throw fail("expected a library line first");
         Recipe& r = out.back();
         if (key == "home") r.home = value;
-        else if (key == "browse") r.browse = value;
+        else if (key == "browse") (r.gits.size() > 1 ? r.gits.back().browse : r.browse) = value;
         else if (key == "browse-commit") r.browse_commit = value;
-        else if (key == "git") r.gits.push_back({value, {}, 0, {}});
+        else if (key == "git") r.gits.push_back({value, {}, 0, {}, {}});
         else if (key == "tags" && !r.gits.empty()) r.gits.back().tags = std::regex(value);
         else if (key == "since" && !r.gits.empty()) r.gits.back().since = parse_day(value);
         else if (key == "release" && !r.gits.empty()) {
@@ -108,13 +109,14 @@ std::vector<Recipe> read_recipes(const fs::path& p) {
         else if (key == "files") r.files = std::regex(value);
         else if (key == "built") r.built = std::regex(value);
         else if (key == "borrowed") r.borrowed = std::regex(value);
+        else if (key == "theirs") r.theirs = std::regex(value);
         else if (key == "dates-from") r.dates_from = parse_day(value);
         else if (key == "import-day") r.import_days.push_back(parse_day(value));
         else if (key == "author-dates") r.author_dates = true;
-        else if (key == "map") {
+        else if (key == "map" || key == "archive-map") {
             std::size_t a = value.find(" => ");
             if (a == std::string::npos) throw fail("map needs =>");
-            r.maps.push_back({std::regex(value.substr(0, a)), value.substr(a + 4)});
+            (key == "map" ? r.maps : r.archive_maps).push_back({std::regex(value.substr(0, a)), value.substr(a + 4)});
         } else if (key == "version") {
             VersionRule v;
             std::size_t a = value.find(' '), c = value.find(' ', a + 1);
@@ -126,8 +128,11 @@ std::vector<Recipe> read_recipes(const fs::path& p) {
             } else if (kind == "define") {
                 std::stringstream s(rest);
                 for (std::string m; std::getline(s, m, ',');) v.macros.push_back(m);
+            } else if (kind == "text" && rest.find(' ') != std::string::npos) {
+                v.macros = {rest.substr(0, rest.find(' '))};
+                v.after = rest.substr(rest.find(' ') + 1);
             } else {
-                throw fail("version kind is define or after");
+                throw fail("version kind is define, after or text");
             }
             r.rules.push_back(std::move(v));
         } else if (key == "configure") {
@@ -316,8 +321,17 @@ private:
         fs::path dir = cache_ / slug(src.url);
         if (!fs::exists(dir)) {
             fs::path part = dir.string() + ".part";
-            fs::remove_all(part);
-            ::run("git clone -q --bare " + quote(src.url) + " " + quote(part.string()));
+            // Some servers turn a clone down when they are busy.
+            for (int tries = 1;; ++tries) {
+                fs::remove_all(part);
+                try {
+                    ::run("git clone -q --bare " + quote(src.url) + " " + quote(part.string()));
+                    break;
+                } catch (const std::exception&) {
+                    if (tries == 3) throw;
+                    std::this_thread::sleep_for(std::chrono::seconds(20 * tries));
+                }
+            }
             fs::rename(part, dir);
         }
         const std::string git = "git -C " + quote(dir.string()) + " ";
@@ -413,7 +427,9 @@ private:
                 }
                 continue;
             }
-            for (Event& e : events) e.path = path;
+            std::string shown = path;
+            if (!src.browse.empty()) shown = std::string(src.browse).replace(src.browse.find("{path}"), 6, path);
+            for (Event& e : events) e.path = shown;
             auto& to = events_[usual_path(path)];
             to.insert(to.end(), events.begin(), events.end());
         }
@@ -593,13 +609,17 @@ private:
             for (std::size_t i = 0; i < lib_.releases.size(); ++i)
                 if (lib_.releases[i].label == label) rel = static_cast<std::int32_t>(i);
             if (rel < 0) rel = add_release(url, label, day);
-            for (const auto& e : fs::recursive_directory_iterator(dir)) {
+            // Most archives hold one folder with everything in it.
+            fs::directory_iterator top(dir), none;
+            fs::path in_it = top != none && top->is_directory() ? top->path() : dir;
+            if (top != none && ++top != none) in_it = dir;
+            for (const auto& e : fs::recursive_directory_iterator(in_it)) {
                 if (!e.is_regular_file()) continue;
-                std::string path = e.path().lexically_relative(dir).generic_string();
-                path = path.substr(path.find('/') + 1);
+                std::string path = e.path().lexically_relative(in_it).generic_string();
                 if (!std::regex_search(path, r_.files)) continue;
                 std::string key = "archive " + label + " " + path;
                 store(key, e.path().filename().string(), read_file(e.path()));
+                for (const auto& [re, to] : r_.archive_maps) path = std::regex_replace(path, re, to);
                 path = usual_path(path);
                 // Git may have the release, but only this download has the file.
                 bool link = fs::exists(dir / "single") || lib_.releases[rel].tag != url;
@@ -672,6 +692,7 @@ private:
         UpstreamFile f;
         f.path = path;
         f.built = r_.built && std::regex_search(path, *r_.built);
+        f.theirs = r_.theirs && std::regex_search(path, *r_.theirs);
         std::unordered_map<std::uint64_t, std::uint32_t> by_code;
         std::vector<const std::vector<std::uint32_t>*> seqs;
         std::map<std::uint32_t, std::pair<std::uint32_t, std::uint32_t>> at_release; // version, path

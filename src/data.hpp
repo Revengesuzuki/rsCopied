@@ -16,7 +16,8 @@ namespace rsc {
 struct VersionRule {
     std::string file;                 // file name, or "*"
     std::string after;                // text right before the version, or
-    std::vector<std::string> macros;  // macros whose values are joined by dots
+    std::vector<std::string> macros;  // macros whose values are joined by dots; with
+                                      // "after" the version of every file with that text
 };
 
 std::string stated_version(const VersionRule& rule, std::string_view file, std::string_view text);
@@ -50,6 +51,7 @@ struct ReleaseRun {
 struct UpstreamFile {
     std::string path;
     bool built = false;               // made by upstream's build, so copies differ
+    bool theirs = false;              // from another library in the data, with edits by this one
     std::vector<Version> versions;    // oldest first
     std::vector<ReleaseRun> runs;     // which releases carried which version
 };
@@ -80,8 +82,9 @@ struct Library {
                       const std::function<void(std::uint32_t, const std::vector<std::uint32_t>&)>& fn) const;
     std::vector<std::uint32_t> version_units(const UpstreamFile& f, std::uint32_t version) const;
 
-    // Calls fn(unit id) for every unit any version of the file ever added.
-    void each_added_unit(const UpstreamFile& f, const std::function<void(std::uint32_t)>& fn) const;
+    // Calls fn(first, n) for the runs of unit ids that versions of the file added.
+    void each_added_run(const UpstreamFile& f,
+                        const std::function<void(std::uint32_t, std::uint32_t)>& fn) const;
 };
 
 struct Data {

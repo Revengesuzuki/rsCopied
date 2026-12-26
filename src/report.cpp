@@ -48,6 +48,7 @@ std::string origin(const Copy& c, const FileMatch& m) {
 
 std::string copy_version(const Copy& c) {
     const Library& lib = *c.library;
+    if (c.known != State::same) return (c.known == State::older ? "older than " : "newer than ") + c.bound;
     if (!c.releases.empty()) {
         auto name = [&](std::uint32_t r) {
             const Release& x = lib.releases[r];
@@ -122,7 +123,7 @@ std::string link(const Copy& c, const FileMatch& m) {
         if (!lib.browse_commit.empty()) s = lib.browse_commit;
     }
     const std::string& path = where ? lib.strings[where] : upstream(c, m).path;
-    if (path.compare(0, 8, "https://") == 0) return path;
+    if (path.compare(0, 8, "https://") == 0) s = path;
     for (auto [key, to] : {std::pair<std::string, std::string>{"{tag}", ref}, {"{path}", path}})
         if (std::size_t p = s.find(key); p != std::string::npos) s.replace(p, key.size(), to);
     return s;
@@ -173,12 +174,23 @@ std::string snippet(const std::vector<std::string>& lines, std::uint32_t n) {
     return s;
 }
 
+bool outside(const FileMatch& m) { return m.state == State::older || m.state == State::newer; }
+
+// "states version 1.30, older than any known (4.00)"
+std::string why_outside(const FileMatch& m) {
+    const char* side = m.state == State::older ? "older" : "newer";
+    if (m.bound.empty()) return std::string("looks ") + side + " than any known version, like the files next to it";
+    return "states version " + shown(m.stated) + ", " + side + " than any known (" + m.bound + ")";
+}
+
 const char* state_name(State s) {
     switch (s) {
     case State::same: return "same";
     case State::layout: return "comments";
     case State::changed: return "changed";
     case State::generated: return "generated";
+    case State::older: return "older";
+    case State::newer: return "newer";
     case State::part: return "part";
     }
     return "";
@@ -195,7 +207,8 @@ Totals count(const Scan& s) {
             whole = true;
             ++t.files;
             if (m.state == State::changed) ++(m.accepted ? t.accepted : t.changed);
-            
+            t.older += m.state == State::older;
+            t.newer += m.state == State::newer;
         }
         t.copies += whole;
     }
@@ -207,13 +220,15 @@ void print_text(std::ostream& o, const Data& d, const Scan& s, const std::filesy
     constexpr std::size_t kEdits = 6;
     for (const Copy& c : s.copies) {
         const Library& lib = *c.library;
-        std::size_t whole = 0, same = 0, layout = 0, generated = 0, changed = 0;
+        std::size_t whole = 0, same = 0, layout = 0, generated = 0, changed = 0, older = 0, newer = 0;
         for (const FileMatch& m : c.files) {
             whole += m.state != State::part;
             same += m.state == State::same;
             layout += m.state == State::layout;
             generated += m.state == State::generated;
             changed += m.state == State::changed;
+            older += m.state == State::older;
+            newer += m.state == State::newer;
         }
         if (whole) {
             o << shown(folder(c)) << ": " << lib.name << " " << copy_version(c) << "\n";
@@ -221,11 +236,13 @@ void print_text(std::ostream& o, const Data& d, const Scan& s, const std::filesy
             if (layout) o << ", " << layout << " with other comments";
             if (generated) o << ", " << generated << " made by the build";
             if (changed) o << ", " << changed << " changed";
+            if (older) o << ", " << older << " too old to compare";
+            if (newer) o << ", " << newer << " too new to compare";
             o << "\n";
             std::vector<const Release*> later;
             for (std::size_t r = 0; r < lib.releases.size(); ++r)
                 if (plain(lib.releases[r]) && (c.snapshot ? lib.releases[r].day > c.snapshot
-                                                          : !c.releases.empty() && r > c.releases.back()))
+                                               : (c.known == State::older && (c.edge == UINT32_MAX || r >= c.edge)) || (!c.releases.empty() && r > c.releases.back())))
                     later.push_back(&lib.releases[r]);
             if (const Release* latest = newest(later))
                 o << "  " << plural(later.size(), "later release") << ", latest " << latest->label
@@ -236,6 +253,10 @@ void print_text(std::ostream& o, const Data& d, const Scan& s, const std::filesy
                 if (all)
                     o << shown(m.path) << ": holds " << lib.name << " code, closest to " << upstream(c, m).path << " "
                       << origin(c, m) << "\n";
+                continue;
+            }
+            if (outside(m)) {
+                o << "  " << shown(m.path) << ": " << why_outside(m) << "\n";
                 continue;
             }
             bool other = !c.releases.empty() && !copy_release(c, m);
@@ -282,6 +303,8 @@ void print_text(std::ostream& o, const Data& d, const Scan& s, const std::filesy
       << " found";
     if (t.copies) o << ", " << plural(t.changed, "changed file");
     if (t.accepted) o << ", " << t.accepted << " more accepted";
+    if (t.older) o << ", " << t.older << " too old to compare";
+    if (t.newer) o << ", " << t.newer << " too new to compare";
     if (t.unread) o << ", " << t.unread << " not checked";
     o << ". Known: " << plural(d.libraries.size(), "library", "libraries") << ", data from " << format_day(d.day) << ".\n";
 }
@@ -331,6 +354,9 @@ void print_github(std::ostream& o, std::ostream& summary, const Data& d, const S
     std::string rows;
     for (const Copy& c : s.copies)
         for (const FileMatch& m : c.files) {
+            if (outside(m))
+                o << "::warning file=" << command_text(prefix + m.path, true) << ",title=rsCopied::"
+                  << command_text(c.library->name + ": " + why_outside(m) + ". Not compared.", false) << "\n";
             if (m.state != State::changed || m.accepted || m.edits.empty()) continue;
             const Edit& e = m.edits.front();
             std::string what = "Differs from " + c.library->name + " " + origin(c, m) + " in " +
@@ -359,6 +385,8 @@ void print_github(std::ostream& o, std::ostream& summary, const Data& d, const S
         }
     }
     if (!rows.empty()) summary << "\n| Changed file | Compared with | Places |\n|---|---|---:|\n" << rows;
+    if (t.older + t.newer)
+        summary << "\n" << plural(t.older + t.newer, "file") << " too old or too new to compare, see the log.\n";
     if (t.unread) summary << "\n" << plural(t.unread, "file") << " could not be checked, see the log.\n";
     summary << "\nLibrary data from " << format_day(d.day) << ".\n";
 }

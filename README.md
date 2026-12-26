@@ -10,7 +10,7 @@ thirdparty/zlib: zlib 1.2.11 (2017-01-15)
   thirdparty/zlib/inflate.c: changed, compared with 1.2.11
     191: added  if (windowBits > 0 && windowBits < 9) windowBits = 9;
     upstream: https://github.com/madler/zlib/blob/v1.2.11/inflate.c
-26 C/C++ files looked at, 1 library copy found, 1 changed file. Known: 98 libraries, data from 2026-12-25.
+26 C/C++ files looked at, 1 library copy found, 1 changed file. Known: 102 libraries, data from 2026-12-26.
 ```
 
 Update that folder without knowing about line 191 and the patch is gone. The version number in the header does not help: a copy that calls itself 1.2.11 may already have a later fix.
@@ -25,9 +25,21 @@ The code is cut into statements, without comments and layout. Those are compared
 | with other comments | The code is upstream's, the comments are not. |
 | made by the build | Upstream's build made it from an `.in` file, with a generator or in its configure step, so copies differ. |
 | changed | At least 70% of the statements are upstream's, but no upstream version is the same. Every edit is listed. |
+| too old, too new | The file states a version from before the first known one or after the last. What is different about it may be upstream's own work, so it is not compared. |
 | holds library code | Too different to list edits, for example a library pasted into a bigger file. Shown with `--all`. |
 
 Running a formatter over the copy, changing its line ends or renaming `.c` to `.cpp` does not count as a change. Code from a commit that never became a release does not either; its date and commit are named instead. An edit that upstream also made later is marked, but it is still an edit.
+
+Some histories start late. Arm's public ones begin with CMSIS 4.3, while many projects still have version 1.30 from 2009:
+
+```console
+$ rscopied firmware
+cmsis: CMSIS-Core older than 4.3.0
+  1 file: 0 as upstream, 1 too old to compare
+  21 later releases, latest 6.4.0 (2026-10-08)
+  cmsis/core_cm3.h: states version 1.30, older than any known (4.10)
+1 C/C++ file looked at, 1 library copy found, 0 changed files, 1 too old to compare. Known: 102 libraries, data from 2026-12-26.
+```
 
 rsCopied does not say whether a copy is vulnerable. It has no list of security problems.
 
@@ -41,11 +53,11 @@ rsCopied does not say whether a copy is vulnerable. It has no list of security p
 | Text and data | ArduinoJson, cJSON, Expat, fast_float, fmt, Jansson, jsmn, JsonCpp, Nanopb, nlohmann/json, Parson, PicoJSON, pugixml, RapidJSON, simdjson, stb_sprintf, tinyformat, tinyxml2, toml++, utfcpp, yaml-cpp, yyjson |
 | Settings and command lines | CLI11, cxxopts, inih, linenoise |
 | Tests and logs | Catch2, doctest, Easylogging++, GoogleTest, log.c, munit, spdlog, Unity Test |
-| Hardware and networks | cpp-httplib, ENet, FreeRTOS, HIDAPI, http-parser, lwIP, Mongoose |
-| Math and geometry | earcut.hpp, Eigen, GLM, nanoflann, poly2tri |
+| Hardware and networks | CMSIS-Core, cpp-httplib, ENet, FreeRTOS, HIDAPI, http-parser, lwIP, Mongoose |
+| Math and geometry | earcut.hpp, Eigen, GLM, MikkTSpace, nanoflann, poly2tri, and Blender's version of MikkTSpace |
 | 3D and interface | cgltf, Dear ImGui, GLFW, ImGuizmo, ImPlot, meshoptimizer, Nuklear, sokol, tinygltf, tinyobjloader |
 | Hashes and ciphers | BLAKE3, Monocypher, MurmurHash, tiny-AES-c, xxHash, and the Linux kernel's version of xxHash |
-| Other | concurrentqueue, Hedley, hiredis, klib, Lemon, Lua, magic_enum, MinHook, pybind11, SQLite, stb, TinyCThread, TLSF, uthash |
+| Other | concurrentqueue, dirent, Hedley, hiredis, klib, Lemon, Lua, magic_enum, MinHook, pybind11, SQLite, stb, TinyCThread, TLSF, uthash |
 
 `rscopied --list` prints them with the newest version in your data. A copy of anything else is not reported at all, so "no library copy found" means none of these.
 
@@ -55,13 +67,13 @@ If a library and your project both took a file from a third place, the library i
 
 Edits are found by statement. A change inside a comment is not listed, and a long macro counts as one statement.
 
-Your own edits in a file that was made from an `.in` file or by a generator are not found.
+Your own edits are not found in a file that was made from an `.in` file or by a generator, nor in one that is too old or too new to compare. Such files do not fail the check. In GitHub Actions the second kind gets a warning.
 
 ## In GitHub Actions
 
 ```yaml
 - uses: actions/checkout@v6
-- uses: Revengesuzuki/rsCopied@v0.4.0
+- uses: Revengesuzuki/rsCopied@v0.5.0
   with:
     path: .
 ```
@@ -106,7 +118,7 @@ cmake -B build
 cmake --build build
 ```
 
-Put `rscopied.dat` from a release next to the program, or make it from the original repositories and downloads. That needs `git` and `curl`, fetches about three and a half gigabytes the first time and has only been tried on Ubuntu:
+Put `rscopied.dat` from a release next to the program, or make it from the original repositories and downloads. That needs `git` and `curl`, fetches about four gigabytes the first time and has only been tried on Ubuntu:
 
 ```sh
 build/rscopied-build --recipes data/libraries.txt --cache cache --out build/rscopied.dat

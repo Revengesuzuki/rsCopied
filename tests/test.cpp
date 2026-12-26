@@ -107,6 +107,9 @@ void test_versions() {
     check(stated_version(m, "a.h", "#if A_MAJOR > 1\n#define A_MAJOR_X 9\n#define A_MAJOR 2\n").empty(), "one macro missing");
     check(stated_version(m, "b.h", "#define A_MAJOR 2\n#define A_MINOR 3\n").empty(), "another file");
     check(stated_version(t, "x.h", "/* lib - v1.16. free") == "1.16", "version in a heading");
+    VersionRule said{"*", "* May 3, 2011", {"1.7"}};
+    check(stated_version(said, "x.h", "/*\n * May 3, 2011, fixed\n") == "1.7", "version of a file with a certain date");
+    check(stated_version(said, "x.h", "/*\n * May 4, 2011, fixed\n").empty(), "another date");
 }
 
 fs::path work;
@@ -184,7 +187,7 @@ std::string edit_of(std::string s) {
 }
 
 struct Upstream {
-    fs::path dir = work / "upstream";
+    fs::path dir;
     int minute = 0;
 
     void git(const std::string& args) {
@@ -212,7 +215,7 @@ Result scan(const fs::path& project, const std::string& more = "") {
 void test_copies() {
     // The library: 1.0, 1.1, a side branch merged by hand, 1.2, then a commit
     // nobody released.
-    Upstream up;
+    Upstream up{work / "upstream"};
     fs::create_directories(up.dir);
     up.git("init -q -b main");
     // It used to number its releases differently.
@@ -243,6 +246,8 @@ void test_copies() {
     for (std::size_t p = 0; (p = digest.find("total_", p)) != std::string::npos;) digest.replace(p, 6, "sum_");
     write(up.dir / "digest.c", digest);
     write(up.dir / "big.c", code("big", 14) + digest);
+    std::string grown = "#define GROWN_VERSION \"1.0\"\n" + code("grown", 9);
+    write(up.dir / "grown.c", grown);
     up.commit("2020-01-10");
     up.git("tag v1.0");
 
@@ -277,6 +282,9 @@ void test_copies() {
     replace(core, "return total_11 + 11;", "return total_11 + 21;");
     write(up.dir / "tiny.h", h);
     write(up.dir / "core.c", core);
+    replace(grown, "1.0", "1.2");
+    grown += code("later", 4);
+    write(up.dir / "grown.c", grown);
     up.commit("2021-02-01");
     up.git("tag v1.2");
     up.git("tag not-a-release");
@@ -293,17 +301,40 @@ void test_copies() {
         std::string s = p.generic_string();
         return "file://" + std::string(s[0] == '/' ? "" : "/") + s;
     };
-    write(work / "recipes/archives/tiny.txt", "1.1 2020-06-10 " + url_of(work / "download/words.c") + "\n");
+    // An archive with everything in one folder.
+    const std::string boxed = code("boxed", 9);
+    write(work / "box/tiny-1.1/boxed.c", boxed);
+    Result t = run("cmake -E chdir " + q(work / "box") + " cmake -E tar cf " + q(work / "download/tiny.tar") + " tiny-1.1");
+    check(t.code == 0, "an archive for the test: " + t.out);
+    write(work / "recipes/archives/tiny.txt", "1.1 2020-06-10 " + url_of(work / "download/words.c") + "\n1.1 2020-06-10 " +
+                                                  url_of(work / "download/tiny.tar") + "\n");
+    // Ports for other systems live in a repository of their own.
+    Upstream ports{work / "ports"};
+    const std::string port = code("port", 9);
+    write(ports.dir / "ports/port.c", port);
+    ports.git("init -q -b main");
+    ports.commit("2020-03-01");
+
+    // Another library ships core.c with an edit of its own.
+    Upstream fan{work / "fan"};
+    std::string fanned = core11;
+    replace(fanned, "value * 48;", "value * 47;");
+    write(fan.dir / "vendor/core.c", fanned);
+    write(fan.dir / "fan.c", code("fan", 9));
+    fan.git("init -q -b main");
+    fan.commit("2022-03-01");
 
     std::string url = url_of(up.dir);
     write(work / "recipes/libraries.txt",
           "# test\nlibrary tiny\nhome " + url + "\ngit " + url +
-              "\ntags ^(?:v(\\d.*)|(r\\d+))$\nrelease r8 " + first + "\nimport-day 2019-12-01\narchives tiny.txt\nfiles ^(old/|sub/)?(core|extra|keys|table|tiny|tiny_config|words|big)\\.[ch](\\.in)?$\nmap ^old/(.*)$ => $1\nmap ^words => sub/words\nbuilt ^sub/words\nborrowed ^digest\\.c$\n"
+              "\ntags ^(?:v(\\d.*)|(r\\d+))$\nrelease r8 " + first + "\nimport-day 2019-12-01\narchives tiny.txt\nfiles ^(old/|sub/)?(core|extra|keys|table|tiny|tiny_config|words|big|grown|boxed|ports/port)\\.[ch](\\.in)?$\nmap ^old/(.*)$ => $1\nmap ^words => sub/words\nmap ^ports/ => contrib/ports/\narchive-map ^boxed => sub/boxed\nbuilt ^sub/words\nborrowed ^digest\\.c$\n"
               "configure core.c #include <stdlib.h> => #include <malloc.h>\nconfigure core.c  => #define CORE_HAVE_LIMITS\n"
-              "version tiny.h define TINY_VERSION\nbrowse https://example.invalid/{tag}/{path}\n"
+              "version tiny.h define TINY_VERSION\nversion grown.c define GROWN_VERSION\nbrowse https://example.invalid/{tag}/{path}\n"
               "join release/tiny.c\n  line #include \"tiny.h\"\n  part core.c\n  part extra.c\n  drop #include \"tiny.h\"\n"
               "join both/pair.c\n  show core.c\n  line #define TINY_PAIR 1\n  maybe config.c\n  maybe core.c\n  part extra.c\n"
-              "join split/half.c\n  border // ----\n  erase \"static \"\n  line #include \"tiny.h\"\n  inside core.c\n");
+              "join split/half.c\n  border // ----\n  erase \"static \"\n  line #include \"tiny.h\"\n  inside core.c\n"
+              "git " + url_of(ports.dir) + "\nbrowse https://ports.example.invalid/{tag}/{path}\n"
+              "library fan\nhome x\ngit " + url_of(fan.dir) + "\nfiles ^(vendor/core|fan)\\.c$\ntheirs ^vendor/\nbrowse x/{path}\n");
     Result b = run(q(builder) + " --recipes " + q(work / "recipes/libraries.txt") + " --cache " + q(work / "cache") +
                    " --out " + q(work / "tiny.dat"));
     check(b.code == 0, "the data builds: " + b.out);
@@ -389,6 +420,29 @@ void test_copies() {
     r = scan(project("template"));
     check(r.code == 0 && r.has("1 made by the build"), "a generated header: " + r.out);
 
+    write(project("boxed") / "sub/boxed.c", boxed);
+    write(project("boxed") / "sub/words.c", words);
+    r = scan(project("boxed"));
+    check(r.code == 0 && r.has("sub: tiny 1.1 (2020-06-10)") && r.has("2 as upstream"), "files from downloads: " + r.out);
+
+    // An edit by the other library is no edit of that library.
+    write(project("fan") / "vendor/core.c", fanned);
+    r = scan(project("fan"));
+    check(r.code == 0 && r.has("vendor: fan ") && r.has("1 as upstream"), "a file with the other library's edit: " + r.out);
+    write(project("fan") / "vendor/core.c", edit_of(fanned));
+    r = scan(project("fan"));
+    check(r.code == 1 && r.has("vendor: tiny 1.1") && r.has("core.c: changed, compared with 1.1"), "with one more edit: " + r.out);
+    write(project("fan") / "vendor/core.c", core11);
+    r = scan(project("fan"));
+    check(r.code == 0 && r.has("vendor: tiny 1.1"), "without any edit: " + r.out);
+
+    std::string other_port = port;
+    replace(other_port, "value * 307", "value * 308");
+    write(project("port") / "port.c", other_port);
+    r = scan(project("port"));
+    std::string at = "https://ports.example.invalid/" + run("git -C " + q(ports.dir) + " rev-parse HEAD").out.substr(0, 10);
+    check(r.code == 1 && r.has(at + "/ports/port.c"), "link into the second repository: " + r.out);
+
     // Every build makes this one a little different. Next to the other files it
     // is part of the same copy, wherever upstream has it.
     std::string built = words;
@@ -415,6 +469,53 @@ void test_copies() {
     write(project("snapshot") / "core.c", next);
     r = scan(project("snapshot"));
     check(r.code == 0 && r.has("tiny 1.2, unreleased code of 2021-05-05 (commit ") && r.has("2 as upstream"), "unreleased upstream code: " + r.out);
+
+    // From before the first known release: its differences may all be upstream's.
+    std::string h09 = header, core09 = cut_marks(code("core", 12));
+    replace(h09, "1.0", "0.9");
+    replace(core09, "value * 344", "value * 343");
+    write(project("old") / "tiny.h", h09);
+    write(project("old") / "core.c", core09);
+    write(project("old") / "extra.c", code("extra", 9));
+    r = scan(project("old"));
+    check(r.code == 0 && r.has(".: tiny older than 1.0\n") && r.has("3 files: 1 as upstream, 2 too old to compare"),
+          "a copy older than the data: " + r.out);
+    check(r.has("tiny.h: states version 0.9, older than any known (1.0)") &&
+              r.has("core.c: looks older than any known version, like the files next to it") && r.has("3 later releases, latest 1.2"),
+          "why it is too old: " + r.out);
+    r = scan(project("old"), "--json");
+    check(r.has("\"state\":\"older\"") && r.has("\"version\":\"older than 1.0\""), "json of an old copy: " + r.out);
+    r = scan(project("old"), "--github");
+    check(r.code == 0 && r.has("::warning file=tiny.h,title=rsCopied::tiny: states version 0.9"), "warning for an old copy: " + r.out);
+
+    // So old that little of it is left in the first one known.
+    write(project("ancient") / "grown.c", "#define GROWN_VERSION \"0.3\"\n" + code("grown", 2) + code("early", 20));
+    r = scan(project("ancient"));
+    check(r.code == 0 && r.has(".: tiny older than 1.0\n"), "a very old copy: " + r.out);
+
+    // And after the last one.
+    std::string h13 = h, core13 = next;
+    replace(h13, "1.2", "1.3");
+    replace(h13, "#endif\n", "int extra_step_2(int value, int limit);\n#endif\n");
+    replace(core13, "value * 344", "value * 343");
+    write(project("new") / "tiny.h", h13);
+    write(project("new") / "core.c", core13);
+    r = scan(project("new"));
+    check(r.code == 0 && r.has(".: tiny newer than 1.2\n") && r.has("tiny.h: states version 1.3, newer than any known (1.2)") &&
+              r.has("0 changed files, 2 too new to compare"),
+          "a copy newer than the data: " + r.out);
+    // Next to the same core.c, a known header proves nothing about it.
+    write(project("new") / "tiny.h", h);
+    r = scan(project("new"));
+    check(r.code == 1 && r.has("core.c: changed"), "an edit next to a known header: " + r.out);
+    // A fork that starts to count again, or that marks its version, is an edit.
+    for (std::string v : {"0.1", "1.3-ours"}) {
+        std::string fork = grown;
+        replace(fork, "1.2", v);
+        write(project("fork") / "grown.c", fork);
+        r = scan(project("fork"));
+        check(r.code == 1 && r.has("grown.c: changed, compared with 1.2"), "a fork with version " + v + ": " + r.out);
+    }
 
     auto joined = [&](std::string a, std::string b) {
         replace(a, "#include \"tiny.h\"\n", "");

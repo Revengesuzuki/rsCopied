@@ -1,0 +1,13 @@
+2.4.2 2004-02-14 https://downloads.sourceforge.net/project/glfw/glfw/2.4.2/glfw-2.4.2.zip
+2.5 2005-04-14 https://downloads.sourceforge.net/project/glfw/glfw/2.5/glfw-2.5.zip
+2.6 2007-09-02 https://downloads.sourceforge.net/project/glfw/glfw/2.6/glfw-2.6.zip
+2.7 2010-09-02 https://downloads.sourceforge.net/project/glfw/glfw/2.7/glfw-2.7.zip
+2.7.1 2011-07-27 https://downloads.sourceforge.net/project/glfw/glfw/2.7.1/glfw-2.7.1.zip
+2.7.2 2011-07-27 https://downloads.sourceforge.net/project/glfw/glfw/2.7.2/glfw-2.7.2.zip
+2.7.3 2012-02-08 https://downloads.sourceforge.net/project/glfw/glfw/2.7.3/glfw-2.7.3.zip
+2.7.4 2012-03-20 https://downloads.sourceforge.net/project/glfw/glfw/2.7.4/glfw-2.7.4.zip
+2.7.5 2012-04-15 https://downloads.sourceforge.net/project/glfw/glfw/2.7.5/glfw-2.7.5.zip
+2.7.6 2012-07-03 https://downloads.sourceforge.net/project/glfw/glfw/2.7.6/glfw-2.7.6.zip
+2.7.7 2012-11-08 https://downloads.sourceforge.net/project/glfw/glfw/2.7.7/glfw-2.7.7.zip
+2.7.8 2013-03-28 https://downloads.sourceforge.net/project/glfw/glfw/2.7.8/glfw-2.7.8.zip
+2.7.9 2013-06-06 https://downloads.sourceforge.net/project/glfw/glfw/2.7.9/glfw-2.7.9.zip
