@@ -253,6 +253,10 @@ void test_copies() {
     write(up.dir / "big.c", code("big", 14) + digest);
     std::string grown = "#define GROWN_VERSION \"1.0\"\n" + code("grown", 9);
     write(up.dir / "grown.c", grown);
+    // A second library has the same file, next to many that are close to it.
+    std::string twin = code("twin", 12);
+    for (std::size_t p = 0; (p = twin.find("total_", p)) != std::string::npos;) twin.replace(p, 6, "pair_");
+    write(up.dir / "twin.c", twin);
     up.commit("2020-01-10");
     up.git("tag v1.0");
 
@@ -349,20 +353,29 @@ void test_copies() {
     write(work / "download/signal.h", signals);
     write(work / "recipes/archives/fan.txt",
           "- 2019-04-05 old/fan-0.9\n- 2019-05-06 " + url_of(work / "download/signal.h") + "\n");
+    for (int i = 0; i < 20; ++i) write(fan.dir / ("twin" + std::to_string(i) + ".c"), twin + code("more" + std::to_string(i), 1));
+    write(fan.dir / "twin.c", twin);
+    // The commit that raises the version of this file changes nothing else in it.
+    const std::string noted = code("noted", 10);
+    write(fan.dir / "noted.c", "// noted - v0.9\n" + code("noted", 8));
     fan.git("init -q -b main");
     fan.commit("2022-03-01");
+    write(fan.dir / "noted.c", "// noted - v1.0\n" + noted);
+    fan.commit("2022-03-02");
+    write(fan.dir / "noted.c", "// noted - v1.1\n" + noted);
+    fan.commit("2022-04-01");
 
     std::string url = url_of(up.dir);
     write(work / "recipes/libraries.txt",
           "# test\nlibrary tiny\nhome " + url + "\ngit " + url +
-              "\ntags ^(?:v(\\d.*)|(r\\d+))$\nrelease r8 " + first + "\nimport-day 2019-12-01\narchives tiny.txt\nfiles ^(old/|sub/)?(core|extra|lock|keys|table|tiny|tiny_config|words|big|grown|boxed|ports/port)\\.[ch](\\.in)?$\nmap ^old/(.*)$ => $1\nmap ^words => sub/words\nmap ^ports/ => contrib/ports/\narchive-map ^boxed => sub/boxed\nbuilt ^sub/words\nborrowed ^digest\\.c$\n"
+              "\ntags ^(?:v(\\d.*)|(r\\d+))$\nrelease r8 " + first + "\nimport-day 2019-12-01\narchives tiny.txt\nfiles ^(old/|sub/)?(core|extra|lock|keys|table|tiny|tiny_config|words|big|grown|boxed|twin|ports/port)\\.[ch](\\.in)?$\nmap ^old/(.*)$ => $1\nmap ^words => sub/words\nmap ^ports/ => contrib/ports/\narchive-map ^boxed => sub/boxed\nbuilt ^sub/words\nborrowed ^digest\\.c$\n"
               "configure core.c #include <stdlib.h> => #include <malloc.h>\nconfigure core.c  => #define CORE_HAVE_LIMITS\n"
               "version tiny.h define TINY_VERSION\nversion grown.c define GROWN_VERSION\nbrowse https://example.invalid/{tag}/{path}\n"
               "join release/tiny.c\n  line #include \"tiny.h\"\n  part core.c\n  part extra.c\n  drop #include \"tiny.h\"\n"
               "join both/pair.c\n  show core.c\n  line #define TINY_PAIR 1\n  maybe config.c\n  maybe core.c\n  part extra.c\n"
               "join split/half.c\n  border // ----\n  erase \"static \"\n  line #include \"tiny.h\"\n  inside core.c\n"
               "git " + url_of(ports.dir) + "\nbrowse https://ports.example.invalid/{tag}/{path}\n"
-              "library fan\nhome x\ngit " + url_of(fan.dir) + "\nfiles ^(vendor/core|fan|loader)\\.c$\ntheirs ^vendor/\nborrowed ^signal\\.h$\narchives fan.txt\nversion fan.c define FAN_VERSION\nbrowse x/{path}\n");
+              "library fan\nhome x\ngit " + url_of(fan.dir) + "\nfiles ^(vendor/core|fan|loader|noted|twin\\d*)\\.c$\ntheirs ^vendor/\nborrowed ^signal\\.h$\narchives fan.txt\nversion fan.c define FAN_VERSION\nversion noted.c after noted - v\nbrowse x/{path}\n");
     Result b = run(q(builder) + " --recipes " + q(work / "recipes/libraries.txt") + " --cache " + q(work / "cache") +
                    " --out " + q(work / "tiny.dat"));
     check(b.code == 0, "the data builds: " + b.out);
@@ -404,6 +417,11 @@ void test_copies() {
     write(project("moved") / "core.c", edit_of(core11));
     r = scan(project("moved"));
     check(r.code == 1 && r.has("https://example.invalid/v1.1/core.c"), "link to the new path: " + r.out);
+
+    // Both libraries have this file. The one that comes first in the list keeps it.
+    write(project("twin") / "twin.c", twin);
+    r = scan(project("twin"));
+    check(r.code == 0 && r.has(".: tiny 1.0"), "a file that two libraries have: " + r.out);
 
     // Everybody writes a class of six lines the same way.
     replace(lock, "    guard_of_lock(const guard_of_lock&);\n", "    guard_of_lock(const guard_of_lock&) = delete;\n");
@@ -567,6 +585,15 @@ void test_copies() {
     check(r.code == 0 && r.has(".: tiny newer than 1.2\n") && r.has("tiny.h: states version 1.3, newer than any known (1.2)") &&
               r.has("0 changed files, 2 too new to compare"),
           "a copy newer than the data: " + r.out);
+    // A version that is only in a comment is a known one too.
+    for (std::string v : {"1.0", "1.1"}) {
+        write(project("noted") / "noted.c", "// noted - v" + v + "\n" + edit_of(noted));
+        r = scan(project("noted"));
+        check(r.code == 1 && r.has("noted.c: changed, compared with 1.1"), "an edit in a file that says " + v + ": " + r.out);
+    }
+    write(project("noted") / "noted.c", "// noted - v1.2\n" + edit_of(noted));
+    r = scan(project("noted"));
+    check(r.code == 0 && r.has("noted.c: states version 1.2, newer than any known (1.1)"), "a later version in a comment: " + r.out);
     // Next to the same core.c, a known header proves nothing about it.
     write(project("new") / "tiny.h", h);
     r = scan(project("new"));

@@ -711,6 +711,8 @@ private:
         std::unordered_map<std::uint64_t, std::uint32_t> by_code;
         std::vector<const std::vector<std::uint32_t>*> seqs;
         std::map<std::uint32_t, std::pair<std::uint32_t, std::uint32_t>> at_release; // version, path
+        std::string highest;
+        std::uint32_t highest_at = 0;
         for (const Event& e : events) {
             const Content& c = contents_.at(e.key);
             if (c.units.empty()) continue;
@@ -734,12 +736,18 @@ private:
                 seqs.push_back(&c.units);
                 ++versions_;
             }
+            if (!c.stated.empty() && c.stated[0] >= '0' && c.stated[0] <= '9' && natural_less(highest, c.stated)) {
+                highest = c.stated;
+                highest_at = it->second;
+            }
             Version& v = f.versions[it->second];
             if (v.commit.empty() && v.day == e.day) v.commit = e.commit;
             auto text = static_cast<std::uint32_t>(c.text);
             if (std::find(v.texts.begin(), v.texts.end(), text) == v.texts.end()) v.texts.push_back(text);
             if (e.release >= 0) at_release[place_[e.release]] = {it->second, string_id(e.path == path ? "" : e.path)};
         }
+        // The last version may have raised a number in a comment and nothing else.
+        if (!highest.empty()) f.versions[highest_at].stated = string_id(highest);
         for (auto& [rel, what] : at_release) {
             auto [ver, where] = what;
             if (!f.runs.empty() && f.runs.back().version == ver && f.runs.back().path == where &&
