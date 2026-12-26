@@ -340,7 +340,15 @@ void test_copies() {
     std::string old_fan = "#define FAN_VERSION \"0.9\"\n" + code("fan", 9);
     replace(old_fan, "total_8 + 8;", "total_8 + 7;");
     write(work / "recipes/old/fan-0.9/fan.c", old_fan);
-    write(work / "recipes/archives/fan.txt", "- 2019-04-05 old/fan-0.9\n");
+    // Part of its loader comes from the header of a third project.
+    std::string signals, loader;
+    for (int i = 0; i < 60; ++i) signals += "typedef void (*signal_" + std::to_string(i) + "_type)(int, unsigned);\n";
+    for (int i = 0; i < 25; ++i) loader += "extern signal_" + std::to_string(i) + "_type load_signal_" + std::to_string(i) + ";\n";
+    loader = signals + loader;
+    write(fan.dir / "loader.c", loader);
+    write(work / "download/signal.h", signals);
+    write(work / "recipes/archives/fan.txt",
+          "- 2019-04-05 old/fan-0.9\n- 2019-05-06 " + url_of(work / "download/signal.h") + "\n");
     fan.git("init -q -b main");
     fan.commit("2022-03-01");
 
@@ -354,7 +362,7 @@ void test_copies() {
               "join both/pair.c\n  show core.c\n  line #define TINY_PAIR 1\n  maybe config.c\n  maybe core.c\n  part extra.c\n"
               "join split/half.c\n  border // ----\n  erase \"static \"\n  line #include \"tiny.h\"\n  inside core.c\n"
               "git " + url_of(ports.dir) + "\nbrowse https://ports.example.invalid/{tag}/{path}\n"
-              "library fan\nhome x\ngit " + url_of(fan.dir) + "\nfiles ^(vendor/core|fan)\\.c$\ntheirs ^vendor/\narchives fan.txt\nversion fan.c define FAN_VERSION\nbrowse x/{path}\n");
+              "library fan\nhome x\ngit " + url_of(fan.dir) + "\nfiles ^(vendor/core|fan|loader)\\.c$\ntheirs ^vendor/\nborrowed ^signal\\.h$\narchives fan.txt\nversion fan.c define FAN_VERSION\nbrowse x/{path}\n");
     Result b = run(q(builder) + " --recipes " + q(work / "recipes/libraries.txt") + " --cache " + q(work / "cache") +
                    " --out " + q(work / "tiny.dat"));
     check(b.code == 0, "the data builds: " + b.out);
@@ -431,6 +439,12 @@ void test_copies() {
     write(project("borrowed") / "big.c", edit_of(code("big", 14)) + digest);
     r = scan(project("borrowed"));
     check(r.code == 1 && r.has("1 library copy found, 1 changed file"), "the library's own file with that code: " + r.out);
+    write(project("signals") / "signal.h", signals);
+    r = scan(project("signals"), "--all");
+    check(r.code == 0 && !r.has("holds fan code"), "code a download names as somebody else's: " + r.out);
+    write(project("signals") / "loader.c", loader + "extern signal_1_type load_signal_again;\n");
+    r = scan(project("signals"));
+    check(r.code == 1 && r.has("loader.c: changed"), "the library's file made from it: " + r.out);
 
     // A formatter, Windows line ends and stripped comments change no code.
     std::string pretty = core11;

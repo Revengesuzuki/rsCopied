@@ -625,9 +625,14 @@ private:
             std::sort(paths.begin(), paths.end());
             for (std::string& path : paths) {
                 const fs::path at = in_it / path;
-                if (!std::regex_search(path, r_.files)) continue;
+                if (!wanted(path)) continue;
                 std::string key = "archive " + url + " " + path;
                 store(key, at.filename().string(), read_file(at));
+                if (borrowed(path)) {
+                    const auto& units = contents_.at(key).units;
+                    borrowed_.insert(units.begin(), units.end());
+                    continue;
+                }
                 for (const auto& [re, to] : r_.archive_maps) path = std::regex_replace(path, re, to);
                 path = usual_path(path);
                 // Git may have the release, but only this download has the file.

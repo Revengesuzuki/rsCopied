@@ -1,0 +1,1 @@
+- 2026-03-19 https://raw.githubusercontent.com/KhronosGroup/OpenGL-Registry/9cb90ca4902d588bef3c830fbb1da484893bd5fb/api/GL/glcorearb.h

@@ -14,7 +14,9 @@
 #   files REGEX              which upstream files to index
 #   built REGEX              files the build makes, so that copies differ: never "changed"
 #   borrowed REGEX           files upstream took from somebody else. They are not
-#                            indexed, and their code is no sign of this library
+#                            indexed, and their code is no sign of this library.
+#                            If upstream mixed such code into a file of its own, an
+#                            archive with the label - can bring the original
 #   theirs REGEX             files of another library here that upstream has edited: only
 #                            a copy without further edits belongs to this library
 #   configure FILE A => B    the build may turn statement A of this file into B, or
@@ -82,6 +84,7 @@ home https://github.com/facebook/zstd
 git https://github.com/facebook/zstd
 tags ^v(?!0\.0\.29$)(\d[\d.]*)$
 files ^(lib|dictBuilder|zlibWrapper|contrib/linux-kernel)/.*\.[ch]$|^contrib/seekable_format/[^/]+\.[ch]$|^programs/dibio\.[ch]$
+theirs (^|/)divsufsort[^/]*$
 version zstd.h define ZSTD_VERSION_MAJOR,ZSTD_VERSION_MINOR,ZSTD_VERSION_RELEASE
 browse https://github.com/facebook/zstd/blob/{tag}/{path}
 
@@ -202,7 +205,7 @@ home https://www.sqlite.org
 git https://github.com/sqlite/sqlite
 tags ^version-(\d.*)$
 archives sqlite.txt
-files ^(sqlite3\.[ch]|tool/version-info\.c|sqlite3ext\.h|shell\.c|(parse|opcodes|fts5)\.[ch]|(keywordhash|pragma)\.h|ctime\.c)$|^(src|test|ext/.+)/(?!md5|test_md5|sha1|lempar|tt3_core|threadtest3|dbselftest)[^/]+\.[ch](\.in)?$
+files ^(sqlite3\.[ch]|tool/version-info\.c|sqlite3ext\.h|shell\.c|(parse|opcodes|fts5)\.[ch]|(keywordhash|pragma)\.h|ctime\.c)$|^(src|test|ext/.+)/(?!config\.h|md5|test_md5|sha1|lempar|tt3_core|threadtest3|dbselftest)[^/]+\.[ch](\.in)?$
 join tea/generic/tclsqlite3.c
   line #ifdef USE_SYSTEM_SQLITE
   line # include <sqlite3.h>
@@ -274,6 +277,9 @@ tags ^v(\d.*)$
 files ^(imgui|imconfig|imstb|stb_)[^/]*\.(cpp|h)$|^backends/[^/]*\.(cpp|h)$|^examples/([^/]*/)?imgui_impl[^/]*\.(cpp|h)$|^(misc/(cpp|freetype|fonts)|extra_fonts)/[^/]*\.(cpp|h)$
 map ^extra_fonts/ => misc/fonts/
 map ^examples/(?:[^/]*/)?(imgui_impl[^/]*)$ => backends/$1
+# Its OpenGL loader is made from this header.
+borrowed ^glcorearb\.h$
+archives imgui.txt
 version imgui.h define IMGUI_VERSION
 browse https://github.com/ocornut/imgui/blob/{tag}/{path}
 
@@ -449,6 +455,9 @@ library miniaudio
 home https://github.com/mackron/miniaudio
 git https://github.com/mackron/miniaudio
 files ^(miniaudio|mini_al)\.[ch]$|^extras/(miniaudio_split/miniaudio|miniaudio_[a-z]+|(decoders|nodes)/.*)\.[ch]$|^(examples|research)/.*\.[ch]$
+# Every program with a table of error names has the same list of #ifdef lines.
+borrowed ^tclPosixStr\.c$
+archives miniaudio.txt
 version * after - v
 browse https://github.com/mackron/miniaudio/blob/{tag}/{path}
 
@@ -457,6 +466,9 @@ home https://github.com/mackron/dr_libs
 git https://github.com/mackron/dr_libs
 files ^(old/|wip/)?dr(_(?!vulkan)[a-z0-9]+)?\.h$
 map ^(?:old|wip)/(.*)$ => $1
+# Every program with a table of error names has the same list of #ifdef lines.
+borrowed ^tclPosixStr\.c$
+archives dr_libs.txt
 version * after - v
 browse https://github.com/mackron/dr_libs/blob/{tag}/{path}
 
@@ -498,6 +510,8 @@ home https://github.com/catchorg/Catch2
 git https://github.com/catchorg/Catch2
 tags ^[vV](\d[\d.]*)$
 files ^single_include/.*\.hpp$|^catch[^/]*\.(h|hpp|cpp)$|^include/.*\.(h|hpp|cpp)$|^internal/.*\.(h|hpp|cpp)$|^src/catch2/.*\.(hpp|cpp)$|^extras/catch_amalgamated\.(hpp|cpp)$|^third_party/clara\.hpp$
+# Clara was a library of its own.
+borrowed ^(third_party|include/external)/clara\.hpp$|/catch_clara_upstream\.hpp$
 version * after Catch v
 browse https://github.com/catchorg/Catch2/blob/{tag}/{path}
 
@@ -608,7 +622,7 @@ library spdlog
 home https://github.com/gabime/spdlog
 git https://github.com/gabime/spdlog
 tags ^v(\d.*)$
-files ^include/spdlog/(?!fmt/bundled/).*\.h$|^src/[^/]+\.cpp$
+files ^include/spdlog/(?!fmt/bundled/).*\.h$|^src/[^/]+\.cpp$|^tests/test_sink\.h$
 version version.h define SPDLOG_VER_MAJOR,SPDLOG_VER_MINOR,SPDLOG_VER_PATCH
 browse https://github.com/gabime/spdlog/blob/{tag}/{path}
 
@@ -625,6 +639,7 @@ home https://simdjson.org
 git https://github.com/simdjson/simdjson
 tags ^v(\d.*)$
 files ^singleheader/simdjson\.(h|cpp)$|^(include|src|benchmark/linux)/.*\.(h|cpp)$
+borrowed ^include/simdjson/nonstd/string_view\.hpp$
 version simdjson.h define SIMDJSON_VERSION
 browse https://github.com/simdjson/simdjson/blob/{tag}/{path}
 
@@ -660,11 +675,22 @@ files ^c/(?!main|example|test)[^/]+\.(c|h)$
 version blake3.h define BLAKE3_VERSION_STRING
 browse https://github.com/BLAKE3-team/BLAKE3/blob/{tag}/{path}
 
+library sds
+home https://github.com/antirez/sds
+git https://github.com/antirez/sds
+tags ^(\d.*)$
+files ^(src/)?sds(alloc)?\.[ch]$
+map ^src/(.*)$ => $1
+browse https://github.com/antirez/sds/blob/{tag}/{path}
+git https://github.com/redis/redis
+browse https://github.com/redis/redis/blob/{tag}/{path}
+
 library hiredis
 home https://github.com/redis/hiredis
 git https://github.com/redis/hiredis
 tags ^v(\d.*)$
 files ^((adapters|examples)/)?[^/]+\.[ch]$
+theirs ^ffc\.h$
 version hiredis.h define HIREDIS_MAJOR,HIREDIS_MINOR,HIREDIS_PATCH
 browse https://github.com/redis/hiredis/blob/{tag}/{path}
 
@@ -791,6 +817,15 @@ browse https://github.com/FreeRTOS/FreeRTOS-Kernel-Community-Supported-Ports/blo
 git https://github.com/FreeRTOS/FreeRTOS-Kernel-Partner-Supported-Ports
 browse https://github.com/FreeRTOS/FreeRTOS-Kernel-Partner-Supported-Ports/blob/{tag}/{path}
 
+library ppp
+home https://github.com/ppp-project/ppp
+git https://github.com/ppp-project/ppp
+tags ^v(\d.*)$
+# Without what comes from RSA, Samba and others.
+files ^(pppd|chat|pppstats)/(?!md[45]|sha1|ppp-(des|md[45]|sha1)|tdb|spinlock|pppdconf)[^/]+\.[ch]$|^pppdump/pppdump\.c$
+version patchlevel.h define VERSION
+browse https://github.com/ppp-project/ppp/blob/{tag}/{path}
+
 library lwIP
 home https://savannah.nongnu.org/projects/lwip/
 git https://github.com/lwip-tcpip/lwip
@@ -798,7 +833,7 @@ tags ^STABLE-(?!2_0_1$|2_0_2_RELEASE$)(\d+_\d+_\d+)(?:_RELEASE)?(?:_VER)?$
 files ^(src|contrib|test)/.*\.[ch](\.cmake\.in)?$|^(ports|apps|addons|examples)/.*\.[ch]$
 archives lwip.txt
 map ^(ports|apps|addons|examples)/ => contrib/$1/
-borrowed ^src/(include/)?netif/ppp/(polarssl/)?(lwip_)?(arc4|des|md4|md5|sha1)\.[ch]$|^src/include/lwip/errno\.h$|^src/netif/ppp/net/(ppp_defs|slcompress)\.h$|^src/apps/.*/makefsdata/tinydir\.h$
+borrowed ^src/(include/)?netif/ppp/(polarssl/)?(lwip_)?(arc4|des|md4|md5|sha1|spinlock|tdb)\.[ch]$|^src/include/lwip/errno\.h$|^src/netif/ppp/(linux|net)/[^/]+\.h$|^src/apps/.*/makefsdata/tinydir\.h$|^(contrib/)?ports/win32/check/time\.c$
 version init.h define LWIP_VERSION_MAJOR,LWIP_VERSION_MINOR,LWIP_VERSION_REVISION
 browse https://github.com/lwip-tcpip/lwip/blob/{tag}/{path}
 git https://git.savannah.nongnu.org/git/lwip/lwip-contrib.git
@@ -896,6 +931,13 @@ map ^include/pybind/(.*)$ => include/pybind11/$1
 version common.h define PYBIND11_VERSION_MAJOR,PYBIND11_VERSION_MINOR
 browse https://github.com/pybind/pybind11/blob/{tag}/{path}
 
+library readerwriterqueue
+home https://github.com/cameron314/readerwriterqueue
+git https://github.com/cameron314/readerwriterqueue
+tags ^v(\d.*)$
+files ^[^/]+\.h$
+browse https://github.com/cameron314/readerwriterqueue/blob/{tag}/{path}
+
 library concurrentqueue
 home https://github.com/cameron314/concurrentqueue
 git https://github.com/cameron314/concurrentqueue
@@ -924,6 +966,9 @@ home https://github.com/nemequ/munit
 git https://github.com/nemequ/munit
 tags ^v(\d.*)$
 files ^munit\.[ch]$
+# The clock in it comes from this header.
+borrowed ^clock\.h$
+archives munit.txt
 browse https://github.com/nemequ/munit/blob/{tag}/{path}
 
 library ImGuizmo
