@@ -7,8 +7,8 @@ CACHE is the folder rscopied-build used. A file reported "as upstream" must be
 the upstream file, blanks aside. Failing that its code must be the same once GCC
 has taken the comments out. A "changed" file must differ from every version of a
 file by that name in upstream's history. Anything else is printed. Files that
-upstream joins from parts are put together by its own recipe first. Needs git
-and gcc.
+upstream joins from parts are put together by its own recipe first. Files that
+rscopied finds too old or too new to compare are not looked at. Needs git and gcc.
 """
 import collections
 import glob
@@ -18,7 +18,7 @@ import re
 import subprocess
 import sys
 
-from common import findings, git, recipes, slug
+from common import archives, findings, git, recipes, slug
 
 CACHE, PROJECTS, RESULTS = sys.argv[1:4]
 LIBS = recipes()
@@ -45,12 +45,20 @@ def bare(b):
                           lambda m: m[1] or b" ", spliced(b), flags=re.S))
 
 
-def repo(lib):
-    return os.path.join(CACHE, slug(LIBS[lib]["git"])) if "git" in LIBS[lib] else None
+def repos(lib):
+    return [os.path.join(CACHE, slug(url)) for url in LIBS[lib].get("git", [])]
 
 
 def show(lib, rev, path):
-    return git(repo(lib), "show", f"{rev}:{path}")
+    return next((b for b in (git(r, "show", f"{rev}:{path}") for r in repos(lib)) if b), None)
+
+
+def downloads(lib, name):
+    """Label and text of every file called name in a library's archives."""
+    for label, _, url in archives(LIBS[lib]):
+        for f in glob.glob(os.path.join(CACHE, slug(url), "**", name), recursive=True):
+            with open(f, "rb") as b:
+                yield label, b.read()
 
 
 # How three projects join their files, taken from their own scripts.
@@ -80,9 +88,9 @@ def split_httplib(rev, name):
 def join_jsoncpp(rev, name):
     script = (show("JsonCpp", rev, "amalgamate.py") or b"").decode()
     which = {"json.h": 0, "json-forwards.h": 1, "jsoncpp.cpp": 2}[name]
-    block = re.split(r"\n\s+(?:header|source) = AmalgamationFile\(source_top_dir\)", script)[1:][which]
+    block = re.split(r"\n\s+(?:header|source) = AmalgamationFile\(\s*source_top_dir\s*\)", script)[1:][which]
     out = []
-    for m in re.finditer(r"(?<!#)(?:header|source)\.add_(text|file)\((.*)\)$", block, re.M):
+    for m in re.finditer(r"(?<!#)(?:header|source)\.add_(text|file)\(\s*(.*?)\s*\)$", block, re.M):
         if "#" + m[0].strip() in block:
             continue
         if m[1] == "text":
@@ -90,11 +98,11 @@ def join_jsoncpp(rev, name):
             if q:
                 out.append(q[1].replace("%s", "json/json.h"))
         elif "LICENSE" not in m[2]:
-            n = re.findall(r'"([^"]+)"', m[2])[-1]
+            n = re.findall(r"""["']([^"']+)["']""", m[2])[-1].replace("\\", "/")
             if "/" not in n:
                 n = ("include/json/" if "INCLUDE_PATH" in m[2] else "src/lib_json/") + n
             out.append((show("JsonCpp", rev, n) or b"").decode())
-    if which == 2:
+    if which == 2 and "#error" in script:
         first = next(i for i, x in enumerate(out) if x.startswith("#include"))
         out.insert(first + 1, '#ifndef JSON_IS_AMALGAMATION\n'
                               '#error "Compile with -I PATH_TO_JSON_DIRECTORY"\n#endif')
@@ -106,7 +114,7 @@ def sources(lib, m):
     path, name = m["upstream_path"], os.path.basename(m["upstream_path"])
     version = m["upstream_version"].split(" to ")[-1]
     released = re.fullmatch(r"[\w.-]+", version)
-    link = re.search(r"/(?:blob|\+)/([^/]+)/(.+)$", m["upstream_link"])
+    link = re.search(r"/(?:blob|\+)/(?P<rev>[^/]+)/(?P<path>.+)$|/tree/(?P<path2>.+)\?id=(?P<rev2>.+)$", m["upstream_link"])
     out = []
     if lib == "miniz" and path.startswith("release/"):
         out.append(join_miniz(version if released else m["commit"], name))
@@ -114,16 +122,11 @@ def sources(lib, m):
         out.append(split_httplib("v" + version if released else m["commit"], name))
     elif lib == "JsonCpp" and path.startswith("dist"):
         out.append(join_jsoncpp(version if released else m["commit"], name))
-    elif repo(lib) and link:
-        out.append(show(lib, link[1], link[2]))
-    if repo(lib) and m["commit"]:
+    elif link:
+        out.append(show(lib, link["rev"] or link["rev2"], link["path"] or link["path2"]))
+    if m["commit"]:
         out += [show(lib, m["commit"], p) for p in (path, name)]
-    if "archives" in LIBS[lib]:
-        rows = open(os.path.join(os.path.dirname(__file__), "..", "data", "archives", LIBS[lib]["archives"]))
-        for label, _, url in (r.split() for r in rows):
-            if label == version:
-                for f in glob.glob(os.path.join(CACHE, slug(url), "**", name), recursive=True):
-                    out.append(open(f, "rb").read())
+    out += [text for label, text in downloads(lib, name) if label == version]
     return [b for b in out if b]
 
 
@@ -136,17 +139,17 @@ def hashes(lib, name):
         return versions[lib, name]
     if lib not in history:
         by = history[lib] = collections.defaultdict(set)
-        for line in git(repo(lib), "rev-list", "--objects", "--all").decode(errors="replace").split("\n"):
-            blob, _, p = line.partition(" ")
-            if p.endswith(C_FILES):
-                by[os.path.basename(p)].add(blob)
-    found = {}
+        for r in repos(lib):
+            for line in git(r, "rev-list", "--objects", "--all").decode(errors="replace").split("\n"):
+                blob, _, p = line.partition(" ")
+                if p.endswith(C_FILES):
+                    by[os.path.basename(p)].add((r, blob))
+    found = {hashlib.md5(bare(text)).digest(): label for label, text in downloads(lib, name)}
     # Git names a blob once, so zconf.h.in can hide behind zconf.h.
     blobs = history[lib].get(name) or {b for n, bs in history[lib].items() if n.split(".")[0] == name.split(".")[0] for b in bs}
-    if blobs:
-        cat = subprocess.Popen(["git", "-C", repo(lib), "cat-file", "--batch"],
-                               stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-        for blob in blobs:
+    for r in {r for r, _ in blobs}:
+        cat = subprocess.Popen(["git", "-C", r, "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        for blob in (b for at, b in blobs if at == r):
             cat.stdin.write(blob.encode() + b"\n")
             cat.stdin.flush()
             size = int(cat.stdout.readline().split()[2])
@@ -165,7 +168,7 @@ for project, copy, m in findings(RESULTS):
         continue
     mine = open(os.path.join(PROJECTS, project, m["path"]), "rb").read()
     if state == "changed":
-        known = hashes(lib, os.path.basename(m["upstream_path"])) if repo(lib) else {}
+        known = hashes(lib, os.path.basename(m["upstream_path"]))
         same = known.get(hashlib.md5(bare(mine)).digest())
         verdict = "changed: could not check" if not known else "changed: WRONG, same as " + same if same else "changed: right"
     else:
