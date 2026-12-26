@@ -1,0 +1,8 @@
+1.0 2006-03-15 http://enet.bespin.org/download/enet-1.0.tar.gz
+1.1 2007-06-01 http://enet.bespin.org/download/enet-1.1.tar.gz
+1.2 2008-01-09 http://enet.bespin.org/download/enet-1.2.tar.gz
+1.2.1 2009-11-13 http://enet.bespin.org/download/enet-1.2.1.tar.gz
+1.2.2 2010-06-05 http://enet.bespin.org/download/enet-1.2.2.tar.gz
+1.2.3 2011-02-09 http://enet.bespin.org/download/enet-1.2.3.tar.gz
+1.2.4 2011-06-01 http://enet.bespin.org/download/enet-1.2.4.tar.gz
+1.2.5 2011-06-28 http://enet.bespin.org/download/enet-1.2.5.tar.gz
