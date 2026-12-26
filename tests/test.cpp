@@ -56,6 +56,11 @@ void test_units() {
     check(same_code("#  define A \\\n  1\n", "#define A 1\n"), "directives over several lines");
     check(same_code("x = 1; /* a // b */ y;", "x = 1; y;"), "a line comment inside a block comment");
     check(!same_code("a; // b \\\nc;\nd;", "a;\nc;\nd;"), "a line comment can go on");
+    check(same_code("s = \"$Id: a.c,v 1.2 2001/02/03 joe Exp $\";", "s = \"$Id$\";"), "version control fills in keywords");
+    check(same_code("s = \"@(#)$Revision: 1.2 $ x\";", "s = \"@(#)$Revision: 1.10 $ x\";"), "keywords inside a longer string");
+    check(!same_code("s = \"$Id: a\"; t = \"$\";", "s = \"$Id: b\"; t = \"$\";"), "a keyword ends in its own string");
+    check(!same_code("s = \"$HOME: a $\";", "s = \"$HOME: b $\";"), "other words between dollar signs");
+    check(split_units("/* $Id: a.c 7 joe $ */ a;").text == split_units("/* $Id$ */ a;").text, "keywords in comments");
     check(split_units("").units.empty() && split_units("// only\n").units.empty(), "nothing but comments");
 
     Source s = split_units("int a;\n\n#include <x.h>\nint b\n  = 2;\n");
@@ -258,6 +263,9 @@ void test_copies() {
     write(up.dir / "tiny.h", h);
     write(up.dir / "core.c", core);
     write(up.dir / "extra.c", extra);
+    std::string lock = "#pragma once\nclass guard_of_lock {\npublic:\n    explicit guard_of_lock(lock& l) : held_(l) { held_.lock(); }\n"
+                       "    ~guard_of_lock() { held_.unlock(); }\nprivate:\n    guard_of_lock(const guard_of_lock&);\n    lock& held_;\n};\n";
+    write(up.dir / "lock.h", lock);
     up.commit("2020-06-10");
     up.git("tag v1.1");
 
@@ -306,7 +314,14 @@ void test_copies() {
     write(work / "box/tiny-1.1/boxed.c", boxed);
     Result t = run("cmake -E chdir " + q(work / "box") + " cmake -E tar cf " + q(work / "download/tiny.tar") + " tiny-1.1");
     check(t.code == 0, "an archive for the test: " + t.out);
-    write(work / "recipes/archives/tiny.txt", "1.1 2020-06-10 " + url_of(work / "download/words.c") + "\n1.1 2020-06-10 " +
+    // A release from before the history in Git.
+    std::string first_box = boxed;
+    replace(first_box, "value * 48;", "value * 46;");
+    write(work / "box/tiny-0.5/boxed.c", first_box);
+    t = run("cmake -E chdir " + q(work / "box") + " cmake -E tar cf " + q(work / "download/first.tar") + " tiny-0.5");
+    check(t.code == 0, "another archive for the test: " + t.out);
+    write(work / "recipes/archives/tiny.txt", "0.5 2018-01-05 " + url_of(work / "download/first.tar") + "\n1.1 2020-06-10 " +
+                                                  url_of(work / "download/words.c") + "\n1.1 2020-06-10 " +
                                                   url_of(work / "download/tiny.tar") + "\n");
     // Ports for other systems live in a repository of their own.
     Upstream ports{work / "ports"};
@@ -327,7 +342,7 @@ void test_copies() {
     std::string url = url_of(up.dir);
     write(work / "recipes/libraries.txt",
           "# test\nlibrary tiny\nhome " + url + "\ngit " + url +
-              "\ntags ^(?:v(\\d.*)|(r\\d+))$\nrelease r8 " + first + "\nimport-day 2019-12-01\narchives tiny.txt\nfiles ^(old/|sub/)?(core|extra|keys|table|tiny|tiny_config|words|big|grown|boxed|ports/port)\\.[ch](\\.in)?$\nmap ^old/(.*)$ => $1\nmap ^words => sub/words\nmap ^ports/ => contrib/ports/\narchive-map ^boxed => sub/boxed\nbuilt ^sub/words\nborrowed ^digest\\.c$\n"
+              "\ntags ^(?:v(\\d.*)|(r\\d+))$\nrelease r8 " + first + "\nimport-day 2019-12-01\narchives tiny.txt\nfiles ^(old/|sub/)?(core|extra|lock|keys|table|tiny|tiny_config|words|big|grown|boxed|ports/port)\\.[ch](\\.in)?$\nmap ^old/(.*)$ => $1\nmap ^words => sub/words\nmap ^ports/ => contrib/ports/\narchive-map ^boxed => sub/boxed\nbuilt ^sub/words\nborrowed ^digest\\.c$\n"
               "configure core.c #include <stdlib.h> => #include <malloc.h>\nconfigure core.c  => #define CORE_HAVE_LIMITS\n"
               "version tiny.h define TINY_VERSION\nversion grown.c define GROWN_VERSION\nbrowse https://example.invalid/{tag}/{path}\n"
               "join release/tiny.c\n  line #include \"tiny.h\"\n  part core.c\n  part extra.c\n  drop #include \"tiny.h\"\n"
@@ -342,9 +357,9 @@ void test_copies() {
     // Every stored version comes back unit for unit.
     Data d = read_data(read(work / "tiny.dat"));
     const Library& lib = d.libraries.at(0);
-    check(lib.releases.size() == 5, "only version tags and named commits are releases");
-    check(lib.releases.at(0).label == "r7" && !lib.releases.at(0).day && lib.releases.at(1).label == "r8" &&
-              !lib.releases.at(1).day && lib.releases.at(2).day,
+    check(lib.releases.size() == 6, "only version tags, named commits and downloads are releases");
+    check(lib.releases.at(1).label == "r7" && !lib.releases.at(1).day && lib.releases.at(2).label == "r8" &&
+              !lib.releases.at(2).day && lib.releases.at(3).day,
           "a release from an import day has no date");
     for (const UpstreamFile& f : lib.files)
         lib.each_version(f, [&](std::uint32_t v, const std::vector<std::uint32_t>& seq) {
@@ -376,6 +391,15 @@ void test_copies() {
     write(project("moved") / "core.c", edit_of(core11));
     r = scan(project("moved"));
     check(r.code == 1 && r.has("https://example.invalid/v1.1/core.c"), "link to the new path: " + r.out);
+
+    // Everybody writes a class of six lines the same way.
+    replace(lock, "    guard_of_lock(const guard_of_lock&);\n", "    guard_of_lock(const guard_of_lock&) = delete;\n");
+    write(project("alone") / "lock.h", lock);
+    r = scan(project("alone"));
+    check(r.code == 0 && r.has("no library copy found"), "a few similar lines are not a copy: " + r.out);
+    write(project("alone") / "core.c", core11);
+    r = scan(project("alone"));
+    check(r.code == 1 && r.has("lock.h: changed"), "but they are next to the rest of the library: " + r.out);
 
     // Two projects can have the same table of numbers without one being a copy.
     std::string decoder = "#include \"unicode.h\"\n";
@@ -424,6 +448,11 @@ void test_copies() {
     write(project("boxed") / "sub/words.c", words);
     r = scan(project("boxed"));
     check(r.code == 0 && r.has("sub: tiny 1.1 (2020-06-10)") && r.has("2 as upstream"), "files from downloads: " + r.out);
+    replace(first_box, "value * 122;", "value * 121;");
+    write(project("first") / "boxed.c", first_box);
+    r = scan(project("first"));
+    check(r.code == 1 && r.has("tiny 0.5 (2018-01-05)") && r.has("upstream: " + url_of(work / "download/first.tar") + "\n"),
+          "a release that is only a download: " + r.out);
 
     // An edit by the other library is no edit of that library.
     write(project("fan") / "vendor/core.c", fanned);

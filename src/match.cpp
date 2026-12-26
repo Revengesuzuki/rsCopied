@@ -25,6 +25,7 @@ namespace {
 
 constexpr std::uintmax_t kBiggest = 128u << 20;
 constexpr std::uint32_t kTelling = 10;   // characters before a unit says anything about its origin
+constexpr std::uint32_t kFaint = 10;     // fewer telling units in common than this need a second file to go with them
 constexpr double kAlike = 0.7;           // share of units two versions of one file have in common
 constexpr double kNear = 0.1;            // how much less a version may have and still be about as close
 
@@ -118,6 +119,7 @@ struct Candidate {
     Place at;
     std::uint32_t version = 0;
     std::uint32_t shared = 0;     // units in common, repeats counted
+    std::uint32_t telling = 0;    // different ones that say something about the origin
     bool exact = false;
     bool outside = false;         // states a version from outside the known range
     double name = 0;              // 1 if only the ending differs, 1.5 for the same name
@@ -416,6 +418,7 @@ Scan Matcher::scan(const fs::path& root) const {
                 x.candidates.push_back(c);
                 continue;
             }
+            c.telling = n;
             closest(data_, units, c);
             double inside = double(c.shared) / double(std::min<std::size_t>(uf.versions[c.version].size, units.size()));
             if (c.alike >= kAlike || (n >= 40 && inside >= 0.5) || outside.count(at)) x.candidates.push_back(c);
@@ -503,6 +506,7 @@ Scan Matcher::scan(const fs::path& root) const {
         m.file = best->at.file;
         m.version = best->version;
         m.shared = best->shared;
+        m.faint = !best->exact && !best->outside && !moved && best->telling < kFaint;
         m.code = x.source.code;
         m.units = static_cast<std::uint32_t>(x.source.units.size());
         m.stated = stated_version(lib.rules, base_name(x.path), x.stated_text);
@@ -596,7 +600,10 @@ Scan Matcher::scan(const fs::path& root) const {
         for (const FileMatch& m : into ? into->files : c->files)
             if (m.state != State::part) owner.try_emplace({c->library, folder_of(m.path)}, into ? into : c);
     }
-    std::erase_if(copies, [](const auto& c) { return c.second.files.empty(); });
+    // A class of six lines looks the same everywhere. On its own it is no copy.
+    std::erase_if(copies, [](const auto& c) {
+        return std::all_of(c.second.files.begin(), c.second.files.end(), [](const FileMatch& m) { return m.faint; });
+    });
 
     for (auto& [key, c] : copies) {
         std::sort(c.files.begin(), c.files.end(), [](const FileMatch& a, const FileMatch& b) { return a.path < b.path; });

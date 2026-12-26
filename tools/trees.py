@@ -21,8 +21,9 @@ from common import git, recipes, slug
 
 def revisions(repo, lib, count):
     if "tags" in lib:
-        names = git(repo, "for-each-ref", "--sort=creatordate", "--format=%(refname:strip=2)", "refs/tags").decode().split()
-        all_of = [n for n in names if re.match(lib["tags"], n)]
+        tags = git(repo, "for-each-ref", "--sort=creatordate", "--format=%(creatordate:short) %(refname:strip=2)", "refs/tags")
+        dated = [line.split() for line in tags.decode().splitlines()]
+        all_of = [n for day, n in dated if day >= lib.get("since", "") and re.match(lib["tags"], n)]
     else:
         all_of = git(repo, "rev-list", "--reverse", "--first-parent", "HEAD").decode().split()
     if len(all_of) <= count:

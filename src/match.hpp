@@ -40,6 +40,7 @@ struct FileMatch {
     float first = 0, last = 0;        // share of units it has in common with the first and last known version
     std::uint64_t code = 0;           // Source::code
     bool accepted = false;            // changed, but listed in the accept file
+    bool faint = false;               // not the same, and has little in common that says where it is from
 };
 
 // One copy of one library.

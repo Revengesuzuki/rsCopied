@@ -18,7 +18,7 @@ runs:
         FOLDER: ${{ inputs.path }}
       run: |
         set -euo pipefail
-        version=0.5.0
+        version=1.0.0
         case "$RUNNER_OS-$RUNNER_ARCH" in
           Linux-X64) package=rscopied-$version-linux-x64.tar.gz ;;
           Windows-X64) package=rscopied-$version-windows-x64.zip ;;
@@ -37,8 +37,8 @@ runs:
             grep -F "  $package" SHA256SUMS | $sum -c --quiet -
             case "$package" in
               # Git Bash has no unzip, and its tar cannot read zip files.
-              *.zip) "${SYSTEMROOT//\\//}/System32/tar.exe" xf "$package" ;;
-              *) tar xzf "$package" ;;
+              *.zip) "${SYSTEMROOT//\\//}/System32/tar.exe" xf "$package" --strip-components=1 ;;
+              *) tar xzf "$package" --strip-components=1 ;;
             esac
           )
           mv "$dir.part" "$dir"
