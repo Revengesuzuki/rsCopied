@@ -30,7 +30,14 @@ def archives(lib):
     if "archives" not in lib:
         return []
     with open(os.path.join(HERE, "..", "data", "archives", lib["archives"]), encoding="utf-8") as f:
-        return [line.split() for line in f]
+        rows = [line.split() for line in f]
+    out = []
+    for label, day, url in rows:
+        if url[0] == "=":
+            out += [[label, day, u] for l, _, u in out if l == url[1:]]
+        else:
+            out.append([label, day, url])
+    return out
 
 
 def slug(url):
