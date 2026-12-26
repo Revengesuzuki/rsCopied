@@ -1,11 +1,11 @@
 # Working notes
 
-State on 26 December 2026, with 1.0.2. Findings in other people's projects are left out on purpose: they are not written down in this repository.
+State on 26 December 2026, with 1.0.3. Findings in other people's projects are left out on purpose: they are not written down in this repository.
 
 ## Where things stand
 
-- 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 and 1.0.2 fix its data. It knows 105 libraries and has packages for macOS, x64 Linux and x64 Windows.
-- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9.
+- 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 to 1.0.3 fix its data. It knows 109 libraries and has packages for macOS, x64 Linux and x64 Windows.
+- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10.
 
 | Set | How it was chosen | Files | As upstream | Other comments | Changed | Made by the build | Holds library code |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -18,8 +18,17 @@ State on 26 December 2026, with 1.0.2. Findings in other people's projects are l
 | 7 | the next 60 by that rule | 18,195 | 532 | 1 | 60 | 0 | 13 |
 | 8 | the next 60 by that rule | 19,646 | 639 | 0 | 28 | 0 | 1 |
 | 9 | the next 60 by that rule | 11,549 | 350 | 2 | 12 | 0 | 2 |
+| 10 | the next 60 by that rule | 25,119 | 1,003 | 221 | 39 | 11 | 3 |
 
-Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105. `tools/verify.py` finds nothing wrong in sets 5 to 9 and in the 156 older projects.
+Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105, set 10 with 109. `tools/verify.py` finds nothing wrong in sets 5 to 10 and in the 156 older projects.
+
+What was wrong before 1.0.3:
+
+- Six of 45 changed files in set 10 were false alarms. Five were `pnglibconf.h`, into which libpng's build writes the version of zlib. It is `built` now, and so is `jconfig.h` of libjpeg. Of 40 random copies each, 12 and 17 had been called changed. The sixth was `mozzconf.h`, which Chromium's zlib has from Mozilla (20 of 40 copies).
+- Libraries were blamed for the code they started from. `dtoa_milo.h` was called a changed RapidJSON in 32 of 40 copies. FiniteStateEntropy was called a changed zstd. klib's files are older than its repository: 13 of 40 copies of `ksort.h` and 12 of `kstring.c` are the ones from SAMtools or HTSlib. All of these are libraries of their own now, and so is Nonius. zstd's own trees from 0.1.0 to 1.5.6 are still all zstd.
+- `anet.c` from Redis is `borrowed` for hiredis, `kdtree_single_index.h` from FLANN for nanoflann, `dragonbox.h` for fmt and Atmel's chip headers for FreeRTOS.
+- A file "held code" of zlib-ng or Expat because both have a table that is the same everywhere, for example the one for CRC-32. For a file that is mostly something else, ten telling statements in common have to be more than numbers now.
+- rsCopied ran on 85 more repositories that libraries take code from, and on 3,263 random copies of about 90 different files. Redis's `dict.c`, `adlist.c`, `ae.c`, `intset.c`, `zmalloc.c`, `quicklist.c`, `rax.c` and `listpack.c` are not blamed on any library, so Redis did not become an entry.
 
 What was wrong before 1.0.2:
 
@@ -85,7 +94,8 @@ Dates: development until 20 January 2027, only checks and bug fixes from 21 Janu
 - If a library and a project both took a file from a third place, the library is named as the source. Seen with number formatting code, CRC code for POWER and a list of HTTP status texts. If upstream has that code in a file of its own, `borrowed` helps.
 - Local edits in files marked `built`, made from an `.in` file, or older or newer than the data do not fail the check.
 - The data will age. A copy newer than the data is recognised only if the file states its version.
-- FiniteStateEntropy is by the author of zstd and shares files with it. A copy is called a changed zstd. So is Nonius for Catch2 with `--all`.
+- FiniteStateEntropy and zstd have files in common. If only one of them is in a project, zstd is not always the one that is named.
+- Edits in `pnglibconf.h` and `jconfig.h` are not reported, not even if somebody made them by hand.
 - A library rewritten in another style, such as Lua 3.1 turned into C++, is mostly "holds library code".
 - The macOS program is not notarized.
 - A formatter that breaks a macro over several lines adds backslashes, so such a file is "with other comments" even if the comments are the same.
@@ -122,7 +132,7 @@ python3 tools/trees.py build/rscopied cache
 python3 tools/copies.py build/rscopied miniz-copies miniz.c
 ```
 
-`pick.py` and `copies.py` ask GitHub through `gh`. The same searches work in a browser: `api.github.com/search/repositories` answers 10 requests a minute without a login, and the code search page returns JSON with the headers `Accept: application/json` and `X-Requested-With: XMLHttpRequest`.
+`pick.py` and `copies.py` ask GitHub through `gh`. The same searches work in a browser: `api.github.com/search/repositories` answers 10 requests a minute without a login (all of step 1 takes 215 requests), and the code search page returns JSON with the headers `Accept: application/json` and `X-Requested-With: XMLHttpRequest`.
 
 `tools/measured.txt` holds hashes of the projects used so far. `pick.py` skips them; add the hashes it prints when a set is done.
 
