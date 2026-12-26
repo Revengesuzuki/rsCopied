@@ -557,7 +557,11 @@ private:
         store(batch);
     }
 
+    // An old version whose download is gone is kept in a folder next to the recipes.
+    static bool kept(const std::string& url) { return url.find("://") == std::string::npos; }
+
     void download(const std::string& url) const {
+        if (kept(url)) return;
         fs::path dir = cache_ / slug(url);
         if (fs::exists(dir)) return;
         fs::path part = dir.string() + ".part";
@@ -604,15 +608,16 @@ private:
 
         std::map<std::string, std::string> last;
         for (const auto& [label, date, url] : rows) {
-            fs::path dir = cache_ / slug(url);
+            fs::path dir = kept(url) ? recipes_ / url : cache_ / slug(url);
+            const std::string home = kept(url) ? "https://github.com/Revengesuzuki/rsCopied/blob/main/data/" + url : url;
             std::int32_t day = parse_day(date), rel = -1;
             for (std::size_t i = 0; i < lib_.releases.size(); ++i)
                 if (lib_.releases[i].label == label) rel = static_cast<std::int32_t>(i);
-            if (rel < 0) rel = add_release(url, label, day);
+            if (rel < 0 && label != "-") rel = add_release(home, label, day);
             // Most archives hold one folder with everything in it.
             fs::directory_iterator top(dir), none;
             fs::path in_it = top != none && top->is_directory() ? top->path() : dir;
-            if (top != none && ++top != none) in_it = dir;
+            if (kept(url) || (top != none && ++top != none)) in_it = dir;
             // In the same order on every machine.
             std::vector<std::string> paths;
             for (const auto& e : fs::recursive_directory_iterator(in_it))
@@ -621,13 +626,14 @@ private:
             for (std::string& path : paths) {
                 const fs::path at = in_it / path;
                 if (!std::regex_search(path, r_.files)) continue;
-                std::string key = "archive " + label + " " + path;
+                std::string key = "archive " + url + " " + path;
                 store(key, at.filename().string(), read_file(at));
                 for (const auto& [re, to] : r_.archive_maps) path = std::regex_replace(path, re, to);
                 path = usual_path(path);
                 // Git may have the release, but only this download has the file.
-                bool link = fs::exists(dir / "single") || lib_.releases[rel].tag != url;
-                events_[path].push_back({key, last[path], "", day, rel, link ? url : ""});
+                bool link = fs::exists(dir / "single") || rel < 0 || lib_.releases[rel].tag != home;
+                std::string page = kept(url) ? home + "/" + at.lexically_relative(dir).generic_string() : link ? home : "";
+                events_[path].push_back({key, last[path], "", day, rel, page});
                 last[path] = key;
             }
         }

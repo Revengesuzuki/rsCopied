@@ -20,8 +20,8 @@ Update that folder without knowing about line 191 and the patch is gone. The ver
 Each [release](https://github.com/Revengesuzuki/rsCopied/releases) has a package for macOS, x64 Linux and x64 Windows. It holds the program and the library data, so there is nothing to install:
 
 ```sh
-tar xzf rscopied-1.0.0-linux-x64.tar.gz
-rscopied-1.0.0/rscopied path/to/your/project
+tar xzf rscopied-1.0.1-linux-x64.tar.gz
+rscopied-1.0.1/rscopied path/to/your/project
 ```
 
 On Windows, unpack the zip file and run `rscopied.exe` the same way. The program reads the C and C++ files in the folder, changes none of them and does not use the network.
@@ -54,11 +54,13 @@ cmsis: CMSIS-Core older than 4.3.0
 1 C/C++ file looked at, 1 library copy found, 0 changed files, 1 too old to compare. Known: 102 libraries, data from 2026-12-26.
 ```
 
+A few old versions of utfcpp, stb_image and stb_truetype that their authors no longer offer were taken from copies in other projects. They are in `data/old`, and [docs/NOTES.md](docs/NOTES.md) says how they were checked.
+
 ## In GitHub Actions
 
 ```yaml
 - uses: actions/checkout@v6
-- uses: Revengesuzuki/rsCopied@v1.0.0
+- uses: Revengesuzuki/rsCopied@v1.0.1
   with:
     path: .
 ```
@@ -147,4 +149,4 @@ Libraries are described in [`data/libraries.txt`](data/libraries.txt): where the
 
 ## License
 
-GPL-3.0-or-later. See [LICENSE](LICENSE) and [NOTICE](NOTICE), which keeps the author's name and the project link with every copy. The library data holds hashes, not source text.
+GPL-3.0-or-later. See [LICENSE](LICENSE) and [NOTICE](NOTICE), which keeps the author's name and the project link with every copy. The library data holds hashes, not source text. The files in `data/old` keep the licenses of their authors.

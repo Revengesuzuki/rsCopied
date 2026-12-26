@@ -18,7 +18,7 @@ import re
 import subprocess
 import sys
 
-from common import archives, findings, git, recipes, slug
+from common import HERE, archives, findings, git, recipes, slug
 
 CACHE, PROJECTS, RESULTS = sys.argv[1:4]
 LIBS = recipes()
@@ -56,7 +56,8 @@ def show(lib, rev, path):
 def downloads(lib, name):
     """Label and text of every file called name in a library's archives."""
     for label, _, url in archives(LIBS[lib]):
-        for f in glob.glob(os.path.join(CACHE, slug(url), "**", name), recursive=True):
+        folder = os.path.join(CACHE, slug(url)) if "://" in url else os.path.join(HERE, "..", "data", url)
+        for f in glob.glob(os.path.join(folder, "**", name), recursive=True):
             with open(f, "rb") as b:
                 yield label, b.read()
 
@@ -126,7 +127,7 @@ def sources(lib, m):
         out.append(show(lib, link["rev"] or link["rev2"], link["path"] or link["path2"]))
     if m["commit"]:
         out += [show(lib, m["commit"], p) for p in (path, name)]
-    out += [text for label, text in downloads(lib, name) if label == version]
+    out += [text for label, text in downloads(lib, name) if label in (version, "-")]
     return [b for b in out if b]
 
 

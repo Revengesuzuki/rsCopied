@@ -335,7 +335,12 @@ void test_copies() {
     std::string fanned = core11;
     replace(fanned, "value * 48;", "value * 47;");
     write(fan.dir / "vendor/core.c", fanned);
-    write(fan.dir / "fan.c", code("fan", 9));
+    write(fan.dir / "fan.c", "#define FAN_VERSION \"1.0\"\n" + code("fan", 9));
+    // Its first version is older than the repository. Only copies of it are left, and it has no releases.
+    std::string old_fan = "#define FAN_VERSION \"0.9\"\n" + code("fan", 9);
+    replace(old_fan, "total_8 + 8;", "total_8 + 7;");
+    write(work / "recipes/old/fan-0.9/fan.c", old_fan);
+    write(work / "recipes/archives/fan.txt", "- 2019-04-05 old/fan-0.9\n");
     fan.git("init -q -b main");
     fan.commit("2022-03-01");
 
@@ -349,7 +354,7 @@ void test_copies() {
               "join both/pair.c\n  show core.c\n  line #define TINY_PAIR 1\n  maybe config.c\n  maybe core.c\n  part extra.c\n"
               "join split/half.c\n  border // ----\n  erase \"static \"\n  line #include \"tiny.h\"\n  inside core.c\n"
               "git " + url_of(ports.dir) + "\nbrowse https://ports.example.invalid/{tag}/{path}\n"
-              "library fan\nhome x\ngit " + url_of(fan.dir) + "\nfiles ^(vendor/core|fan)\\.c$\ntheirs ^vendor/\nbrowse x/{path}\n");
+              "library fan\nhome x\ngit " + url_of(fan.dir) + "\nfiles ^(vendor/core|fan)\\.c$\ntheirs ^vendor/\narchives fan.txt\nversion fan.c define FAN_VERSION\nbrowse x/{path}\n");
     Result b = run(q(builder) + " --recipes " + q(work / "recipes/libraries.txt") + " --cache " + q(work / "cache") +
                    " --out " + q(work / "tiny.dat"));
     check(b.code == 0, "the data builds: " + b.out);
@@ -464,6 +469,15 @@ void test_copies() {
     write(project("fan") / "vendor/core.c", core11);
     r = scan(project("fan"));
     check(r.code == 0 && r.has("vendor: tiny 1.1"), "without any edit: " + r.out);
+
+    write(project("kept") / "fan.c", old_fan);
+    r = scan(project("kept"));
+    check(r.code == 0 && r.has(".: fan 0.9\n") && r.has("1 as upstream"), "a version from before the repository: " + r.out);
+    replace(old_fan, "value * 307", "value * 308");
+    write(project("kept") / "fan.c", old_fan);
+    r = scan(project("kept"));
+    check(r.code == 1 && r.has("fan.c: changed, compared with 0.9\n") && r.has("/data/old/fan-0.9/fan.c\n"),
+          "an edit in a version from before the repository: " + r.out);
 
     std::string other_port = port;
     replace(other_port, "value * 307", "value * 308");

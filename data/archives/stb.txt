@@ -1,0 +1,6 @@
+- 2009-06-24 old/stb_truetype-0.3
+- 2010-08-16 old/stb_image-1.29
+- 2011-06-11 old/stb_image-1.30
+- 2011-06-19 old/stb_image-1.31
+- 2011-12-09 old/stb_truetype-0.5
+- 2012-07-24 old/stb_truetype-0.6c

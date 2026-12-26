@@ -1,2 +1,3 @@
 * text=auto eol=lf
 tools/*.py linguist-vendored
+data/old/** linguist-vendored
