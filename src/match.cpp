@@ -397,7 +397,8 @@ Scan Matcher::scan(const fs::path& root) const {
             if (n >= 20 || (named && n >= 5 && n * 2 >= telling.all) || outside.count(at)) order.push_back({n, at});
         }
         if (order.empty()) return;
-        std::sort(order.begin(), order.end(), [](auto& a, auto& b) { return b.first < a.first; });
+        // If two libraries have the same file, the first in the list goes first.
+        std::stable_sort(order.begin(), order.end(), [](auto& a, auto& b) { return b.first < a.first; });
         if (exact)
             order.erase(std::find_if(order.begin(), order.end(), [](auto& o) { return o.first != UINT32_MAX; }), order.end());
         else if (order.size() > 6)
