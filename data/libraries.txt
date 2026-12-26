@@ -69,6 +69,23 @@ borrowed ^mozzconf\.h$
 version zlib.h define ZLIB_VERSION
 browse https://chromium.googlesource.com/chromium/src/third_party/zlib/+/{tag}/{path}
 
+# Many of the changes in Chromium's zlib and in zlib-ng come from this fork.
+library zlib (Intel)
+home https://github.com/jtkukunas/zlib
+git https://github.com/jtkukunas/zlib
+fork
+files ^((contrib/([^/]+|vstudio/vc70_32)|test|examples)/)?[^/]+\.[ch](\.in)?$
+version zlib.h define ZLIB_VERSION
+browse https://github.com/jtkukunas/zlib/blob/{tag}/{path}
+
+library zlib (Cloudflare)
+home https://github.com/cloudflare/zlib
+git https://github.com/cloudflare/zlib
+fork
+files ^((contrib/([^/]+|vstudio/vc70_32)|test|examples)/)?[^/]+\.[ch](\.in)?$
+version zlib.h define ZLIB_VERSION
+browse https://github.com/cloudflare/zlib/blob/{tag}/{path}
+
 library zlib-ng
 home https://github.com/zlib-ng/zlib-ng
 git https://github.com/zlib-ng/zlib-ng
@@ -88,6 +105,8 @@ git https://github.com/facebook/zstd
 tags ^v(?!0\.0\.29$)(\d[\d.]*)$
 files ^(lib|dictBuilder|zlibWrapper|contrib/linux-kernel)/.*\.[ch]$|^contrib/seekable_format/[^/]+\.[ch]$|^programs/dibio\.[ch]$
 theirs (^|/)divsufsort[^/]*$
+# libdivsufsort's.
+borrowed (^|/)(sssort|trsort)\.c$
 version zstd.h define ZSTD_VERSION_MAJOR,ZSTD_VERSION_MINOR,ZSTD_VERSION_RELEASE
 browse https://github.com/facebook/zstd/blob/{tag}/{path}
 
@@ -130,7 +149,7 @@ library miniz
 home https://github.com/richgel999/miniz
 git https://github.com/richgel999/miniz
 tags ^v?(\d.*)$
-files ^miniz[^/]*\.[ch]$
+files ^(miniz[^/]*|tinfl)\.[ch]$
 version * define MZ_VERSION
 browse https://github.com/richgel999/miniz/releases/tag/{tag}
 browse-commit https://github.com/richgel999/miniz/tree/{tag}
@@ -241,6 +260,14 @@ version lua.h after define LUA_RELEASE	"Lua
 browse {tag}
 browse-commit https://github.com/lua/lua/blob/{tag}/{path}
 
+library LuaJIT
+home https://luajit.org
+git https://github.com/LuaJIT/LuaJIT
+files ^(src|dynasm)/(host/)?[^/]+\.[ch]$
+# Doug Lea's malloc.
+borrowed ^src/lj_alloc\.c$
+browse https://github.com/LuaJIT/LuaJIT/blob/{tag}/{path}
+
 library cJSON
 home https://github.com/DaveGamble/cJSON
 git https://github.com/DaveGamble/cJSON
@@ -256,6 +283,8 @@ tags ^v(\d.*)$
 files ^(single_)?include/nlohmann/(?!thirdparty/).*\.hpp$|^src/json\.hpp$|^develop/(?!thirdparty/).*\.hpp$|^tests/abi/include/.*\.hpp$
 map ^src/json\.hpp$ => single_include/nlohmann/json.hpp
 map ^develop/(.*)$ => include/nlohmann/$1
+# Alexander Bolz's Grisu2.
+borrowed /detail/conversions/to_chars\.hpp$
 version * define NLOHMANN_JSON_VERSION_MAJOR,NLOHMANN_JSON_VERSION_MINOR,NLOHMANN_JSON_VERSION_PATCH
 browse https://github.com/nlohmann/json/blob/{tag}/{path}
 
@@ -624,6 +653,8 @@ git https://github.com/freetype/freetype
 tags ^VER-(\d[\d-]*)$
 files ^(src|include|builds|devel)/(?!base/md5\.|autofit/hb-|tools/).*\.[ch]$|^builds/unix/ftconfig\.(h\.)?in$
 theirs ^src/gzip/(?!ftgzip\.)
+# The X Window System's.
+borrowed ^src/pcf/pcfutil\.[ch]$
 version freetype.h define FREETYPE_MAJOR,FREETYPE_MINOR,FREETYPE_PATCH
 browse https://github.com/freetype/freetype/blob/{tag}/{path}
 
@@ -636,6 +667,8 @@ files ^(src/|java/)?(?!md5|config\.)[a-z][a-z0-9_-]*\.([ch]|cxx)(\.in)?$|^(simd|
 map ^src/([^/]+)$ => $1
 # The settings for one computer, written by the build or by hand.
 built ^jconfig\.h$
+# Ghostscript's.
+borrowed ^ansi2knr\.c$
 browse https://github.com/libjpeg-turbo/libjpeg-turbo/blob/{tag}/{path}
 
 library GLM
@@ -659,6 +692,8 @@ home https://github.com/gabime/spdlog
 git https://github.com/gabime/spdlog
 tags ^v(\d.*)$
 files ^include/spdlog/(?!fmt/bundled/).*\.h$|^src/[^/]+\.cpp$|^tests/test_sink\.h$
+# Dmitry Vyukov's queue.
+borrowed ^include/spdlog/details/mpmc_bounded_q(ueue)?\.h$
 version version.h define SPDLOG_VER_MAJOR,SPDLOG_VER_MINOR,SPDLOG_VER_PATCH
 browse https://github.com/gabime/spdlog/blob/{tag}/{path}
 
@@ -675,7 +710,8 @@ home https://simdjson.org
 git https://github.com/simdjson/simdjson
 tags ^v(\d.*)$
 files ^singleheader/simdjson\.(h|cpp)$|^(include|src|benchmark/linux)/.*\.(h|cpp)$
-borrowed ^include/simdjson/nonstd/string_view\.hpp$
+# string-view-lite, PyTorch's list of processors, Alexander Bolz's Grisu2 and an old dirent.
+borrowed ^include/simdjson/nonstd/string_view\.hpp$|/isadetection\.h$|^src/to_chars\.cpp$|^include/simdjson/dirent_portable\.h$
 version simdjson.h define SIMDJSON_VERSION
 browse https://github.com/simdjson/simdjson/blob/{tag}/{path}
 
@@ -684,6 +720,9 @@ home https://github.com/syoyo/tinyexr
 git https://github.com/syoyo/tinyexr
 tags ^v(\d.*)$
 files ^(tinyexr|exr_reader)\.(h|hh|cc)$
+# It holds miniz.
+borrowed ^miniz\.c$
+archives tinyexr.txt
 browse https://github.com/syoyo/tinyexr/blob/{tag}/{path}
 
 library Snappy
@@ -845,8 +884,8 @@ home https://github.com/FreeRTOS/FreeRTOS-Kernel
 git https://github.com/FreeRTOS/FreeRTOS-Kernel
 tags ^V(?!10\.3\.0-k)(\d[\d.]*(?:-LTS-Patch-\d+)?)(?:-kernel-only)?$
 files ^(FreeRTOS/Source/|Source/)?((croutine|event_groups|list|queue|stream_buffer|tasks|timers)\.c|(include|portable)/(?!.*CMakeFiles).*\.(c|h|inc))$|^(CCRH|CCS|Cadence|GCC|GHS|IAR|RISC-V_RV32_MPU|TI|Tasking|Z88DK)/.*\.(c|h|inc)$|^(FreeRTOS/)?Demo/.*/(FreeRTOS_Source/portable/.*|heap_\d|ioat91sam7x\d+|iodefine_RL78\w*)\.[ch]$
-# Atmel's headers for the chips.
-borrowed /(lib_|io)?(AT91SAM7|at91sam7)[^/]*\.[ch]$
+# Atmel's headers for the chips and Cadence's code for Xtensa.
+borrowed /(lib_|io)?(AT91SAM7|at91sam7)[^/]*\.[ch]$|/xtensa_[a-z_]+\.[ch]$
 map ^(?:FreeRTOS/)?Source/(.*)$ => $1
 map ^portable/ThirdParty/(Community|Partner)-Supported-Ports/ => portable/ThirdParty/
 map ^(CCRH|CCS|Cadence|GCC|GHS|IAR|RISC-V_RV32_MPU|TI|Tasking|Z88DK)/ => portable/ThirdParty/$1/
@@ -898,6 +937,15 @@ files ^(hidapi|linux|libusb|mac|windows|winrt|netbsd|freebsd|src/core)/[^/]+\.(c
 version hidapi.h define HID_API_VERSION_MAJOR,HID_API_VERSION_MINOR,HID_API_VERSION_PATCH
 browse https://github.com/libusb/hidapi/blob/{tag}/{path}
 
+library HIDAPI (SDL)
+home https://github.com/libsdl-org/SDL
+git https://github.com/libsdl-org/SDL
+fork
+tags ^(?:pre)?release-(\d[\d.]*)$
+files ^src/hidapi/(hidapi|linux|libusb|mac|windows|android|ios)/[^/]+\.(c|cpp|h|m)$
+map ^src/hidapi/ => 
+browse https://github.com/libsdl-org/SDL/blob/{tag}/{path}
+
 library log.c
 home https://github.com/rxi/log.c
 git https://github.com/rxi/log.c
@@ -934,11 +982,30 @@ browse https://github.com/samtools/htslib/blob/{tag}/{path}
 git https://github.com/samtools/samtools
 browse https://github.com/samtools/samtools/blob/{tag}/{path}
 
+library klib (BWA)
+home https://github.com/lh3/bwa
+git https://github.com/lh3/bwa
+fork
+tags ^(?:v|bwa-)?(0\.\d+\.\d+a?)$
+files ^k(btree|hash|open|seq|sort|string|sw|thread|vec)\.[ch]$
+browse https://github.com/lh3/bwa/blob/{tag}/{path}
+
+library klib (minimap2)
+home https://github.com/lh3/minimap2
+git https://github.com/lh3/minimap2
+fork
+tags ^v(\d.*)$
+files ^k(alloc|dq|etopt|hash|rmq|seq|sort|thread|vec)\.[ch]$
+browse https://github.com/lh3/minimap2/blob/{tag}/{path}
+
 library Eigen
 home https://gitlab.com/libeigen/eigen
 git https://gitlab.com/libeigen/eigen
 tags ^(\d+\.\d+\.\d+)$
 files ^(Eigen|unsupported/Eigen|bench|blas|lapack|disabled)/.*\.(h|hh|inc|cpp)$
+# Intel's header for LAPACK, and COLAMD, which Eigen_Colamd.h is made from.
+borrowed /lapacke(_mangling)?\.h$|^colamd\.c$
+archives eigen.txt
 version Macros.h define EIGEN_WORLD_VERSION,EIGEN_MAJOR_VERSION,EIGEN_MINOR_VERSION
 browse https://gitlab.com/libeigen/eigen/-/blob/{tag}/{path}
 
@@ -948,6 +1015,7 @@ git https://github.com/bblanchon/ArduinoJson
 tags ^v(\d.*)$
 files ^((src|include)/.*|JsonGenerator/[^/]+|JsonParser/[^/]+|Json[^/]+)\.(h|hpp|cpp|ipp)$
 map ^(Json[^/]+)$ => JsonParser/$1
+theirs ^JsonParser/jsmn\.(cpp|h)$
 version version.hpp define ARDUINOJSON_VERSION
 browse https://github.com/bblanchon/ArduinoJson/blob/{tag}/{path}
 
@@ -1001,7 +1069,9 @@ browse https://github.com/cameron314/concurrentqueue/blob/{tag}/{path}
 library MurmurHash
 home https://github.com/aappleby/smhasher
 git https://github.com/aappleby/smhasher
-files ^(src/)?(MurmurHash[^/]*|PMurHash)\.(c|cpp|h)$
+files ^(src/)?MurmurHash[^/]*\.(c|cpp|h)$
+# Shane Day's.
+borrowed ^(src/)?PMurHash\.[ch]$
 map ^([^/]+)$ => src/$1
 browse https://github.com/aappleby/smhasher/blob/{tag}/{path}
 
