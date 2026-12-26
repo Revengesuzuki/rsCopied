@@ -10,7 +10,7 @@ thirdparty/zlib: zlib 1.2.11 (2017-01-15)
   thirdparty/zlib/inflate.c: changed, compared with 1.2.11
     191: added  if (windowBits > 0 && windowBits < 9) windowBits = 9;
     upstream: https://github.com/madler/zlib/blob/v1.2.11/inflate.c
-26 C/C++ files looked at, 1 library copy found, 1 changed file. Known: 105 libraries, data from 2026-12-26.
+26 C/C++ files looked at, 1 library copy found, 1 changed file. Known: 109 libraries, data from 2026-12-26.
 ```
 
 Update that folder without knowing about line 191 and the patch is gone. The version number in the header does not help: a copy that calls itself 1.2.11 may already have a later fix.
@@ -20,8 +20,8 @@ Update that folder without knowing about line 191 and the patch is gone. The ver
 Each [release](https://github.com/Revengesuzuki/rsCopied/releases) has a package for macOS, x64 Linux and x64 Windows. It holds the program and the library data, so there is nothing to install:
 
 ```sh
-tar xzf rscopied-1.0.2-linux-x64.tar.gz
-rscopied-1.0.2/rscopied path/to/your/project
+tar xzf rscopied-1.0.3-linux-x64.tar.gz
+rscopied-1.0.3/rscopied path/to/your/project
 ```
 
 On Windows, unpack the zip file and run `rscopied.exe` the same way. The program reads the C and C++ files in the folder, changes none of them and does not use the network.
@@ -51,7 +51,7 @@ cmsis: CMSIS-Core older than 4.3.0
   1 file: 0 as upstream, 1 too old to compare
   21 later releases, latest 6.4.0 (2026-10-08)
   cmsis/core_cm3.h: states version 1.30, older than any known (4.10)
-1 C/C++ file looked at, 1 library copy found, 0 changed files, 1 too old to compare. Known: 105 libraries, data from 2026-12-26.
+1 C/C++ file looked at, 1 library copy found, 0 changed files, 1 too old to compare. Known: 109 libraries, data from 2026-12-26.
 ```
 
 A few old versions of utfcpp, stb_image and stb_truetype that their authors no longer offer were taken from copies in other projects. They are in `data/old`, and [docs/NOTES.md](docs/NOTES.md) says how they were checked.
@@ -60,7 +60,7 @@ A few old versions of utfcpp, stb_image and stb_truetype that their authors no l
 
 ```yaml
 - uses: actions/checkout@v6
-- uses: Revengesuzuki/rsCopied@v1.0.2
+- uses: Revengesuzuki/rsCopied@v1.0.3
   with:
     path: .
 ```
@@ -98,17 +98,17 @@ If a copy was changed and another file could not be read, the exit code is 1 and
 
 | Used for | Libraries |
 |---|---|
-| Compression | Brotli, bzip2, lz4, LZMA SDK, miniz, Snappy, zlib, zlib-ng, zstd, and Chromium's version of zlib |
+| Compression | Brotli, bzip2, FiniteStateEntropy, lz4, LZMA SDK, miniz, Snappy, zlib, zlib-ng, zstd, and Chromium's version of zlib |
 | Images and fonts | FreeType, libjpeg-turbo, libpng, libwebp, LodePNG, nanosvg, stb_image_resize, tinyexr |
 | Sound | dr_libs, KISS FFT, miniaudio, minimp3 |
-| Text and data | ArduinoJson, cJSON, Expat, fast_float, fmt, Jansson, jsmn, JsonCpp, Nanopb, nlohmann/json, Parson, PicoJSON, pugixml, RapidJSON, simdjson, stb_sprintf, tinyformat, tinyxml2, toml++, utfcpp, yaml-cpp, yyjson |
+| Text and data | ArduinoJson, cJSON, dtoa-benchmark, Expat, fast_float, fmt, Jansson, jsmn, JsonCpp, Nanopb, nlohmann/json, Parson, PicoJSON, pugixml, RapidJSON, simdjson, stb_sprintf, tinyformat, tinyxml2, toml++, utfcpp, yaml-cpp, yyjson |
 | Settings and command lines | CLI11, cxxopts, inih, linenoise |
-| Tests and logs | Catch2, doctest, Easylogging++, GoogleTest, log.c, munit, spdlog, Unity Test |
+| Tests and logs | Catch2, doctest, Easylogging++, GoogleTest, log.c, munit, Nonius, spdlog, Unity Test |
 | Hardware and networks | CMSIS-Core, cpp-httplib, ENet, FreeRTOS, HIDAPI, http-parser, lwIP, Mongoose, ppp |
 | Math and geometry | earcut.hpp, Eigen, GLM, MikkTSpace, nanoflann, poly2tri, and Blender's version of MikkTSpace |
 | 3D and interface | cgltf, Dear ImGui, GLFW, ImGuizmo, ImPlot, meshoptimizer, Nuklear, sokol, tinygltf, tinyobjloader |
 | Hashes and ciphers | BLAKE3, Monocypher, MurmurHash, tiny-AES-c, xxHash, and the Linux kernel's version of xxHash |
-| Other | concurrentqueue, dirent, Hedley, hiredis, klib, Lemon, Lua, magic_enum, MinHook, pybind11, readerwriterqueue, sds, SQLite, stb, TinyCThread, TLSF, uthash |
+| Other | concurrentqueue, dirent, Hedley, hiredis, klib, Lemon, Lua, magic_enum, MinHook, pybind11, readerwriterqueue, sds, SQLite, stb, TinyCThread, TLSF, uthash, and HTSlib's version of klib |
 
 `rscopied --list` prints them with the newest version in your data. A copy of anything else is not reported at all, so "no library copy found" means none of these.
 
@@ -120,7 +120,7 @@ If a library and your project both took a file from a third place, the library i
 
 Edits are found by statement. A change inside a comment is not listed, and a long macro counts as one statement.
 
-Your own edits are not found in a file that was made from an `.in` file or by a generator, nor in one that is too old or too new to compare. Such files do not fail the check. In GitHub Actions the second kind gets a warning.
+Your own edits are not found in a file that was made from an `.in` file or by a generator or that holds build settings, such as `jconfig.h`, nor in one that is too old or too new to compare. Such files do not fail the check. In GitHub Actions the second kind gets a warning.
 
 A changed file that has fewer than ten telling statements in common with a library is only reported next to another file of that library. A class of six lines looks the same everywhere.
 
