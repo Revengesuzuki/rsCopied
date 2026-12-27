@@ -1,4 +1,4 @@
-# rsCopied
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/images/art/banner-light.webp"><img width="100%" src="docs/images/art/banner-dark.webp" alt="rsCopied. A butterfly with one spot replaced by a sewn-on patch."></picture>
 
 Somebody pasted zlib into your project years ago. rsCopied tells you which zlib it was and which lines have been edited since. It knows zlib and 118 other libraries that people paste into C and C++ projects, and the edited copies of them in 13 bigger projects such as LVGL and CPython.
 
@@ -13,9 +13,15 @@ thirdparty/zlib: zlib 1.2.11 (2017-01-15)
 26 C/C++ files looked at, 1 library copy found, 1 changed file. Known: 132 libraries, data from 2026-12-26.
 ```
 
+The 132 in the last line are those 119 libraries and 13 projects.
+
 Update that folder without knowing about line 191 and the patch is gone. The version number in the header does not help: a copy that calls itself 1.2.11 may already have a later fix.
 
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/images/art/how-light.webp"><img width="100%" src="docs/images/art/how-dark.webp" alt="Three steps. Somebody pasted a library in years ago. rsCopied compares it with the original releases. You get the version and the edited lines."></picture>
+
 ## Try it
+
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/images/art/install-light.webp"><img align="right" width="110" src="docs/images/art/install-dark.webp" alt=""></picture>
 
 Each [release](https://github.com/Revengesuzuki/rsCopied/releases) has a package for macOS, x64 Linux and x64 Windows. It holds the program and the library data, so there is nothing to install:
 
@@ -27,6 +33,8 @@ rscopied-1.0.5/rscopied path/to/your/project
 On Windows, unpack the zip file and run `rscopied.exe` the same way. The program reads the C and C++ files in the folder, changes none of them and does not use the network.
 
 The macOS program runs on Apple silicon and Intel. It is not notarized by Apple, so macOS may refuse to open it if you downloaded it with a browser.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/images/art/divider-light.webp"><img width="100%" src="docs/images/art/divider-dark.webp" alt=""></picture>
 
 ## How a file is judged
 
@@ -58,6 +66,8 @@ A few old versions of utfcpp, stb_image and stb_truetype that their authors no l
 
 ## In GitHub Actions
 
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/images/art/action-light.webp"><img align="right" width="110" src="docs/images/art/action-dark.webp" alt=""></picture>
+
 ```yaml
 - uses: actions/checkout@v6
 - uses: Revengesuzuki/rsCopied@v1.0.5
@@ -80,6 +90,8 @@ The first part is a hash of the code. If someone edits `inflate.c` again, it no 
 
 ## Options
 
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/images/art/use-light.webp"><img align="right" width="110" src="docs/images/art/use-dark.webp" alt=""></picture>
+
 ```
 rscopied [--data FILE] [--all] [--json | --github | --accept | --list] [folder]
 ```
@@ -93,6 +105,8 @@ rscopied [--data FILE] [--all] [--json | --github | --accept | --list] [folder]
 | 2 | something could not be checked, or the program could not run |
 
 If a copy was changed and another file could not be read, the exit code is 1 and the file is listed as not checked.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/images/art/divider-light.webp"><img width="100%" src="docs/images/art/divider-dark.webp" alt=""></picture>
 
 ## Libraries it knows
 
@@ -118,6 +132,8 @@ The last row is for copies that did not come from the library itself. LVGL, for 
 SQLite is known as the single-file download since 3.5.2 and as separate source files since the beginning. Its generated files are known from 3.5.2 on, and from 2.8.17.
 
 ## What it does not see
+
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/images/art/limits-light.webp"><img align="right" width="110" src="docs/images/art/limits-dark.webp" alt=""></picture>
 
 If a library and your project both took a file from a third place, the library is named as the source.
 
@@ -151,5 +167,7 @@ build/rscopied-build --recipes data/libraries.txt --cache cache --out build/rsco
 Libraries are described in [`data/libraries.txt`](data/libraries.txt): where the history is, which files matter and where the version is written. The top of the file explains the lines. `rscopied-build --only NAME` builds the data for one of them. [`docs/NOTES.md`](docs/NOTES.md) says how the findings are checked and what is still missing.
 
 ## License
+
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/images/art/license-light.webp"><img align="right" width="110" src="docs/images/art/license-dark.webp" alt=""></picture>
 
 GPL-3.0-or-later. See [LICENSE](LICENSE) and [NOTICE](NOTICE), which keeps the author's name and the project link with every copy. The library data holds hashes, not source text. The files in `data/old` keep the licenses of their authors.
