@@ -670,6 +670,7 @@ void test_copies() {
     for (const char* f : {"keys.c", "table.c", "big.c", "lock.h"}) write(project("overlay") / f, read(up.dir / f));
     r = scan(project("overlay"));
     check(r.code == 0 && r.has("spin 3.0 (2022-06-01) to 3.1") && r.has("tiny 1.1"), "a fork's one file among the original's: " + r.out);
+    check(r.has("Known: 2 libraries and the edited copies in 1 project, data from"), "forks are not counted as libraries: " + r.out);
     replace(spun, "value * 344", "value * 345");
     write(project("overlay") / "core.c", spun);
     r = scan(project("overlay"));
