@@ -185,7 +185,7 @@ python3 tools/overlay.py without-overlays/rscopied clones LVGL
 
 1. Branch `next` from `main`, open a pull request, merge it, delete the branch. The tests run on Linux when `main` changes. Windows and macOS are started by hand.
 2. Raise the version in `CMakeLists.txt`, `action.yml` and the example in `README.md`. They must match the tag.
-3. Make a draft release with the new tag, then run the `release` workflow once. With 0.5.0 it took 16 minutes, with 0.4.0 23, most of them on Linux for the library data. `data_from` reuses the data of an older release.
+3. Make a draft release with the new tag, then run the `release` workflow once. It takes about 20 minutes, most of them on Linux for the library data. With 1.0.5 the Windows and macOS jobs waited half an hour for a machine. `data_from` reuses the data of an older release.
 4. Download the packages, check `SHA256SUMS`, run one on the measured projects and compare with `measure.py compare`. Then publish.
-5. The published `rscopied.dat` should have the SHA-256 of one built here from an empty cache. If not, a library got new commits in between. `git ls-remote` shows which branches of the fresh cache have moved. Put them back to the last commit before the workflow ran and build again: with 1.0.4 the files were the same then.
+5. The published `rscopied.dat` should have the SHA-256 of one built here from an empty cache. If not, look at what moved in between. All branches are in the data and not only the main one, so compare `git ls-remote` with the refs of the fresh cache. Put them where they were when the workflow ran and build again. The file also holds the day it was built, in UTC. With 1.0.4 and 1.0.5 the files were the same then. For 1.0.5 the late branches were in Expat, nlohmann/json, simdjson and zlib-ng, and Eigen had a new commit.
 6. Run `try the action` once for each system that is affected.
