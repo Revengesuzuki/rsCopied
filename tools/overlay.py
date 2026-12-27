@@ -17,7 +17,6 @@ import re
 import subprocess
 import sys
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
 
 from common import HERE, recipes
 
@@ -45,6 +44,17 @@ PROJECTS = {
                   "src/expat src/zlib src/png src/jpeg 3rdparty"),
     "U-Boot": ("https://github.com/u-boot/u-boot", GITHUB.format("u-boot/u-boot"), r"v(20\d\d\.\d\d)",
                "lib/lzma lib/zstd lib/zlib lib/lz4.c lib/lz4 lib/xxhash.c lib/bzip2 lib/bzlib.c lib/bzlib_private.h include/bzlib.h"),
+    "Assimp": ("https://github.com/assimp/assimp", GITHUB.format("assimp/assimp"), r"v\.?(\d+\.\d+(?:\.\d+)?)", "contrib"),
+    "SpeexDSP": ("https://github.com/xiph/speexdsp", GITHUB.format("xiph/speexdsp"), r"[Ss]peex(?:DSP)?-(\d[\w.]*)",
+                 "libspeexdsp libspeex"),
+    "DCMTK": ("https://github.com/DCMTK/dcmtk", GITHUB.format("DCMTK/dcmtk"), r"DCMTK-(3\.\d\.\d)",
+              "dcmjpeg/libijg8 dcmjpeg/libijg12 dcmjpeg/libijg16"),
+    "Expat (Apple)": ("https://github.com/apple-oss-distributions/expat", GITHUB.format("apple-oss-distributions/expat"),
+                      r"expat-(\d[\d.]*)", "expat"),
+    "ESP-IDF": ("https://github.com/espressif/esp-idf", GITHUB.format("espressif/esp-idf"), r"v(\d+\.\d+(?:\.\d+)?)",
+                "components/http_parser components/nghttp components/json components/lwip"),
+    "ESP8266 SDK": ("https://github.com/espressif/ESP8266_NONOS_SDK", GITHUB.format("espressif/ESP8266_NONOS_SDK"),
+                    r"v(?:ersion_)?(\d+\.\d+(?:\.\d+)?)", "third_party"),
     "StormLib": ("https://github.com/ladislav-zezula/StormLib", GITHUB.format("ladislav-zezula/StormLib"), r"v([\d.]+)", "src"),
 }
 CODE = re.compile(r"\.(c|h|cc|cpp|hpp|m|inc)$")
@@ -82,8 +92,17 @@ def update(program, clones, name):
         releases.append((day, re.fullmatch(tags, tag)[1], tag, {p: b for _, kind, b, p in rows if kind == "blob" and CODE.search(p)}))
     releases.sort(key=lambda r: (r[0], numbers(r[1])))
     wanted = sorted({b for r in releases for b in r[3].values()})
-    with ThreadPoolExecutor(12) as pool:  # git fetches what is missing
-        text = dict(zip(wanted, pool.map(lambda b: git("cat-file", "blob", b), wanted)))
+    here = set(git("cat-file", "--batch-all-objects", "--batch-check=%(objectname)").decode().split())
+    missing = [b for b in wanted if b not in here]
+    for i in range(0, len(missing), 3000):  # one by one, git needs a connection for each
+        git("-c", "fetch.negotiationAlgorithm=noop", "fetch", "-q", "origin", "--no-tags", "--no-write-fetch-head",
+            "--recurse-submodules=no", "--filter=blob:none", "--stdin", text="\n".join(missing[i:i + 3000]).encode())
+    text, blobs, at = {}, git("cat-file", "--batch", text="\n".join(wanted).encode()), 0
+    while at < len(blobs):
+        end = blobs.index(b"\n", at)
+        blob, _, size = blobs[at:end].decode().split()
+        text[blob] = blobs[end + 1:end + 1 + int(size)]
+        at = end + int(size) + 2
     alike = {b: hashlib.sha1(re.sub(rb"\s", b"", t)).digest() for b, t in text.items()}
 
     state, done = {}, set()

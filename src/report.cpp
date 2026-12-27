@@ -307,7 +307,10 @@ void print_text(std::ostream& o, const Data& d, const Scan& s, const std::filesy
     if (t.older) o << ", " << t.older << " too old to compare";
     if (t.newer) o << ", " << t.newer << " too new to compare";
     if (t.unread) o << ", " << t.unread << " not checked";
-    o << ". Known: " << plural(d.libraries.size(), "library", "libraries") << ", data from " << format_day(d.day) << ".\n";
+    std::size_t overlays = std::count_if(d.libraries.begin(), d.libraries.end(), [](const Library& l) { return l.overlay; });
+    o << ".\nKnown: " << plural(d.libraries.size() - overlays, "library", "libraries");
+    if (overlays) o << " and the edited copies in " << plural(overlays, "project");
+    o << ", data from " << format_day(d.day) << ".\n";
 }
 
 namespace {

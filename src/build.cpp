@@ -573,7 +573,7 @@ private:
         // A single source file is kept as it is, anything else gets unpacked.
         std::string name = url.substr(url.rfind('/') + 1);
         std::string ext = extension_of(name);
-        bool plain = ext == ".h" || ext == ".hpp" || ext == ".c" || ext == ".cpp";
+        bool plain = ext == ".h" || ext == ".hpp" || ext == ".c" || ext == ".cc" || ext == ".cpp";
         fs::path file = part / (plain ? "single/" + name : "archive");
         fs::create_directories(file.parent_path());
         ::run("curl -fsSL --retry 8 -o " + quote(file.string()) + " " + quote(url));
