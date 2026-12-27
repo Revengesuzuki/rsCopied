@@ -1,11 +1,11 @@
 # Working notes
 
-State on 27 December 2026, with 1.0.5. Findings in other people's projects are left out on purpose: they are not written down in this repository.
+State on 27 December 2026, with 1.0.6. Findings in other people's projects are left out on purpose: they are not written down in this repository.
 
 ## Where things stand
 
-- 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 to 1.0.5 fix its data. It knows 119 libraries and the edited copies in 13 bigger projects, and has packages for macOS, x64 Linux and x64 Windows.
-- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10, 1.0.4 on set 11, 1.0.5 on set 12.
+- 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 to 1.0.6 fix its data. It knows 118 libraries and the edited copies in 21 bigger projects, and has packages for macOS, x64 Linux and x64 Windows.
+- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10, 1.0.4 on set 11, 1.0.5 on sets 12 and 13.
 
 | Set | How it was chosen | Files | As upstream | Other comments | Changed | Made by the build | Holds library code |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -21,8 +21,20 @@ State on 27 December 2026, with 1.0.5. Findings in other people's projects are l
 | 10 | the next 60 by that rule | 25,119 | 1,003 | 221 | 39 | 11 | 3 |
 | 11 | the next 60 by that rule | 18,317 | 1,094 | 66 | 110 | 0 | 11 |
 | 12 | the next 60 by that rule | 12,310 | 753 | 6 | 12 | 0 | 6 |
+| 13 | the next 60 by that rule | 18,968 | 460 | 6 | 45 | 0 | 15 |
 
-Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105, set 10 with 109, set 11 with 115, set 12 with 132. `tools/verify.py` finds nothing wrong in sets 5 to 12 and in the 156 older projects.
+Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105, set 10 with 109, set 11 with 115, set 12 with 132, set 13 with 139. `tools/verify.py` finds nothing wrong in sets 5 to 13 and in the 156 older projects.
+
+What was wrong before 1.0.6:
+
+- Two of 47 changed files in set 13 were false alarms, both from the real utfcpp 2.3. What the data had under that number was a state from before 2.2.4: it came from a project whose `ReleaseNotes` hold a half-finished merge. The real 2.3 is the same in 36 projects, two of them with its notes, and it has `starts_with_bom`, which the comment in 2.3.1 calls new in 2.3.
+- utfcpp 2.0 is in the data. It is 2.1 without `peek_next`, the one thing that the notes of 2.1 say is new. The old "2.3" is now three equal files from three other projects, without a version.
+- In random copies of `checked.h`, `core.h` and `unchecked.h` from 108 projects, 170 of 347 files were called changed and 79 are now.
+- 2,680 random copies of files with 51 names were compared with the releases of 40 projects that carry edited libraries. Of 25 changed copies of poly2tri's `sweep.cc`, 19 are Assimp's. Six of 23 changed `kiss_fft.h` are from Speex, four of 12 `nanosvgrast.h` from FLTK's fork, four of 19 `expat.h` from Apple, three of 14 `jdmainct.c` and `jdatadst.c` from DCMTK, and a few of `http_parser.c` and `etharp.c` from Espressif's SDKs. All of these are in the data now, and 440 of the 2,680 are called changed instead of 484.
+- Next to no copy came from FreeBSD, GDCM, Godot, ITK, JUCE, OpenCV, Opus, Qt, ReactOS, Rockbox, STM32Cube or VTK, so they are left out. Two of 14 changed `bzlib.c` are GZDoom's.
+- The last line of the output counted the bigger projects as libraries. It names both numbers now.
+- `tools/official.py` (418 downloads) and `tools/trees.py` find nothing with the data of 1.0.6. SourceForge was slow and dropped downloads on 27 December, so the first of them needed a second run.
+- The README has pictures. The one in the packages is without them, because they are not in there.
 
 What was wrong before 1.0.5:
 
@@ -113,7 +125,7 @@ Versions from before a history, whose downloads are gone, are in `data/old` with
 
 - It comes from copies found with GitHub's code search. Copies with the same code are one group.
 - The chosen group has nothing that neither the version before nor the one after it has, except what the version history in the file explains. Edits that spread from one project to many are found that way: more copies of stb_truetype 0.5 have an edited line than have not.
-- For utfcpp the copies that also hold `ReleaseNotes` say which release they are. All 22 projects with the notes of 2.2.4 have the same three files. 2.3 rests on two projects only, and stb_image 1.30 on a single copy that differs from 1.31 in 14 lines, most of them the leaks 1.31 says it fixed.
+- For utfcpp the copies that also hold `ReleaseNotes` say which release they are. All 22 projects with the notes of 2.2.4 have the same three files. Look at the whole of the notes: one project had a merge conflict in them. stb_image 1.30 rests on a single copy that differs from 1.31 in 14 lines, most of them the leaks 1.31 says it fixed.
 - The dates of utfcpp before 2.3.2 are not known. The ones in the list only give the order and are not shown (`dates-from`).
 
 stb_image before 1.29 stays too old to compare. Good copies of 1.03, 1.08, 1.09, 1.14, 1.16 and 1.18 exist, but not of 1.12, 1.27 and 1.28, and a version missing in the middle would be called changed. stb_image 0.50 is still on the author's site.
@@ -122,11 +134,11 @@ Still left out: FatFs (its site refused downloads here), the Khronos headers (ge
 
 ## Next
 
-1. Measure on the next 60 projects of `tools/pick.py` (set 13), look at every changed and partial file, fix false alarms with a test first.
+1. Measure on the next 60 projects of `tools/pick.py` (set 14), look at every changed and partial file, fix false alarms with a test first.
 2. Compare the tags of more libraries with the downloads of the same version. utfcpp showed that a tag can hold other code. `snapshot.debian.org/mr/package/NAME/` lists what Debian has kept, and `cdn.netbsd.org/pub/pkgsrc/distfiles/`, `ftp.openbsd.org/pub/OpenBSD/distfiles/`, `sources.openwrt.org` and `ftp.fau.de/macports/distfiles/` have old downloads by name.
 3. Rebuild the data before each release, so that new versions of the libraries are in it. `rscopied-build` never updates what is in the cache, so start with an empty cache folder. That takes 21 minutes with two cores.
-4. Look for more forks and overlays. `tools/copies.py` shows them as edits that many projects share. Candidates that nobody has looked at closely: Assimp, ESP-IDF, FreeBSD, Godot, JUCE, OpenCV, Qt, ReactOS, Rockbox, STM32Cube and VTK.
-5. Run `tools/overlay.py` for all overlays before a release. Their lists do not grow by themselves. The program it runs must not know the overlays, so build the data without the last section of `data/libraries.txt` for it. With the clones in place all 13 take 11 minutes. The lists for Node and LLVM were made by hand.
+4. Look for more forks and overlays. `tools/copies.py` shows them as edits that many projects share. For a project that might be one, run what `tools/overlay.py` does and look up the hashes of random copies among its changed files. Not looked at yet: the CMSIS and lwIP of chip makers other than ST and Espressif, NodeMCU's Lua, ZDoom.
+5. Run `tools/overlay.py` for all overlays before a release. Their lists do not grow by themselves. The program it runs must not know the overlays, so build the data without the last section of `data/libraries.txt` for it. All 19 take about 15 minutes, the clones included, since blobs are fetched in one go. The lists for Node and LLVM were made by hand.
 
 Dates: development until 20 January 2027, only checks and bug fixes from 21 January, last version on 23 January, end on 25 January.
 
