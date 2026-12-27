@@ -1,0 +1,2 @@
+2.2.1 2006-05-12 https://downloads.sourceforge.net/project/freetype/freetype2/2.2.1/freetype-2.2.1.tar.gz
+2.3.5 2007-07-02 https://downloads.sourceforge.net/project/freetype/freetype2/2.3.5/freetype-2.3.5.tar.gz

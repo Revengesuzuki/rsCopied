@@ -2,3 +2,4 @@
 1.0.36 2008-05-09 https://downloads.sourceforge.net/libpng/libpng-1.0.36.tar.gz
 1.0.64 2015-11-12 https://downloads.sourceforge.net/libpng/libpng-1.0.64.tar.gz
 1.0.69 2017-09-28 https://downloads.sourceforge.net/libpng/libpng-1.0.69.tar.gz
+1.2.36 2009-05-07 https://downloads.sourceforge.net/libpng/libpng-1.2.36.tar.gz

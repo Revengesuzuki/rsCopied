@@ -1,0 +1,2 @@
+4.6.1 2007-11-05 https://downloads.sourceforge.net/project/freertos/FreeRTOS/V4.6.1/FreeRTOSV4.6.1.zip
+8.2.2 2015-08-12 https://downloads.sourceforge.net/project/freertos/FreeRTOS/V8.2.2/FreeRTOSv8.2.2.zip
