@@ -658,6 +658,14 @@ git https://github.com/memononen/nanosvg
 files ^src/nanosvg[^/]*\.h$
 browse https://github.com/memononen/nanosvg/blob/{tag}/{path}
 
+library nanosvg (FLTK)
+home https://github.com/fltk/nanosvg
+git https://github.com/fltk/nanosvg
+fork
+tags ^fltk_(\d.*)$
+files ^src/nanosvg[^/]*\.h$
+browse https://github.com/fltk/nanosvg/blob/{tag}/{path}
+
 library cgltf
 home https://github.com/jkuhlmann/cgltf
 git https://github.com/jkuhlmann/cgltf
@@ -1426,3 +1434,52 @@ archives stormlib.txt
 url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
 files \.(c|h|cpp)$
 browse https://github.com/ladislav-zezula/StormLib/blob/v{tag}/{path}
+
+library Assimp
+home https://github.com/assimp/assimp
+overlay
+archives assimp.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h|cc|cpp|hpp)$
+browse https://github.com/assimp/assimp/blob/v{tag}/{path}
+
+library SpeexDSP
+home https://github.com/xiph/speexdsp
+overlay
+archives speexdsp.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h)$
+map ^libspeex/ => libspeexdsp/
+browse https://github.com/xiph/speexdsp/blob/SpeexDSP-{tag}/{path}
+
+library DCMTK
+home https://github.com/DCMTK/dcmtk
+overlay
+archives dcmtk.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h)$
+browse https://github.com/DCMTK/dcmtk/blob/DCMTK-{tag}/{path}
+
+library Expat (Apple)
+home https://github.com/apple-oss-distributions/expat
+overlay
+archives apple-expat.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h)$
+browse https://github.com/apple-oss-distributions/expat/blob/expat-{tag}/{path}
+
+library ESP-IDF
+home https://github.com/espressif/esp-idf
+overlay
+archives esp-idf.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h)$
+browse https://github.com/espressif/esp-idf/blob/v{tag}/{path}
+
+library ESP8266 SDK
+home https://github.com/espressif/ESP8266_NONOS_SDK
+overlay
+archives esp8266.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h)$
+browse https://github.com/espressif/ESP8266_NONOS_SDK/blob/v{tag}/{path}
