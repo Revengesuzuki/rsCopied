@@ -1,11 +1,11 @@
 # Working notes
 
-State on 27 December 2026, with 1.0.6. Findings in other people's projects are left out on purpose: they are not written down in this repository.
+State on 27 December 2026, with 1.0.7. Findings in other people's projects are left out on purpose: they are not written down in this repository.
 
 ## Where things stand
 
-- 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 to 1.0.6 fix its data. It knows 118 libraries and the edited copies in 21 bigger projects, and has packages for macOS, x64 Linux and x64 Windows.
-- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10, 1.0.4 on set 11, 1.0.5 on sets 12 and 13.
+- 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 to 1.0.7 fix its data. It knows 121 libraries and the edited copies in 29 bigger projects, and has packages for macOS, x64 Linux and x64 Windows.
+- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10, 1.0.4 on set 11, 1.0.5 on sets 12 and 13, 1.0.6 on set 14.
 
 | Set | How it was chosen | Files | As upstream | Other comments | Changed | Made by the build | Holds library code |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -22,8 +22,24 @@ State on 27 December 2026, with 1.0.6. Findings in other people's projects are l
 | 11 | the next 60 by that rule | 18,317 | 1,094 | 66 | 110 | 0 | 11 |
 | 12 | the next 60 by that rule | 12,310 | 753 | 6 | 12 | 0 | 6 |
 | 13 | the next 60 by that rule | 18,968 | 460 | 6 | 45 | 0 | 15 |
+| 14 | the next 60 by that rule | 25,987 | 900 | 2 | 56 | 1 | 8 |
 
-Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105, set 10 with 109, set 11 with 115, set 12 with 132, set 13 with 139. `tools/verify.py` finds nothing wrong in sets 5 to 13 and in the 156 older projects.
+Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105, set 10 with 109, set 11 with 115, set 12 with 132, set 13 with 139, set 14 with 150. `tools/verify.py` finds nothing wrong in sets 5 to 13 and in the 156 older projects.
+
+What was wrong before 1.0.7:
+
+- Two of 62 changed files in set 14 were false alarms. `ngx_queue.h` of nginx was called a changed hiredis, and it is `borrowed` now. `jsimdcfg.inc` is made by libjpeg-turbo's build up to 1.5, so it is `built`. Four more had their edits from PlutoVG and PHP.
+- `tools/verify.py` calls one file of set 14 wrong that is right. Somebody turned `__asm xor` into `__asmxor`, and the script takes all blanks out before it compares.
+- Until now nobody looked whether a release gets its own name. 1,593 packages from snapshot.debian.org, 1,119 downloads from the libraries' own sites and the 418 of `tools/official.txt` were compared by name this time, and `official.py` and `trees.py` do so from now on. They print a release that is called something else.
+- 15 tags hold other code than the release does, as with utfcpp: Expat 1.95.1, FreeType 2.2.1, 2.3.0 and 2.3.5, ENet 1.3.0, 1.3.4 and 1.3.9, GLM 0.9.0.4, 0.9.0.6, 0.9.1.2 and 0.9.6.3, libpng 1.2.36 and 1.5.12, ppp 2.4.2 and nlohmann/json 3.10.1. Four more are in FreeRTOS: 4.6.1, 4.7.0, 4.7.2 and 8.2.2. The recipes name the commit that equals the download, or take the download if there is none. Two files of the official FreeRTOS 8.2.2 and one of GLM 0.9.0.4 and 0.9.0.6 were called changed.
+- Nanopb from 0.3.9.7 and from 0.4.3 on was "unreleased code". The recipe took the files in `spm_headers`, which only include the real ones, for other versions of them.
+- Snappy 1.0.0 to 1.1.2 have no tags and were unreleased code too. The history says which commits they are.
+- zlib 1.2.0.1 to 1.2.0.4 were called Intel's zlib. One file has another place in zlib's recipe than in the two forks, so a fork seemed to have one file more in common.
+- OpenResty's LuaJIT, BadVPN's lwIP and Codec 2's KISS FFT are libraries of their own. More than 40 files of OpenResty's were called changed.
+- 5,083 random copies of files with 43 names were compared with the releases of 23 projects and the histories of 12. 1,058 were called changed with 1.0.6 and 762 are now. All 175 copies of `plutovg-stb-image.h` come from PlutoVG or from JUCE, and 57 of 62 `php_http_parser.c` are PHP's. NodeMCU, GZDoom, Mbed OS, NXP's MCUXpresso SDK and esp-tflite-micro have fewer. All of them are in the data.
+- RT-Thread, OpenZFS, Rubber Band and Soundpipe are left out, because the copies are nearly all forks of the same project. NXP's lwIP has three copies. None came from the CMSIS or lwIP of Silicon Labs, Nuvoton, Infineon, Xilinx, Particle or Arduino's SAMD core.
+- In the 1,593 packages from Debian 41 files are called changed instead of 640: 23 in FreeType 1 and ppp 2.2.0f, which are older than the histories, 11 in test releases of Lua and 7-Zip, 4 in the two early downloads of libpng that are left as they are, and 3 in a test of Mongoose.
+- `tools/overlay.py` put old versions of CMSIS into the list of Mbed OS, because the library itself is only known from 4.3 on. 426 copies that are too old to compare would have been called changed or part of Mbed OS. It leaves out what is only older or newer now.
 
 What was wrong before 1.0.6:
 
@@ -134,11 +150,11 @@ Still left out: FatFs (its site refused downloads here), the Khronos headers (ge
 
 ## Next
 
-1. Measure on the next 60 projects of `tools/pick.py` (set 14), look at every changed and partial file, fix false alarms with a test first.
-2. Compare the tags of more libraries with the downloads of the same version. utfcpp showed that a tag can hold other code. `snapshot.debian.org/mr/package/NAME/` lists what Debian has kept, and `cdn.netbsd.org/pub/pkgsrc/distfiles/`, `ftp.openbsd.org/pub/OpenBSD/distfiles/`, `sources.openwrt.org` and `ftp.fau.de/macports/distfiles/` have old downloads by name.
+1. Measure on the next 60 projects of `tools/pick.py` (set 15), look at every changed and partial file, fix false alarms with a test first.
+2. Compare the releases of the libraries that offer no downloads of their own with old packages from other distributions. `snapshot.debian.org/mr/package/NAME/` lists what Debian has kept and is done. `cdn.netbsd.org/pub/pkgsrc/distfiles/`, `ftp.openbsd.org/pub/OpenBSD/distfiles/`, `sources.openwrt.org` and `ftp.fau.de/macports/distfiles/` have old downloads by name.
 3. Rebuild the data before each release, so that new versions of the libraries are in it. `rscopied-build` never updates what is in the cache, so start with an empty cache folder. That takes 21 minutes with two cores.
-4. Look for more forks and overlays. `tools/copies.py` shows them as edits that many projects share. For a project that might be one, run what `tools/overlay.py` does and look up the hashes of random copies among its changed files. Not looked at yet: the CMSIS and lwIP of chip makers other than ST and Espressif, NodeMCU's Lua, ZDoom.
-5. Run `tools/overlay.py` for all overlays before a release. Their lists do not grow by themselves. The program it runs must not know the overlays, so build the data without the last section of `data/libraries.txt` for it. All 19 take about 15 minutes, the clones included, since blobs are fetched in one go. The lists for Node and LLVM were made by hand.
+4. Look for more forks and overlays. `tools/copies.py` shows them as edits that many projects share. For a project that might be one, run what `tools/overlay.py` does and look up the hashes of random copies among its changed files. Not looked at yet: other files of the projects that are in the data since 1.0.7, such as JUCE's libpng and libjpeg in projects that hold only parts of JUCE.
+5. Run `tools/overlay.py` for all overlays before a release. Their lists do not grow by themselves. The program it runs must not know the overlays, so build the data without the last section of `data/libraries.txt` for it. All 27 take about 25 minutes, the clones included, since blobs are fetched in one go. The lists for Node and LLVM were made by hand.
 
 Dates: development until 20 January 2027, only checks and bug fixes from 21 January, last version on 23 January, end on 25 January.
 
@@ -157,7 +173,7 @@ Dates: development until 20 January 2027, only checks and bug fixes from 21 Janu
 - `borrowed` files are not reported at all, so edits in them are not seen: FreeType's `pcfutil.c`, the `xtensa_*` files of FreeRTOS, `to_chars.hpp` of nlohmann/json and others.
 - COLAMD 2.1 and 2.3 are still "holds library code" of Eigen, with `--all` only.
 - Upstream's tests and examples are mostly left out of the recipes, so edits in them are not seen.
-- lwIP's older `contrib` comes from Savannah and utfcpp 2.3.2 from snapshot.debian.org. If one of them is down, the data cannot be built. On 26 December 2026 SourceForge answered with error 503 for a while. `rscopied-build` lets curl try eight times since then, which takes about four minutes. The overlays need about 2,600 single files, and one of them failed on 27 December because the connection broke, which curl did not count as a reason to try again. After 1.0.6 it does (`--retry-all-errors`, curl 7.71 or newer). What is in the cache stays, so the build can go on where it stopped. Before a release, look whether `downloads.sourceforge.net` answers with 200.
+- lwIP's older `contrib` comes from Savannah and utfcpp 2.3.2 from snapshot.debian.org. If one of them is down, the data cannot be built. On 26 December 2026 SourceForge answered with error 503 for a while. `rscopied-build` lets curl try eight times since then, which takes about four minutes. The overlays need about 3,200 single files, and one of them failed on 27 December because the connection broke, which curl did not count as a reason to try again. After 1.0.6 it does (`--retry-all-errors`, curl 7.71 or newer). What is in the cache stays, so the build can go on where it stopped. Before a release, look whether `downloads.sourceforge.net` answers with 200.
 - FreeType 1 is another library than FreeType 2, but a few of its headers are called changed copies of early FreeType 2.
 
 ## Decisions

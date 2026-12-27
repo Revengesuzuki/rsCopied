@@ -6,7 +6,8 @@
 CACHE is the folder rscopied-build used. Takes COUNT (6) release tags from the whole
 history of every library, or commits if it has no tags, and prints each file of the
 library itself that rscopied calls changed, older or newer: a folder or a kind of file
-that its recipe leaves out, although it is close to one that it has.
+that its recipe leaves out, although it is close to one that it has. A release that
+gets another name than its tag is printed too.
 """
 import collections
 import json
@@ -16,7 +17,7 @@ import subprocess
 import sys
 import tempfile
 
-from common import git, recipes, slug
+from common import git, numbers, other_name, recipes, slug
 
 
 def revisions(repo, lib, count):
@@ -41,8 +42,14 @@ for name, lib in recipes().items():
         with tempfile.TemporaryDirectory() as to:
             archive = subprocess.Popen(["git", "-C", repo, "archive", rev], stdout=subprocess.PIPE)
             subprocess.run(["tar", "xf", "-", "-C", to], stdin=archive.stdout, check=True)
-            r = subprocess.run([program, "--json", to], stdout=subprocess.PIPE)
-        for m in (m for c in json.loads(r.stdout)["copies"] if c["library"] == name for m in c["files"]):
+            found = json.loads(subprocess.run([program, "--json", to], stdout=subprocess.PIPE).stdout)
+        if "tags" in lib:
+            label = next((g for g in re.match(lib["tags"], rev).groups() if g), rev)
+            called = other_name(found, name, lambda r: numbers(r) == numbers(label))
+            if called:
+                wrong += 1
+                print(name, rev, "is called", called, flush=True)
+        for m in (m for c in found["copies"] if c["library"] == name for m in c["files"]):
             count[m["state"]] += 1
             if m["state"] in ("changed", "older", "newer"):
                 wrong += 1

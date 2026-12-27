@@ -55,10 +55,27 @@ PROJECTS = {
                 "components/http_parser components/nghttp components/json components/lwip"),
     "ESP8266 SDK": ("https://github.com/espressif/ESP8266_NONOS_SDK", GITHUB.format("espressif/ESP8266_NONOS_SDK"),
                     r"v(?:ersion_)?(\d+\.\d+(?:\.\d+)?)", "third_party"),
+    "PlutoVG": ("https://github.com/sammycage/plutovg", GITHUB.format("sammycage/plutovg"), r"v(\d[\d.]*)", "source stb"),
+    "JUCE": ("https://github.com/juce-framework/JUCE", GITHUB.format("juce-framework/JUCE"), r"([4-9]\.\d+\.\d+)",
+             "modules/juce_graphics modules/juce_core/zip"),
+    "PHP": ("https://github.com/php/php-src", GITHUB.format("php/php-src"), r"php-([5-9]\.\d+\.\d+)",
+            "sapi/cli ext/hash/xxhash ext/hash/murmur"),
+    "NodeMCU": ("https://github.com/nodemcu/nodemcu-firmware", GITHUB.format("nodemcu/nodemcu-firmware"),
+                r"(\d\.\d(?:\.\d+)*(?:-\w+?)?_\d+)", "app/lua app/lua53 app/lwip app/include/lwip app/include/netif"),
+    "Mbed OS": ("https://github.com/ARMmbed/mbed-os", GITHUB.format("ARMmbed/mbed-os"),
+                r"(?:mbed-os-|mbed_lib_)(\d+\.\d+\.\d+|rev\d+)", "cmsis libraries/mbed/targets/cmsis libraries/net/lwip "
+                "features/FEATURE_LWIP features/lwipstack connectivity/lwipstack"),
+    "MCUXpresso SDK": ("https://github.com/nxp-mcuxpresso/mcux-sdk", GITHUB.format("nxp-mcuxpresso/mcux-sdk"),
+                       r"MCUX_(\d+\.\d+\.\d+)", "CMSIS"),
+    "esp-tflite-micro": ("https://github.com/espressif/esp-tflite-micro", GITHUB.format("espressif/esp-tflite-micro"),
+                         r"v(\d[\d.]*)", "third_party components"),
+    "GZDoom": ("https://github.com/ZDoom/gzdoom", GITHUB.format("ZDoom/gzdoom"), r"g(\d+\.\d+\.\d+)",
+               "bzip2 lzma zlib jpeg-6b libraries/bzip2 libraries/lzma libraries/zlib libraries/jpeg libraries/miniz"),
     "StormLib": ("https://github.com/ladislav-zezula/StormLib", GITHUB.format("ladislav-zezula/StormLib"), r"v([\d.]+)", "src"),
 }
 CODE = re.compile(r"\.(c|h|cc|cpp|hpp|m|inc)$")
-GOOD = ("same", "comments", "generated")
+# A version from before the library's known ones is no edit of the project either.
+GOOD = ("same", "comments", "generated", "older", "newer")
 
 
 def numbers(label):

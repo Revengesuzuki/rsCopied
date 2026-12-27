@@ -40,6 +40,24 @@ def archives(lib):
     return out
 
 
+def numbers(label):
+    """1.2.0 and R_1_2 are the same version: [1, 2]."""
+    n = [int(x) for x in re.findall(r"\d+", label)]
+    while n and n[-1] == 0:
+        n.pop()
+    return n
+
+
+def other_name(found, library, fits):
+    """The release that rscopied sees in a download, None if fits() is true for a copy of the library in it."""
+    def whole(copy):
+        return sum(m["state"] != "part" for m in copy["files"])
+    copies = sorted((c for c in found["copies"] if whole(c)), key=lambda c: (c["library"] == library, whole(c)))
+    if not copies or any(fits(r) for c in copies if c["library"] == library for r in c["releases"]):
+        return None
+    return copies[-1]["library"] + " " + copies[-1]["version"]
+
+
 def slug(url):
     return re.sub("[/:]", "_", url.split("//", 1)[1])
 
