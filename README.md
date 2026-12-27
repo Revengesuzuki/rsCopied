@@ -1,6 +1,6 @@
 <picture><source media="(prefers-color-scheme: light)" srcset="docs/images/art/banner-light.webp"><img width="100%" src="docs/images/art/banner-dark.webp" alt="rsCopied. A butterfly with one spot replaced by a sewn-on patch."></picture>
 
-Somebody pasted zlib into your project years ago. rsCopied tells you which zlib it was and which lines have been edited since. It knows zlib and 118 other libraries that people paste into C and C++ projects, and the edited copies of them in 13 bigger projects such as LVGL and CPython.
+Somebody pasted zlib into your project years ago. rsCopied tells you which zlib it was and which lines have been edited since. It knows zlib and 117 other libraries that people paste into C and C++ projects, and the edited copies of them in 21 bigger projects such as LVGL and CPython.
 
 ```console
 $ rscopied engine
@@ -10,10 +10,9 @@ thirdparty/zlib: zlib 1.2.11 (2017-01-15)
   thirdparty/zlib/inflate.c: changed, compared with 1.2.11
     191: added  if (windowBits > 0 && windowBits < 9) windowBits = 9;
     upstream: https://github.com/madler/zlib/blob/v1.2.11/inflate.c
-26 C/C++ files looked at, 1 library copy found, 1 changed file. Known: 132 libraries, data from 2026-12-26.
+26 C/C++ files looked at, 1 library copy found, 1 changed file.
+Known: 118 libraries and the edited copies in 21 projects, data from 2026-12-27.
 ```
-
-The 132 in the last line are those 119 libraries and 13 projects.
 
 Update that folder without knowing about line 191 and the patch is gone. The version number in the header does not help: a copy that calls itself 1.2.11 may already have a later fix.
 
@@ -26,8 +25,8 @@ Update that folder without knowing about line 191 and the patch is gone. The ver
 Each [release](https://github.com/Revengesuzuki/rsCopied/releases) has a package for macOS, x64 Linux and x64 Windows. It holds the program and the library data, so there is nothing to install:
 
 ```sh
-tar xzf rscopied-1.0.5-linux-x64.tar.gz
-rscopied-1.0.5/rscopied path/to/your/project
+tar xzf rscopied-1.0.6-linux-x64.tar.gz
+rscopied-1.0.6/rscopied path/to/your/project
 ```
 
 On Windows, unpack the zip file and run `rscopied.exe` the same way. The program reads the C and C++ files in the folder, changes none of them and does not use the network.
@@ -59,7 +58,8 @@ cmsis: CMSIS-Core older than 4.3.0
   1 file: 0 as upstream, 1 too old to compare
   21 later releases, latest 6.4.0 (2026-10-08)
   cmsis/core_cm3.h: states version 1.30, older than any known (4.10)
-1 C/C++ file looked at, 1 library copy found, 0 changed files, 1 too old to compare. Known: 132 libraries, data from 2026-12-26.
+1 C/C++ file looked at, 1 library copy found, 0 changed files, 1 too old to compare.
+Known: 118 libraries and the edited copies in 21 projects, data from 2026-12-27.
 ```
 
 A few old versions of utfcpp, stb_image and stb_truetype that their authors no longer offer were taken from copies in other projects. They are in `data/old`, and [docs/NOTES.md](docs/NOTES.md) says how they were checked.
@@ -70,7 +70,7 @@ A few old versions of utfcpp, stb_image and stb_truetype that their authors no l
 
 ```yaml
 - uses: actions/checkout@v6
-- uses: Revengesuzuki/rsCopied@v1.0.5
+- uses: Revengesuzuki/rsCopied@v1.0.6
   with:
     path: .
 ```
@@ -112,8 +112,8 @@ If a copy was changed and another file could not be read, the exit code is 1 and
 
 | Used for | Libraries |
 |---|---|
-| Compression | Brotli, bzip2, FiniteStateEntropy, lz4, LZMA SDK, miniz, minizip-ng, Snappy, zlib, zlib-ng, zstd, and the versions of zlib from Chromium, Cloudflare, Intel and Node |
-| Images and fonts | FreeType, libjpeg-turbo, libpng, libwebp, LodePNG, nanosvg, stb_image_resize, tinyexr |
+| Compression | Brotli, bzip2, FiniteStateEntropy, lz4, LZMA SDK, miniz, minizip-ng, Snappy, zlib, zlib-ng, zstd, and the versions of zlib from Chromium, Cloudflare and Intel |
+| Images and fonts | FreeType, libjpeg-turbo, libpng, libwebp, LodePNG, nanosvg, stb_image_resize, tinyexr, and FLTK's version of nanosvg |
 | Sound | dr_libs, KISS FFT, miniaudio, minimp3 |
 | Text and data | ArduinoJson, cJSON, dtoa-benchmark, Expat, fast_float, fmt, Jansson, jsmn, JsonCpp, Nanopb, nlohmann/json, Parson, PicoJSON, pugixml, RapidJSON, simdjson, stb_sprintf, tinyformat, tinyxml2, toml++, utfcpp, yaml-cpp, yyjson |
 | Settings and command lines | CLI11, cxxopts, inih, linenoise |
@@ -121,9 +121,9 @@ If a copy was changed and another file could not be read, the exit code is 1 and
 | Hardware and networks | CMSIS-Core, cpp-httplib, ENet, FreeRTOS, HIDAPI, http-parser, lwIP, Mongoose, ppp, and SDL's version of HIDAPI |
 | Math and geometry | earcut.hpp, Eigen, GLM, MikkTSpace, nanoflann, poly2tri, and Blender's version of MikkTSpace |
 | 3D and interface | cgltf, Dear ImGui, GLFW, ImGuizmo, ImPlot, meshoptimizer, Nuklear, sokol, tinygltf, tinyobjloader |
-| Hashes and ciphers | BLAKE3, Monocypher, MurmurHash, tiny-AES-c, xxHash, LLVM's version of BLAKE3 and the Linux kernel's version of xxHash |
+| Hashes and ciphers | BLAKE3, Monocypher, MurmurHash, tiny-AES-c, xxHash, and the Linux kernel's version of xxHash |
 | Other | concurrentqueue, dirent, Hedley, hiredis, klib, Lemon, Lua, LuaJIT, magic_enum, MinHook, pybind11, readerwriterqueue, sds, SQLite, stb, TinyCThread, TLSF, uthash, the versions of klib from BWA, HTSlib and minimap2, and Espressif's version of TLSF |
-| Edited copies of these | CPython, EDK II, Linux, LVGL, Mesa, p7zip, POCO, scikit-learn, SDL_image, StormLib, U-Boot, wxWidgets, ZipArchive |
+| Edited copies of these | Apple's Expat, Assimp, CPython, DCMTK, EDK II, ESP-IDF, ESP8266 SDK, Linux, LLVM, LVGL, Mesa, Node, p7zip, POCO, scikit-learn, SDL_image, SpeexDSP, StormLib, U-Boot, wxWidgets, ZipArchive |
 
 The last row is for copies that did not come from the library itself. LVGL, for example, has edited LodePNG and Expat, so a file from there is LVGL's and not a changed Expat. Only the files that these projects changed are known.
 
@@ -156,7 +156,7 @@ cmake -B build
 cmake --build build
 ```
 
-Put `rscopied.dat` from a release next to the program, or make it from the original repositories and downloads. That needs `git` and `curl`, fetches about four gigabytes the first time, keeps 6.9 on disk and has only been tried on Ubuntu:
+Put `rscopied.dat` from a release next to the program, or make it from the original repositories and downloads. That needs `git` and `curl`, fetches about four gigabytes the first time, keeps seven on disk and has only been tried on Ubuntu:
 
 ```sh
 build/rscopied-build --recipes data/libraries.txt --cache cache --out build/rscopied.dat
