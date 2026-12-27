@@ -1,5 +1,6 @@
 # Fills a draft release with the programs and the library data. Make the draft
-# first, then run this by hand and look at the files before publishing.
+# first, then run this by hand and look at the files before publishing. The README
+# in the packages has no pictures, because they are not in there.
 name: release
 
 on:
@@ -48,7 +49,8 @@ jobs:
         run: |
           pack="rscopied-${TAG#v}"
           mkdir "$pack"
-          cp build/rscopied rscopied.dat LICENSE NOTICE README.md "$pack/"
+          cp build/rscopied rscopied.dat LICENSE NOTICE "$pack/"
+          sed -e '1s/.*/# rsCopied/' -e '/^<picture>/d' README.md > "$pack/README.md"
           strip "$pack/rscopied"
           "$pack/rscopied" .
           tar czf "$pack-linux-x64.tar.gz" "$pack"
@@ -81,7 +83,8 @@ jobs:
         run: |
           pack="rscopied-${TAG#v}"
           mkdir "$pack"
-          cp build/Release/rscopied.exe rscopied.dat LICENSE NOTICE README.md "$pack/"
+          cp build/Release/rscopied.exe rscopied.dat LICENSE NOTICE "$pack/"
+          sed -e '1s/.*/# rsCopied/' -e '/^<picture>/d' README.md > "$pack/README.md"
           "$pack/rscopied.exe" .
           7z a -bso0 "$pack-windows-x64.zip" "$pack"
       - uses: actions/upload-artifact@v7
@@ -110,7 +113,8 @@ jobs:
         run: |
           pack="rscopied-${TAG#v}"
           mkdir "$pack"
-          cp build/rscopied rscopied.dat LICENSE NOTICE README.md "$pack/"
+          cp build/rscopied rscopied.dat LICENSE NOTICE "$pack/"
+          sed -e '1s/.*/# rsCopied/' -e '/^<picture>/d' README.md > "$pack/README.md"
           strip "$pack/rscopied"
           arch -arm64 "$pack/rscopied" .
           arch -x86_64 "$pack/rscopied" .
