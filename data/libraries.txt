@@ -80,6 +80,8 @@ home https://github.com/jtkukunas/zlib
 git https://github.com/jtkukunas/zlib
 fork
 files ^((contrib/([^/]+|vstudio/vc70_32)|test|examples)/)?[^/]+\.[ch](\.in)?$
+# As for zlib, or this fork has one file more in common with an old zlib than zlib itself.
+map ^contrib/vstudio/vc70_32/(gvmat32c\.c)$ => contrib/masmx86/$1
 version zlib.h define ZLIB_VERSION
 browse https://github.com/jtkukunas/zlib/blob/{tag}/{path}
 
@@ -88,6 +90,7 @@ home https://github.com/cloudflare/zlib
 git https://github.com/cloudflare/zlib
 fork
 files ^((contrib/([^/]+|vstudio/vc70_32)|test|examples)/)?[^/]+\.[ch](\.in)?$
+map ^contrib/vstudio/vc70_32/(gvmat32c\.c)$ => contrib/masmx86/$1
 version zlib.h define ZLIB_VERSION
 browse https://github.com/cloudflare/zlib/blob/{tag}/{path}
 
@@ -278,7 +281,7 @@ browse https://github.com/sqlite/sqlite/blob/{tag}/{path}
 library Lua
 home https://www.lua.org
 git https://github.com/lua/lua
-files ^(src/)?[a-z][a-z0-9_]*\.(c|h|hpp)$|^etc/[a-z]+\.(c|h|hpp)$|^(include|src|src/lib|src/luac|clients/lib|clients/lua|fixed)/[a-z_]+\.[ch]$
+files ^(src/)?(y\.tab|[a-z][a-z0-9_]*)\.(c|h|hpp)$|^etc/[a-z]+\.(c|h|hpp)$|^(include|src|src/lib|src/luac|clients/lib|clients/lua|fixed)/[a-z_]+\.[ch]$
 archives lua.txt
 map ^(?:include/|src/lib/|clients/lib/|clients/lua/)?([^/]+)$ => src/$1
 version lua.h define LUA_VERSION_MAJOR,LUA_VERSION_MINOR,LUA_VERSION_RELEASE
@@ -290,9 +293,21 @@ library LuaJIT
 home https://luajit.org
 git https://github.com/LuaJIT/LuaJIT
 files ^(src|dynasm)/(host/)?[^/]+\.[ch]$
+# Written by the build, and still in the first betas.
+built ^src/buildvm_[a-z0-9]+\.h$
 # Doug Lea's malloc.
 borrowed ^src/lj_alloc\.c$
 browse https://github.com/LuaJIT/LuaJIT/blob/{tag}/{path}
+
+library LuaJIT (OpenResty)
+home https://github.com/openresty/luajit2
+git https://github.com/openresty/luajit2
+fork
+tags ^v(2\.1-\d.*)$
+files ^(src|dynasm)/(host/|x64/src/)?[^/]+\.[ch]$
+built ^src/buildvm_[a-z0-9]+\.h$
+borrowed ^src/lj_alloc\.c$
+browse https://github.com/openresty/luajit2/blob/{tag}/{path}
 
 library cJSON
 home https://github.com/DaveGamble/cJSON
@@ -305,7 +320,9 @@ browse https://github.com/DaveGamble/cJSON/blob/{tag}/{path}
 library nlohmann/json
 home https://github.com/nlohmann/json
 git https://github.com/nlohmann/json
-tags ^v(\d.*)$
+# The tag of 3.10.1 is on the wrong commit.
+tags ^v(?!3\.10\.1$)(\d.*)$
+release 3.10.1 b488724ecdb533947c6023bf915d48f2f93f99da
 files ^(single_)?include/nlohmann/(?!thirdparty/).*\.hpp$|^src/json\.hpp$|^develop/(?!thirdparty/).*\.hpp$|^tests/abi/include/.*\.hpp$
 map ^src/json\.hpp$ => single_include/nlohmann/json.hpp
 map ^develop/(.*)$ => include/nlohmann/$1
@@ -353,9 +370,10 @@ browse https://github.com/ocornut/imgui/blob/{tag}/{path}
 library libpng
 home https://github.com/pnggroup/libpng
 git https://github.com/pnggroup/libpng
-# Some old tags belong to pngcrush.
-tags ^(?:v(?!0\.|1\.3\.|1\.5\.[38]$|1\.6\.20$)(\d+\.\d+\.\d+)|libpng-(1\.6\.20)-signed)$
+# Some old tags belong to pngcrush, and 1.2.36 and 1.5.12 hold other code than the release.
+tags ^(?:v(?!0\.|1\.3\.|1\.2\.36$|1\.5\.([38]|12)$|1\.6\.20$)(\d+\.\d+\.\d+)|libpng-(1\.6\.20)-signed)$
 release 1.5.8 0f59bbb5b681b9d13772e120c57ad18b792577c0
+release 1.5.12 3aebf049095249ea941838121ec907a74b8b412c
 import-day 2009-04-06
 import-day 2009-04-16
 import-day 2011-09-03
@@ -370,7 +388,9 @@ browse https://github.com/pnggroup/libpng/blob/{tag}/{path}
 library Expat
 home https://github.com/libexpat/libexpat
 git https://github.com/libexpat/libexpat
-tags ^R_(\d.*)$
+tags ^R_(?!1_95_1$)(\d.*)$
+# The tag holds a few files of 1.95.2.
+release 1.95.1 ae2257acce723fc41b685b1aa2ac0407ad78c91d
 files ^expat/[a-z]+/[^/]+\.[ch](\.in)?$
 borrowed ^expat/lib/loadlibrary\.c$
 version expat.h define XML_MAJOR_VERSION,XML_MINOR_VERSION,XML_MICRO_VERSION
@@ -648,7 +668,8 @@ browse https://github.com/zserge/jsmn/blob/{tag}/{path}
 library tinyobjloader
 home https://github.com/tinyobjloader/tinyobjloader
 git https://github.com/tinyobjloader/tinyobjloader
-tags ^v(\d.*)$
+# The tag v1.0 holds pybind11.
+tags ^v(?!1\.0$)(\d.*)$
 files ^tiny_obj_loader\.(h|cc)$
 browse https://github.com/tinyobjloader/tinyobjloader/blob/{tag}/{path}
 
@@ -684,7 +705,11 @@ browse https://github.com/webmproject/libwebp/blob/{tag}/{path}
 library FreeType
 home https://freetype.org
 git https://github.com/freetype/freetype
-tags ^VER-(\d[\d-]*)$
+tags ^VER-(?!2-2-1$|2-3-[05]$)(\d[\d-]*)$
+# Three tags hold other code than the release does. One commit fits, and freetype.txt has
+# the downloads of the other two.
+release 2.3.0 b800329782655af78259f0d4d00d48b17bb7c5f6
+archives freetype.txt
 files ^(src|include|builds|devel)/(?!base/md5\.|autofit/hb-|tools/).*\.[ch]$|^builds/unix/ftconfig\.(h\.)?in$
 theirs ^src/gzip/(?!ftgzip\.)
 # The X Window System's.
@@ -699,8 +724,9 @@ tags ^(?:(\d[\d.]*)|(jpeg-\d.*))$
 author-dates
 files ^(src/|java/)?(?!md5|config\.)[a-z][a-z0-9_-]*\.([ch]|cxx)(\.in)?$|^(simd|win)/.*\.(c|h|h\.in|inc)$
 map ^src/([^/]+)$ => $1
-# The settings for one computer, written by the build or by hand.
-built ^jconfig\.h$
+# The settings for one computer, written by the build or by hand, and what the build
+# made from jsimdcfg.inc.h up to 1.5.
+built ^jconfig\.h$|/jsimdcfg\.inc$
 # Ghostscript's.
 borrowed ^ansi2knr\.c$
 browse https://github.com/libjpeg-turbo/libjpeg-turbo/blob/{tag}/{path}
@@ -708,7 +734,12 @@ browse https://github.com/libjpeg-turbo/libjpeg-turbo/blob/{tag}/{path}
 library GLM
 home https://github.com/g-truc/glm
 git https://github.com/g-truc/glm
-tags ^(\d[\d.]*)$
+tags ^(?!0\.9\.(0\.[46]|1\.2|6\.3)$)(\d[\d.]*)$
+# Four tags hold other code than the release does. Two commits fit, and glm.txt has the
+# downloads of the other two.
+release 0.9.1.2 951e1d6777763f7c8f8280683be628bfc7d8f9a4
+release 0.9.6.3 567157fc8c31ae0a068dad291046b4e7692dc285
+archives glm.txt
 files ^(glm|util)/.*\.(hpp|inl|h|cpp)$
 version setup.hpp define GLM_VERSION_MAJOR,GLM_VERSION_MINOR,GLM_VERSION_PATCH,GLM_VERSION_REVISION
 browse https://github.com/g-truc/glm/blob/{tag}/{path}
@@ -754,9 +785,9 @@ library tinyexr
 home https://github.com/syoyo/tinyexr
 git https://github.com/syoyo/tinyexr
 tags ^v(\d.*)$
-files ^(tinyexr|exr_reader)\.(h|hh|cc)$
-# It holds miniz.
-borrowed ^miniz\.c$
+files ^(tinyexr|exr_reader)\.(h|hh|cc)$|^include/exr\.h$|^src/exr_[^/]*\.[ch]$
+# It holds miniz and fpnge.
+borrowed ^miniz\.c$|^src/exr_fpnge\.c$
 archives tinyexr.txt
 browse https://github.com/syoyo/tinyexr/blob/{tag}/{path}
 
@@ -764,6 +795,16 @@ library Snappy
 home https://github.com/google/snappy
 git https://github.com/google/snappy
 tags ^(\d.*)$
+# From before the tags.
+release 1.0.0 28a64402392c791905d6e1384ea1b48a5cb0b281
+release 1.0.1 c47640c510eb11cf8913edfa34f667bceb3a4401
+release 1.0.2 bcecf195c0aeb2c98144d3d54b4d8d228774f50d
+release 1.0.3 8efa2639e885ac467e7b11c662975c5844019fb9
+release 1.0.4 21a2e4f55758e759302cd84ad0f3580affcba7d9
+release 1.0.5 fc723b212d6972af7051261754770b3f70a7dc03
+release 1.1.0 bde324c0169763688f35ee44630a26ad1f49eec3
+release 1.1.1 eeead8dc38ea359f027fb6e89f345448e8e9d723
+release 1.1.2 1ff9be9b8fafc8528ca9e055646f5932aa5db9c4
 archives snappy.txt
 built ^snappy-stubs-public\.h$
 files ^snappy[^/]*\.(h|cc|h\.in)$
@@ -810,8 +851,8 @@ home https://github.com/redis/hiredis
 git https://github.com/redis/hiredis
 tags ^v(\d.*)$
 files ^((adapters|examples)/)?[^/]+\.[ch]$
-# Redis's.
-borrowed ^anet\.[ch]$
+# Redis's and nginx's.
+borrowed ^(anet|ngx-queue)\.[ch]$
 theirs ^ffc\.h$
 version hiredis.h define HIREDIS_MAJOR,HIREDIS_MINOR,HIREDIS_PATCH
 browse https://github.com/redis/hiredis/blob/{tag}/{path}
@@ -927,7 +968,12 @@ browse https://github.com/sqlite/sqlite/blob/{tag}/{path}
 library FreeRTOS
 home https://github.com/FreeRTOS/FreeRTOS-Kernel
 git https://github.com/FreeRTOS/FreeRTOS-Kernel
-tags ^V(?!10\.3\.0-k)(\d[\d.]*(?:-LTS-Patch-\d+)?)(?:-kernel-only)?$
+# Four tags hold other code than the release does. Two commits fit, and freertos.txt has
+# the downloads of the other two.
+tags ^V(?!10\.3\.0-k|4\.6\.1$|4\.7\.[02]$|8\.2\.2$)(\d[\d.]*(?:-LTS-Patch-\d+)?)(?:-kernel-only)?$
+release 4.7.0 fb799b764718f79c3cd12759e5677ba9e381f92c
+release 4.7.2 3e94695fb4817cfaf4fbb0e15634df54e7c649e8
+archives freertos.txt
 files ^(FreeRTOS/Source/|Source/)?((croutine|event_groups|list|queue|stream_buffer|tasks|timers)\.c|(include|portable)/(?!.*CMakeFiles).*\.(c|h|inc))$|^(CCRH|CCS|Cadence|GCC|GHS|IAR|RISC-V_RV32_MPU|TI|Tasking|Z88DK)/.*\.(c|h|inc)$|^(FreeRTOS/)?Demo/.*/(FreeRTOS_Source/portable/.*|heap_\d|ioat91sam7x\d+|iodefine_RL78\w*)\.[ch]$
 # Atmel's headers for the chips and Cadence's code for Xtensa.
 borrowed /(lib_|io)?(AT91SAM7|at91sam7)[^/]*\.[ch]$|/xtensa_[a-z_]+\.[ch]$
@@ -944,7 +990,9 @@ browse https://github.com/FreeRTOS/FreeRTOS-Kernel-Partner-Supported-Ports/blob/
 library ppp
 home https://github.com/ppp-project/ppp
 git https://github.com/ppp-project/ppp
-tags ^v(\d.*)$
+tags ^v(?!2\.4\.2$)(\d.*)$
+# The tag was set before the last changes.
+release 2.4.2 889f464325b70b95ac3a54219158f2fce8f16741
 # Without what comes from RSA, Samba and others.
 files ^(pppd|chat|pppstats)/(?!md[45]|sha1|ppp-(des|md[45]|sha1)|tdb|spinlock|pppdconf)[^/]+\.[ch]$|^pppdump/pppdump\.c$
 version patchlevel.h define VERSION
@@ -962,6 +1010,14 @@ version init.h define LWIP_VERSION_MAJOR,LWIP_VERSION_MINOR,LWIP_VERSION_REVISIO
 browse https://github.com/lwip-tcpip/lwip/blob/{tag}/{path}
 git https://git.savannah.nongnu.org/git/lwip/lwip-contrib.git
 browse https://git.savannah.gnu.org/cgit/lwip/lwip-contrib.git/tree/{path}?id={tag}
+
+library lwIP (BadVPN)
+home https://github.com/ambrop72/badvpn
+git https://github.com/ambrop72/badvpn
+fork
+files ^lwip/(src|custom)/(?!.*/ppp/|include/lwip/errno\.h).*\.[ch]$
+map ^lwip/ => 
+browse https://github.com/ambrop72/badvpn/blob/{tag}/{path}
 
 library GLFW
 home https://github.com/glfw/glfw
@@ -1087,6 +1143,14 @@ files ^(tools/)?(_?kiss_[a-z0-9_]+|kfc|kissfft(_i32)?)\.(c|h|hh)$
 map ^tools/(.*)$ => $1
 browse https://github.com/mborgerding/kissfft/blob/{tag}/{path}
 
+library KISS FFT (Codec 2)
+home https://github.com/drowe67/codec2
+git https://github.com/drowe67/codec2
+fork
+files ^src/_?kiss_fftr?(_guts)?\.[ch]$
+map ^src/ => 
+browse https://github.com/drowe67/codec2/blob/{tag}/{path}
+
 library TinyCThread
 home https://github.com/tinycthread/tinycthread
 git https://github.com/tinycthread/tinycthread
@@ -1208,7 +1272,8 @@ library Nanopb
 home https://github.com/nanopb/nanopb
 git https://github.com/nanopb/nanopb
 tags ^nanopb-(\d.*)$
-files ^(src/|include/nanopb/|spm_headers/(nanopb/)?)?pb(_common|_decode|_encode)?\.[ch]$
+# Not spm_headers, whose files only include these.
+files ^(src/|include/nanopb/)?pb(_common|_decode|_encode)?\.[ch]$
 map ^.*/([^/]+)$ => $1
 version pb.h after define NANOPB_VERSION "nanopb-
 browse https://github.com/nanopb/nanopb/blob/{tag}/{path}
@@ -1258,7 +1323,11 @@ browse https://github.com/cesanta/mongoose/blob/{tag}/{path}
 library ENet
 home https://github.com/lsalzman/enet
 git https://github.com/lsalzman/enet
-tags ^v(\d.*)$
+tags ^v(?!1\.3\.[049]$)(\d.*)$
+# Some tags hold other code than the release does. These are the commits that fit.
+release 1.3.0 bdaa2a250367120285df35e03d75c0a2d65581cb
+release 1.3.4 22f1236079dec3a4ab18e2307063d1a4a8bcc5c5
+release 1.3.9 bc8019aa15a1e9357d9246369e2c3db658f06085
 archives enet.txt
 files ^(include/enet/)?[^/]+\.[ch]$
 version enet.h define ENET_VERSION_MAJOR,ENET_VERSION_MINOR,ENET_VERSION_PATCH
@@ -1426,6 +1495,70 @@ archives u-boot.txt
 url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
 files \.(c|h)$
 browse https://github.com/u-boot/u-boot/blob/v{tag}/{path}
+
+library PlutoVG
+home https://github.com/sammycage/plutovg
+overlay
+archives plutovg.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h)$
+browse https://github.com/sammycage/plutovg/blob/v{tag}/{path}
+
+library JUCE
+home https://github.com/juce-framework/JUCE
+overlay
+archives juce.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h|cpp)$
+browse https://github.com/juce-framework/JUCE/blob/{tag}/{path}
+
+library PHP
+home https://github.com/php/php-src
+overlay
+archives php.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h)$
+browse https://github.com/php/php-src/blob/php-{tag}/{path}
+
+library NodeMCU
+home https://github.com/nodemcu/nodemcu-firmware
+overlay
+archives nodemcu.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h)$
+browse https://github.com/nodemcu/nodemcu-firmware/blob/{tag}/{path}
+
+library Mbed OS
+home https://github.com/ARMmbed/mbed-os
+overlay
+archives mbed-os.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h)$
+browse https://github.com/ARMmbed/mbed-os/blob/{tag}/{path}
+
+library MCUXpresso SDK
+home https://github.com/nxp-mcuxpresso/mcux-sdk
+overlay
+archives mcuxpresso-sdk.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h)$
+browse https://github.com/nxp-mcuxpresso/mcux-sdk/blob/MCUX_{tag}/{path}
+
+library esp-tflite-micro
+home https://github.com/espressif/esp-tflite-micro
+overlay
+archives esp-tflite-micro.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h|cc|cpp)$
+browse https://github.com/espressif/esp-tflite-micro/blob/v{tag}/{path}
+
+library GZDoom
+home https://github.com/ZDoom/gzdoom
+overlay
+archives gzdoom.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h)$
+browse https://github.com/ZDoom/gzdoom/blob/g{tag}/{path}
 
 library StormLib
 home https://github.com/ladislav-zezula/StormLib
