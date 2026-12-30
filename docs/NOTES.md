@@ -4,7 +4,7 @@ State on 27 December 2026, with 1.0.7. Findings in other people's projects are l
 
 ## Where things stand
 
-- 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 to 1.0.8 fix its data. It knows 121 libraries and the edited copies in 32 bigger projects, and has packages for macOS, x64 Linux and x64 Windows.
+- 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 to 1.0.7 fix its data. 1.0.7 knows 121 libraries and the edited copies in 29 bigger projects, and has packages for macOS, x64 Linux and x64 Windows.
 - 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10, 1.0.4 on set 11, 1.0.5 on sets 12 and 13, 1.0.6 on set 14, 1.0.7 on set 15.
 
 | Set | How it was chosen | Files | As upstream | Other comments | Changed | Made by the build | Holds library code |
@@ -26,6 +26,8 @@ State on 27 December 2026, with 1.0.7. Findings in other people's projects are l
 | 15 | the next 60 by that rule | 23,415 | 1,621 | 4 | 26 | 2 | 11 |
 
 Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105, set 10 with 109, set 11 with 115, set 12 with 132, set 13 with 139, set 14 with 150, set 15 with 153. Set 15 also has eight files that are too old to compare. `tools/verify.py` finds nothing wrong in sets 5 to 13 and in the 156 older projects.
+
+1.0.8 is not released. Its recipes, tests and notes are in `main` since 31 December 2026, but GitHub Actions is turned off for the repository, and the `release` workflow makes the packages. `README.md`, `action.yml` and `CMakeLists.txt` say 1.0.7 until then, because they point to a release that people can download. For 1.0.8 the README needs three more projects (DeSmuME, PlatformIO's Unity and RetroArch, so 32), the new date and the version. The tests ran on Linux only.
 
 What was wrong before 1.0.8:
 
