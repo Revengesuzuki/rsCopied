@@ -4,8 +4,8 @@ State on 27 December 2026, with 1.0.7. Findings in other people's projects are l
 
 ## Where things stand
 
-- 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 to 1.0.7 fix its data. It knows 121 libraries and the edited copies in 29 bigger projects, and has packages for macOS, x64 Linux and x64 Windows.
-- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10, 1.0.4 on set 11, 1.0.5 on sets 12 and 13, 1.0.6 on set 14.
+- 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 to 1.0.8 fix its data. It knows 121 libraries and the edited copies in 32 bigger projects, and has packages for macOS, x64 Linux and x64 Windows.
+- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10, 1.0.4 on set 11, 1.0.5 on sets 12 and 13, 1.0.6 on set 14, 1.0.7 on set 15.
 
 | Set | How it was chosen | Files | As upstream | Other comments | Changed | Made by the build | Holds library code |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -23,8 +23,22 @@ State on 27 December 2026, with 1.0.7. Findings in other people's projects are l
 | 12 | the next 60 by that rule | 12,310 | 753 | 6 | 12 | 0 | 6 |
 | 13 | the next 60 by that rule | 18,968 | 460 | 6 | 45 | 0 | 15 |
 | 14 | the next 60 by that rule | 25,987 | 900 | 2 | 56 | 1 | 8 |
+| 15 | the next 60 by that rule | 23,415 | 1,621 | 4 | 26 | 2 | 11 |
 
-Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105, set 10 with 109, set 11 with 115, set 12 with 132, set 13 with 139, set 14 with 150. `tools/verify.py` finds nothing wrong in sets 5 to 13 and in the 156 older projects.
+Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105, set 10 with 109, set 11 with 115, set 12 with 132, set 13 with 139, set 14 with 150, set 15 with 153. Set 15 also has eight files that are too old to compare. `tools/verify.py` finds nothing wrong in sets 5 to 13 and in the 156 older projects.
+
+What was wrong before 1.0.8:
+
+- One of 27 changed files in set 15 was a false alarm: a `ftconfig.h` that FreeType's `configure` had written. It looks most like the one for VMS, which is `built` now. Six of 144 random copies had been called changed for the same reason. `configure` also turns on options in `ftoption.h`. Those six are in the recipe, and every other edit in that file is still reported.
+- `tools/verify.py` calls one file of set 15 wrong that is right. The number of blanks in a string was changed, and the script takes all blanks out before it compares.
+- LuaJIT had no releases, because upstream has deleted its tags. A copy of 2.0.5 was "several versions". The commits are still there, and OpenResty's repository has kept the tags, so the recipe names 22 of them. The downloads that Debian has kept from 2.0.0-beta9 to 2.1.0-beta3 are called what they are.
+- 1,247 downloads of the libraries were found on the mirrors of NetBSD, OpenBSD, OpenWrt and MacPorts, 774 of them different ones, and compared by name. Next to LuaJIT only SQLite 3.12.0 had a wrong name. It is in the data now, with 3.6.16.1, 3.12.1 and 3.18.2. The source id in the last three was compared with the commit of the release; 3.6.16.1 is older than source ids and comes from sqlite.org. 3.12.0 and 3.12.1 come from the mirror of Linux From Scratch, because sqlite.org does not have them any more.
+- Two of these downloads hold files of another library's name: lz4's `platform.h` was called a changed p7zip, and miniz's fuzzers a changed zlib-ng. Both have them from a third place.
+- LodePNG got a new file, `lodepng_color.cpp`, on 28 December 2026. `tools/trees.py` showed it. After that it finds nothing, and neither does `tools/official.py` with its 437 downloads.
+- PlatformIO installed Unity 2.5.2 with an edit of its own for years, so people who commit `.pio` had a changed `unity.c`. The package server gives the file only to PlatformIO. It is in `data/old`, taken from three projects that have the same one next to a `.piopm` that says 2.5.2. PlatformIO's 2.6.0 and 2.6.1 are upstream's.
+- 12,839 random copies of files with 87 names were compared with the histories of about 100 projects. 1,952 were called changed with 1.0.7 and 1,894 are now. DeSmuME's 7-Zip (18 copies in 9 projects), RetroArch's zlib, 7-Zip and stb (16 in 9) and the Unity of Mbed OS (11 in 6) are in the data since then. Hardly any came from JUCE's libpng and libjpeg.
+- Firefox, FLTK, GDAL, Perl, ROOT, Varnish and AOSP's libjpeg are left out. Nearly all their copies are in forks of the same project, or, with FLTK and Perl, copies of FreeType's zlib and of the libjpeg in microcontroller projects would have got their name. Other projects have the APNG patch for libpng too, but each with another version of libpng or with edits on top.
+- The recipes have a test of their own (`test_recipes`). It takes lines from the real `data/libraries.txt` and checks the false alarms of sets 14 and 15 and the two from the mirrors.
 
 What was wrong before 1.0.7:
 
@@ -150,17 +164,17 @@ Still left out: FatFs (its site refused downloads here), the Khronos headers (ge
 
 ## Next
 
-1. Measure on the next 60 projects of `tools/pick.py` (set 15), look at every changed and partial file, fix false alarms with a test first.
-2. Compare the releases of the libraries that offer no downloads of their own with old packages from other distributions. `snapshot.debian.org/mr/package/NAME/` lists what Debian has kept and is done. `cdn.netbsd.org/pub/pkgsrc/distfiles/`, `ftp.openbsd.org/pub/OpenBSD/distfiles/`, `sources.openwrt.org` and `ftp.fau.de/macports/distfiles/` have old downloads by name.
+1. Measure on the next 60 projects of `tools/pick.py` (set 16), look at every changed and partial file, fix false alarms with a test first.
+2. Look for libraries that have got new source files since their recipe was written, as LodePNG has. `tools/trees.py` shows them only if they look like another file of the library.
 3. Rebuild the data before each release, so that new versions of the libraries are in it. `rscopied-build` never updates what is in the cache, so start with an empty cache folder. That takes 21 minutes with two cores.
-4. Look for more forks and overlays. `tools/copies.py` shows them as edits that many projects share. For a project that might be one, run what `tools/overlay.py` does and look up the hashes of random copies among its changed files. Not looked at yet: other files of the projects that are in the data since 1.0.7, such as JUCE's libpng and libjpeg in projects that hold only parts of JUCE.
-5. Run `tools/overlay.py` for all overlays before a release. Their lists do not grow by themselves. The program it runs must not know the overlays, so build the data without the last section of `data/libraries.txt` for it. All 27 take about 25 minutes, the clones included, since blobs are fetched in one go. The lists for Node and LLVM were made by hand.
+4. Look for more forks and overlays. `tools/copies.py` shows them as edits that many projects share. For a project that might be one, run what `tools/overlay.py` does and look up the hashes of random copies among its changed files. Not looked at yet: what else package managers such as PlatformIO and Arduino hand out with edits, as with Unity 2.5.2.
+5. Run `tools/overlay.py` for all overlays before a release. Their lists do not grow by themselves. The program it runs must not know the overlays, so build the data without the last section of `data/libraries.txt` for it. All 29 take about 30 minutes, the clones included, since blobs are fetched in one go. The lists for Node and LLVM were made by hand.
 
 Dates: development until 20 January 2027, only checks and bug fixes from 21 January, last version on 23 January, end on 25 January.
 
 ## Known gaps
 
-- SQLite before 3.5.2 has no single-file download. 3.6.16.1, 3.9.3, 3.12.0, 3.12.1, 3.18.1 and 3.18.2 have no archive either. `parse.c` and the other generated files are missing for the same versions, except 2.8.17.
+- SQLite before 3.5.2 has no single-file download. 3.9.3 and 3.18.1 have no archive either. `parse.c` and the other generated files are missing for the same versions, except 2.8.17.
 - If a library and a project both took a file from a third place, the library is named as the source. Seen with number formatting code, CRC code for POWER and a list of HTTP status texts. If upstream has that code in a file of its own, `borrowed` helps.
 - Local edits in files marked `built`, made from an `.in` file, or older or newer than the data do not fail the check.
 - The data will age. A copy newer than the data is recognised only if the file states its version.
@@ -173,7 +187,7 @@ Dates: development until 20 January 2027, only checks and bug fixes from 21 Janu
 - `borrowed` files are not reported at all, so edits in them are not seen: FreeType's `pcfutil.c`, the `xtensa_*` files of FreeRTOS, `to_chars.hpp` of nlohmann/json and others.
 - COLAMD 2.1 and 2.3 are still "holds library code" of Eigen, with `--all` only.
 - Upstream's tests and examples are mostly left out of the recipes, so edits in them are not seen.
-- lwIP's older `contrib` comes from Savannah and utfcpp 2.3.2 from snapshot.debian.org. If one of them is down, the data cannot be built. On 26 December 2026 SourceForge answered with error 503 for a while. `rscopied-build` lets curl try eight times since then, which takes about four minutes. The overlays need about 3,200 single files, and one of them failed on 27 December because the connection broke, which curl did not count as a reason to try again. After 1.0.6 it does (`--retry-all-errors`, curl 7.71 or newer). What is in the cache stays, so the build can go on where it stopped. Before a release, look whether `downloads.sourceforge.net` answers with 200.
+- lwIP's older `contrib` comes from Savannah and utfcpp 2.3.2 from snapshot.debian.org, SQLite 3.12.0 and 3.12.1 from ftp.osuosl.org. If one of them is down, the data cannot be built. On 26 December 2026 SourceForge answered with error 503 for a while. `rscopied-build` lets curl try eight times since then, which takes about four minutes. The overlays need about 3,600 single files, and one of them failed on 27 December because the connection broke, which curl did not count as a reason to try again. After 1.0.6 it does (`--retry-all-errors`, curl 7.71 or newer). What is in the cache stays, so the build can go on where it stopped. Before a release, look whether `downloads.sourceforge.net` answers with 200.
 - FreeType 1 is another library than FreeType 2, but a few of its headers are called changed copies of early FreeType 2.
 
 ## Decisions
