@@ -64,13 +64,17 @@ PROJECTS = {
                 r"(\d\.\d(?:\.\d+)*(?:-\w+?)?_\d+)", "app/lua app/lua53 app/lwip app/include/lwip app/include/netif"),
     "Mbed OS": ("https://github.com/ARMmbed/mbed-os", GITHUB.format("ARMmbed/mbed-os"),
                 r"(?:mbed-os-|mbed_lib_)(\d+\.\d+\.\d+|rev\d+)", "cmsis libraries/mbed/targets/cmsis libraries/net/lwip "
-                "features/FEATURE_LWIP features/lwipstack connectivity/lwipstack"),
+                "features/FEATURE_LWIP features/lwipstack connectivity/lwipstack features/frameworks/unity"),
     "MCUXpresso SDK": ("https://github.com/nxp-mcuxpresso/mcux-sdk", GITHUB.format("nxp-mcuxpresso/mcux-sdk"),
                        r"MCUX_(\d+\.\d+\.\d+)", "CMSIS"),
     "esp-tflite-micro": ("https://github.com/espressif/esp-tflite-micro", GITHUB.format("espressif/esp-tflite-micro"),
                          r"v(\d[\d.]*)", "third_party components"),
     "GZDoom": ("https://github.com/ZDoom/gzdoom", GITHUB.format("ZDoom/gzdoom"), r"g(\d+\.\d+\.\d+)",
                "bzip2 lzma zlib jpeg-6b libraries/bzip2 libraries/lzma libraries/zlib libraries/jpeg libraries/miniz"),
+    "RetroArch": ("https://github.com/libretro/RetroArch", GITHUB.format("libretro/RetroArch"), r"v(\d+\.\d+(?:\.\d+)*)",
+                  "deps libretro-common"),
+    "DeSmuME": ("https://github.com/TASEmulators/desmume", GITHUB.format("TASEmulators/desmume"), r"release_(\d+_\d+_\d+\w?)",
+                "desmume/src/windows/File_Extractor desmume/src/frontend/windows/File_Extractor"),
     "StormLib": ("https://github.com/ladislav-zezula/StormLib", GITHUB.format("ladislav-zezula/StormLib"), r"v([\d.]+)", "src"),
 }
 CODE = re.compile(r"\.(c|h|cc|cpp|hpp|m|inc)$")
@@ -106,7 +110,9 @@ def update(program, clones, name):
     for tag in found:
         day = git("log", "-1", "--format=%cs", tag).decode().strip()
         rows = [line.split(None, 3) for line in git("ls-tree", "-r", tag, *folders.split()).decode().splitlines()]
-        releases.append((day, re.fullmatch(tags, tag)[1], tag, {p: b for _, kind, b, p in rows if kind == "blob" and CODE.search(p)}))
+        label = re.fullmatch(tags, tag)[1]
+        label = label.replace("_", ".") if re.fullmatch(r"\d+(_\d+)+\w?", label) else label
+        releases.append((day, label, tag, {p: b for _, kind, b, p in rows if kind == "blob" and CODE.search(p)}))
     releases.sort(key=lambda r: (r[0], numbers(r[1])))
     wanted = sorted({b for r in releases for b in r[3].values()})
     here = set(git("cat-file", "--batch-all-objects", "--batch-check=%(objectname)").decode().split())
