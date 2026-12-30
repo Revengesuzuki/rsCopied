@@ -253,6 +253,8 @@ Lua	https://www.lua.org/ftp/lua-5.3.0.tar.gz
 Lua	https://www.lua.org/ftp/lua-5.3.6.tar.gz
 Lua	https://www.lua.org/ftp/lua-5.4.0.tar.gz
 Lua	https://www.lua.org/ftp/lua-5.4.7.tar.gz
+LuaJIT	https://ftp.fau.de/macports/distfiles/luajit/LuaJIT-2.0.5.tar.gz
+LuaJIT	https://ftp.fau.de/macports/distfiles/luajit/LuaJIT-2.1.0-beta3.tar.gz
 lwIP	https://download.savannah.nongnu.org/releases/lwip/contrib-1.4.1.zip	other
 lwIP	https://download.savannah.nongnu.org/releases/lwip/contrib-2.0.1.zip	other
 lwIP	https://download.savannah.nongnu.org/releases/lwip/contrib-2.1.0.zip	other

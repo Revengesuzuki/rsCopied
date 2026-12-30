@@ -111,6 +111,8 @@ since 2019-06-01
 fork
 tags ^v?(\d.*)$
 files ^(arch/([^/]+/)?|test/)?[^/]+\.[ch](\.in)?$|^(test|utils|tools)/.*\.(c|cc|h)$
+# OSS-Fuzz's, which other projects have too.
+borrowed ^test/fuzz/
 version zlib.h.in define ZLIBNG_VERSION
 version zlib-ng.h.in define ZLIBNG_VERSION
 version zlib.h define ZLIBNG_VERSION
@@ -281,7 +283,7 @@ browse https://github.com/sqlite/sqlite/blob/{tag}/{path}
 library Lua
 home https://www.lua.org
 git https://github.com/lua/lua
-files ^(src/)?(y\.tab|[a-z][a-z0-9_]*)\.(c|h|hpp)$|^etc/[a-z]+\.(c|h|hpp)$|^(include|src|src/lib|src/luac|clients/lib|clients/lua|fixed)/[a-z_]+\.[ch]$
+files ^(src/)?(y\.tab|[a-z][a-z0-9_]*)\.(c|h|hpp)$|^etc/[a-z_]+\.(c|h|hpp)$|^(include|src|src/lib|src/luac|clients/lib|clients/lua|fixed)/[a-z_]+\.[ch]$
 archives lua.txt
 map ^(?:include/|src/lib/|clients/lib/|clients/lua/)?([^/]+)$ => src/$1
 version lua.h define LUA_VERSION_MAJOR,LUA_VERSION_MINOR,LUA_VERSION_RELEASE
@@ -292,6 +294,29 @@ browse-commit https://github.com/lua/lua/blob/{tag}/{path}
 library LuaJIT
 home https://luajit.org
 git https://github.com/LuaJIT/LuaJIT
+# The tags are gone upstream, the commits are not.
+release 2.0.0-beta1 55b16959717084884fd4a0cbae6d19e3786c20c7
+release 2.0.0-beta2 1d1fed48a002dfc0919135911057ebc255a53e0a
+release 2.0.0-beta3 09e875519b153bf7bc6fa5e1dbc1cfcdcb1e9aff
+release 2.0.0-beta4 23189fa40d8cda4fa039a44b1211771b3d34fc7b
+release 2.0.0-beta5 d668373654898d47de56061b4b2b31a1780ce476
+release 2.0.0-beta6 97d84111fd38ccd61897c21b05a10bacf4e3c829
+release 2.0.0-beta7 cfdc356ebe376d9d2d741bae8fd33d1cbdc74f4f
+release 2.0.0-beta8 29e89adfa74d4c14db67d2a267215e002f03e2ce
+release 2.0.0-beta9 6ace80c897a8359bedd3f195d126725cb0bf0f8d
+release 2.0.0-beta10 51f05d64c93b5c1e8ba152740012454f399b996d
+release 2.0.0-beta11 4baa01be78e5b9132ec94763126e01d82ab56626
+release 2.0.0-rc1 eb6f890ebd01ee4cf4f31a66d8a946bc8dccd885
+release 2.0.0-rc2 e941caafcf2e549d7c994363c50eaaf6aa082842
+release 2.0.0 87d74a8f3d8f5a53fc7ad1fd45adcc06db4bcde8
+release 2.0.1 e7633dba1e446763454a7969ce7e27139debc6cd
+release 2.0.2 21af151af28d4b3524684b106bd19b02484f67f1
+release 2.0.3 880ca300e8fb7b432b9d25ed377db2102e4cb63d
+release 2.0.4 69e5342eb893815b18a1ec84ba74b0e0d1cc9beb
+release 2.0.5 0bf80b07b0672ce874feedcc777afe1b791ccb5a
+release 2.1.0-beta1 fb77f7dee7fff698736b48392a6057c60d0d7c2b
+release 2.1.0-beta2 3e4a196777450f7db11067e93a17655ba3ee0d53
+release 2.1.0-beta3 8271c643c21d1b2f344e339f559f2de6f3663191
 files ^(src|dynasm)/(host/)?[^/]+\.[ch]$
 # Written by the build, and still in the first betas.
 built ^src/buildvm_[a-z0-9]+\.h$
@@ -350,7 +375,7 @@ browse https://github.com/leethomason/tinyxml2/blob/{tag}/{path}
 library LodePNG
 home https://github.com/lvandeve/lodepng
 git https://github.com/lvandeve/lodepng
-files ^lodepng(_util)?\.(cpp|h)$
+files ^lodepng(_util|_color)?\.(cpp|h)$
 version * after LodePNG version 
 browse https://github.com/lvandeve/lodepng/blob/{tag}/{path}
 
@@ -712,6 +737,14 @@ release 2.3.0 b800329782655af78259f0d4d00d48b17bb7c5f6
 archives freetype.txt
 files ^(src|include|builds|devel)/(?!base/md5\.|autofit/hb-|tools/).*\.[ch]$|^builds/unix/ftconfig\.(h\.)?in$
 theirs ^src/gzip/(?!ftgzip\.)
+# What configure makes looks most like the one for VMS, where a script fills it in.
+built ^builds/vms/ftconfig\.h$
+configure ftoption.h  => #define FT_CONFIG_OPTION_SYSTEM_ZLIB
+configure ftoption.h  => #define FT_CONFIG_OPTION_USE_BZIP2
+configure ftoption.h  => #define FT_CONFIG_OPTION_USE_PNG
+configure ftoption.h  => #define FT_CONFIG_OPTION_USE_HARFBUZZ
+configure ftoption.h  => #define FT_CONFIG_OPTION_USE_HARFBUZZ_DYNAMIC
+configure ftoption.h  => #define FT_CONFIG_OPTION_USE_BROTLI
 # The X Window System's.
 borrowed ^src/pcf/pcfutil\.[ch]$
 version freetype.h define FREETYPE_MAJOR,FREETYPE_MINOR,FREETYPE_PATCH
@@ -1461,7 +1494,8 @@ home https://github.com/p7zip-project/p7zip
 overlay
 archives p7zip.txt
 url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
-files \.(c|h)$
+# platform.h is from zstd's command line program, and lz4 has it too.
+files ^(?!C/fast-lzma2/platform\.h$).*\.(c|h)$
 browse https://github.com/p7zip-project/p7zip/blob/v{tag}/{path}
 
 library POCO
@@ -1559,6 +1593,32 @@ archives gzdoom.txt
 url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
 files \.(c|h)$
 browse https://github.com/ZDoom/gzdoom/blob/g{tag}/{path}
+
+library RetroArch
+home https://github.com/libretro/RetroArch
+overlay
+archives retroarch.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h)$
+browse https://github.com/libretro/RetroArch/blob/v{tag}/{path}
+
+library DeSmuME
+home https://github.com/TASEmulators/desmume
+overlay
+archives desmume.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h)$
+map ^desmume/src/frontend/ => desmume/src/
+browse https://github.com/TASEmulators/desmume/blob/release_{tag}/{path}
+
+# The package that PlatformIO installed for years, with an edit of its own for AVR. Its
+# server gives it to nobody else, so this is what projects have committed.
+library Unity Test (PlatformIO)
+home https://registry.platformio.org/libraries/throwtheswitch/Unity
+overlay
+archives unity-platformio.txt
+files ^src/unity\.c$
+browse https://registry.platformio.org/libraries/throwtheswitch/Unity
 
 library StormLib
 home https://github.com/ladislav-zezula/StormLib

@@ -1,6 +1,6 @@
 <picture><source media="(prefers-color-scheme: light)" srcset="docs/images/art/banner-light.webp"><img width="100%" src="docs/images/art/banner-dark.webp" alt="rsCopied. A butterfly with one spot replaced by a sewn-on patch."></picture>
 
-Somebody pasted zlib into your project years ago. rsCopied tells you which zlib it was and which lines have been edited since. It knows zlib and 120 other libraries that people paste into C and C++ projects, and the edited copies of them in 29 bigger projects such as LVGL and CPython.
+Somebody pasted zlib into your project years ago. rsCopied tells you which zlib it was and which lines have been edited since. It knows zlib and 120 other libraries that people paste into C and C++ projects, and the edited copies of them in 32 bigger projects such as LVGL and CPython.
 
 ```console
 $ rscopied engine
@@ -11,7 +11,7 @@ thirdparty/zlib: zlib 1.2.11 (2017-01-15)
     191: added  if (windowBits > 0 && windowBits < 9) windowBits = 9;
     upstream: https://github.com/madler/zlib/blob/v1.2.11/inflate.c
 26 C/C++ files looked at, 1 library copy found, 1 changed file.
-Known: 121 libraries and the edited copies in 29 projects, data from 2026-12-27.
+Known: 121 libraries and the edited copies in 32 projects, data from 2026-12-30.
 ```
 
 Update that folder without knowing about line 191 and the patch is gone. The version number in the header does not help: a copy that calls itself 1.2.11 may already have a later fix.
@@ -25,8 +25,8 @@ Update that folder without knowing about line 191 and the patch is gone. The ver
 Each [release](https://github.com/Revengesuzuki/rsCopied/releases) has a package for macOS, x64 Linux and x64 Windows. It holds the program and the library data, so there is nothing to install:
 
 ```sh
-tar xzf rscopied-1.0.7-linux-x64.tar.gz
-rscopied-1.0.7/rscopied path/to/your/project
+tar xzf rscopied-1.0.8-linux-x64.tar.gz
+rscopied-1.0.8/rscopied path/to/your/project
 ```
 
 On Windows, unpack the zip file and run `rscopied.exe` the same way. The program reads the C and C++ files in the folder, changes none of them and does not use the network.
@@ -59,7 +59,7 @@ cmsis: CMSIS-Core older than 4.3.0
   21 later releases, latest 6.4.0 (2026-10-08)
   cmsis/core_cm3.h: states version 1.30, older than any known (4.10)
 1 C/C++ file looked at, 1 library copy found, 0 changed files, 1 too old to compare.
-Known: 121 libraries and the edited copies in 29 projects, data from 2026-12-27.
+Known: 121 libraries and the edited copies in 32 projects, data from 2026-12-30.
 ```
 
 A few old versions of utfcpp, stb_image and stb_truetype that their authors no longer offer were taken from copies in other projects. They are in `data/old`, and [docs/NOTES.md](docs/NOTES.md) says how they were checked.
@@ -70,7 +70,7 @@ A few old versions of utfcpp, stb_image and stb_truetype that their authors no l
 
 ```yaml
 - uses: actions/checkout@v6
-- uses: Revengesuzuki/rsCopied@v1.0.7
+- uses: Revengesuzuki/rsCopied@v1.0.8
   with:
     path: .
 ```
@@ -123,7 +123,7 @@ If a copy was changed and another file could not be read, the exit code is 1 and
 | 3D and interface | cgltf, Dear ImGui, GLFW, ImGuizmo, ImPlot, meshoptimizer, Nuklear, sokol, tinygltf, tinyobjloader |
 | Hashes and ciphers | BLAKE3, Monocypher, MurmurHash, tiny-AES-c, xxHash, and the Linux kernel's version of xxHash |
 | Other | concurrentqueue, dirent, Hedley, hiredis, klib, Lemon, Lua, LuaJIT, magic_enum, MinHook, pybind11, readerwriterqueue, sds, SQLite, stb, TinyCThread, TLSF, uthash, the versions of klib from BWA, HTSlib and minimap2, Espressif's version of TLSF, and OpenResty's version of LuaJIT |
-| Edited copies of these | Apple's Expat, Assimp, CPython, DCMTK, EDK II, ESP-IDF, ESP8266 SDK, esp-tflite-micro, GZDoom, JUCE, Linux, LLVM, LVGL, Mbed OS, MCUXpresso SDK, Mesa, Node, NodeMCU, p7zip, PHP, PlutoVG, POCO, scikit-learn, SDL_image, SpeexDSP, StormLib, U-Boot, wxWidgets, ZipArchive |
+| Edited copies of these | Apple's Expat, Assimp, CPython, DCMTK, DeSmuME, EDK II, ESP-IDF, ESP8266 SDK, esp-tflite-micro, GZDoom, JUCE, Linux, LLVM, LVGL, Mbed OS, MCUXpresso SDK, Mesa, Node, NodeMCU, p7zip, PHP, PlatformIO's Unity, PlutoVG, POCO, RetroArch, scikit-learn, SDL_image, SpeexDSP, StormLib, U-Boot, wxWidgets, ZipArchive |
 
 The last row is for copies that did not come from the library itself. LVGL, for example, has edited LodePNG and Expat, so a file from there is LVGL's and not a changed Expat. Only the files that these projects changed are known.
 

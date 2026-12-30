@@ -10,6 +10,7 @@ Additional terms under section 7 of the GPL, for the material written by Revenge
 
 The library data holds hashes, version names, paths and dates taken from the public histories of the libraries in data/libraries.txt. It holds none of their source text.
 
-data/old holds old versions of three libraries that cannot be downloaded from their authors anymore. They are only read to build the library data:
+data/old holds old versions of four libraries that cannot be downloaded from their authors anymore. They are only read to build the library data:
 - stb_image and stb_truetype, by Sean Barrett and others, who put them in the public domain.
 - utfcpp, Copyright 2006 Nemanja Trifunovic, under the Boost Software License 1.0, which is at the top of its files.
+- Unity as PlatformIO packed it, Copyright (c) 2007-21 Mike Karlesky, Mark VanderVoord and Greg Williams, under the MIT License in data/old/unity-platformio-2.5.2/LICENSE.txt.

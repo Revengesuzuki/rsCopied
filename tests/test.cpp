@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Usage: rscopied-test PATH-OF-rscopied PATH-OF-rscopied-build
+// Usage: rscopied-test PATH-OF-rscopied PATH-OF-rscopied-build PATH-OF-libraries.txt
 // The second half makes a small library with a git history of its own, builds
 // data from it and checks what rscopied says about pasted copies.
 #include <algorithm>
@@ -10,6 +10,7 @@
 #include <iostream>
 #include <iterator>
 #include <random>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 
@@ -125,7 +126,7 @@ void test_versions() {
 }
 
 fs::path work;
-std::string program, builder;
+std::string program, builder, recipes;
 
 void write(const fs::path& p, const std::string& text) {
     fs::create_directories(p.parent_path());
@@ -219,6 +220,13 @@ struct Upstream {
         git("commit -q --allow-empty -m step --date " + when);
     }
 };
+
+std::string url_of(const fs::path& p) {
+    std::string s = p.generic_string();
+    return "file://" + std::string(s[0] == '/' ? "" : "/") + s;
+}
+
+fs::path project(const std::string& name) { return work / "projects" / name; }
 
 Result scan(const fs::path& project, const std::string& more = "") {
     return run(q(program) + " --data " + q(work / "tiny.dat") + " " + more + " " + q(project));
@@ -316,10 +324,6 @@ void test_copies() {
     // Only a download of 1.1 has what the build made.
     const std::string words = code("words", 9);
     write(work / "download/words.c", words);
-    auto url_of = [](const fs::path& p) {
-        std::string s = p.generic_string();
-        return "file://" + std::string(s[0] == '/' ? "" : "/") + s;
-    };
     // An archive with everything in one folder.
     const std::string boxed = code("boxed", 9);
     write(work / "box/tiny-1.1/boxed.c", boxed);
@@ -413,7 +417,6 @@ void test_copies() {
             }
         });
 
-    auto project = [&](const std::string& name) { return work / "projects" / name; };
     Result r;
 
     write(project("plain") / "lib/tiny/tiny.h", h11);
@@ -780,21 +783,103 @@ void test_copies() {
     check(r.code == 2 && r.has("damaged"), "damaged data ends with 2: " + r.out);
 }
 
+// What the real recipe says about the files of a library. Its history is replaced by dir.
+std::string recipe(const std::string& name, const fs::path& dir) {
+    std::string all = "\n" + read(recipes), head = "\nlibrary " + name + "\n";
+    std::erase(all, '\r');
+    std::size_t at = all.find(head);
+    if (at == std::string::npos) throw std::runtime_error("no recipe for " + name);
+    std::istringstream in(all.substr(at + head.size(), all.find("\nlibrary ", at + 1) - at - head.size()));
+    std::string out = "library " + name + "\nhome x\ngit " + url_of(dir) + "\nbrowse x/{path}\n";
+    for (std::string line; std::getline(in, line);)
+        for (const char* key : {"files ", "built ", "borrowed ", "map ", "configure "})
+            if (line.starts_with(key)) out += line + "\n";
+    return out + "\n";
+}
+
+// Files of other projects that were once called changed copies. The recipes keep that from happening.
+void test_recipes() {
+    std::string settings, jpeg_code, ng_code, lzma_code;
+    for (int i = 0; i < 40; ++i) {
+        std::string n = std::to_string(i);
+        settings += "; --\n%define SETTING_" + n + " " + std::to_string(i * 7) + "\n";
+        jpeg_code += "void jpeg_part_" + n + "(j_compress_ptr cinfo);\n";
+        ng_code += "int ng_deflate_" + n + "(deflate_state *s);\n";
+        lzma_code += "SRes LzmaDec_Part" + n + "(CLzmaDec *p);\n";
+    }
+    Upstream redis{work / "hiredis"}, jpeg{work / "jpeg"}, font{work / "font"}, ng{work / "ng"}, p7zip{work / "p7zip"};
+    for (Upstream* up : {&redis, &jpeg, &font, &ng, &p7zip}) {
+        fs::create_directories(up->dir);
+        up->git("init -q -b main");
+    }
+    write(redis.dir / "hiredis.c", code("redis", 14));
+    write(redis.dir / "ngx-queue.h", code("queue", 14));
+    redis.commit("2020-01-01");
+    write(ng.dir / "deflate.c", ng_code);
+    write(ng.dir / "test/fuzz/compress_fuzzer.c", code("fuzzer", 14));
+    ng.commit("2020-01-01");
+    write(p7zip.dir / "C/LzmaDec.c", lzma_code);
+    write(p7zip.dir / "C/fast-lzma2/platform.h", code("platform", 14));
+    p7zip.commit("2020-01-01");
+    write(jpeg.dir / "jcapimin.c", jpeg_code);
+    write(jpeg.dir / "win/jsimdcfg.inc", settings);
+    jpeg.commit("2020-01-01");
+    std::string options, sizes = "#ifndef FTCONFIG_H_\n#define FTCONFIG_H_\n#undef HAVE_FCNTL_H\n#define SIZEOF_LONG 4\n";
+    for (int i = 0; i < 30; ++i) {
+        options += "#define FT_CONFIG_OPTION_" + std::to_string(i) + "\n";
+        sizes += "#define FT_PART_" + std::to_string(i) + "( x )  FT_HALF( x, " + std::to_string(i) + " )\n";
+    }
+    write(font.dir / "include/freetype/config/ftoption.h", options);
+    write(font.dir / "builds/vms/ftconfig.h", sizes + "#endif\n");
+    font.commit("2020-01-01");
+    write(work / "real/libraries.txt",
+          recipe("hiredis", redis.dir) + recipe("libjpeg-turbo", jpeg.dir) + recipe("FreeType", font.dir) +
+              recipe("zlib-ng", ng.dir) + recipe("p7zip", p7zip.dir));
+    Result b = run(q(builder) + " --recipes " + q(work / "real/libraries.txt") + " --cache " + q(work / "cache") + " --out " +
+                   q(work / "tiny.dat"));
+    check(b.code == 0, "data from the real recipes: " + b.out);
+
+    // nginx's queue, OSS-Fuzz's test for zlib, and a header of zstd's program that lz4 has too.
+    write(project("others") / "core/ngx_queue.h", edit_of(code("queue", 14)));
+    write(project("others") / "tests/compress_fuzzer.c", edit_of(code("fuzzer", 14)));
+    write(project("others") / "programs/platform.h", edit_of(code("platform", 14)));
+    Result r = scan(project("others"), "--all");
+    check(r.code == 0 && r.has("no library copy found"), "files that libraries have from elsewhere: " + r.out);
+
+    replace(settings, "SETTING_9 63", "SETTING_9 64");
+    write(project("camera") / "jpeg/jcapimin.c", jpeg_code);
+    write(project("camera") / "jpeg/include/jsimdcfg.inc", settings);
+    r = scan(project("camera"));
+    check(r.code == 0 && r.has("1 as upstream") && r.has("1 made by the build"), "libjpeg-turbo's settings from the build: " + r.out);
+
+    replace(sizes, "#undef HAVE_FCNTL_H\n#define SIZEOF_LONG 4\n", "#define HAVE_FCNTL_H 1\n#define SIZEOF_LONG 8\n");
+    write(project("fonts") / "ftconfig.h", sizes + "#endif\n");
+    write(project("fonts") / "ftoption.h", options + "#define FT_CONFIG_OPTION_USE_PNG\n");
+    r = scan(project("fonts"));
+    check(r.code == 0 && r.has("2 made by the build"), "what FreeType's configure writes: " + r.out);
+    replace(options, "#define FT_CONFIG_OPTION_7\n", "#undef FT_CONFIG_OPTION_7\n");
+    write(project("fonts") / "ftoption.h", options);
+    r = scan(project("fonts"));
+    check(r.code == 1 && r.has("ftoption.h: changed"), "an option of FreeType turned off by hand: " + r.out);
+}
+
 } // namespace
 
 int main(int argc, char** argv) try {
-    if (argc != 3) {
-        std::cerr << "usage: rscopied-test RSCOPIED RSCOPIED-BUILD\n";
+    if (argc != 4) {
+        std::cerr << "usage: rscopied-test RSCOPIED RSCOPIED-BUILD LIBRARIES.TXT\n";
         return 2;
     }
     program = argv[1];
     builder = argv[2];
+    recipes = argv[3];
     work = fs::temp_directory_path() / ("rscopied-test-" + std::to_string(std::random_device{}()));
     fs::create_directories(work);
     test_units();
     test_diff();
     test_versions();
     test_copies();
+    test_recipes();
     if (failures) {
         std::cerr << failures << " failed, files left in " << work.string() << "\n";
         return 1;
