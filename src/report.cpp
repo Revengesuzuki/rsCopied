@@ -11,6 +11,36 @@
 namespace rsc {
 namespace {
 
+// Length of the UTF-8 character at i, 0 if there is none.
+std::size_t character(std::string_view s, std::size_t i) {
+    auto at = [&](std::size_t k) { return i + k < s.size() ? static_cast<unsigned char>(s[i + k]) : 0u; };
+    const unsigned a = at(0), b = at(1);
+    if (a < 0x80) return 1;
+    const std::size_t n = a >= 0xc2 && a < 0xe0 ? 2 : a >= 0xe0 && a < 0xf0 ? 3 : a >= 0xf0 && a < 0xf5 ? 4 : 0;
+    for (std::size_t k = 1; k < n; ++k)
+        if ((at(k) & 0xc0) != 0x80) return 0;
+    // Longer than needed, half of a pair, or past the last character.
+    if ((a == 0xe0 && b < 0xa0) || (a == 0xed && b >= 0xa0) || (a == 0xf0 && b < 0x90) || (a == 0xf4 && b >= 0x90)) return 0;
+    return n;
+}
+
+} // namespace
+
+std::string shown(std::string_view s) {
+    std::string o;
+    for (std::size_t i = 0; i < s.size();) {
+        const auto c = static_cast<unsigned char>(s[i]);
+        const std::size_t n = character(s, i);
+        const bool code = c < 0x20 || c == 0x7f || (c == 0xc2 && n && static_cast<unsigned char>(s[i + 1]) < 0xa0);
+        if (n && !code) o += s.substr(i, n);
+        else o += '?';
+        i += n ? n : 1;
+    }
+    return o;
+}
+
+namespace {
+
 const UpstreamFile& upstream(const Copy& c, const FileMatch& m) { return c.library->files[m.file]; }
 const Version& version(const Copy& c, const FileMatch& m) { return upstream(c, m).versions[m.version]; }
 
@@ -130,17 +160,17 @@ std::string link(const Copy& c, const FileMatch& m) {
     return s;
 }
 
-// File names can hold anything, line breaks and terminal codes included.
-std::string shown(std::string_view s) {
-    std::string o;
-    for (char c : s) o += static_cast<unsigned char>(c) < 0x20 || c == 0x7f ? '?' : c;
-    return o;
-}
-
 std::string json(std::string_view s) {
     std::string o = "\"";
-    for (char c : s) {
-        if (c == '"' || c == '\\') {
+    for (std::size_t i = 0; i < s.size();) {
+        const char c = s[i];
+        const std::size_t n = character(s, i);
+        i += n ? n : 1;
+        if (n == 0) {
+            o += "\\ufffd";
+        } else if (n > 1) {
+            o += s.substr(i - n, n);
+        } else if (c == '"' || c == '\\') {
             o += '\\';
             o += c;
         } else if (static_cast<unsigned char>(c) < 0x20) {
@@ -172,7 +202,7 @@ std::string snippet(const std::vector<std::string>& lines, std::uint32_t n) {
     s = s.substr(b, 70);
     while (!s.empty() && (static_cast<unsigned char>(s.back()) & 0xc0) == 0x80) s.pop_back();
     if (!s.empty() && static_cast<unsigned char>(s.back()) >= 0xc0) s.pop_back();
-    return s;
+    return shown(s);
 }
 
 bool outside(const FileMatch& m) { return m.state == State::older || m.state == State::newer; }

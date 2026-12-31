@@ -5,6 +5,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <exception>
 #include <filesystem>
 #include <fstream>
@@ -823,6 +824,10 @@ int main(int argc, char** argv) try {
         else return usage();
     }
     if (recipes.empty() || cache.empty() || out.empty()) return usage();
+#ifdef _WIN32
+    // cmd.exe would take a git.exe from the current folder before the one in PATH.
+    _putenv_s("NoDefaultCurrentDirectoryInExePath", "1");
+#endif
     fs::create_directories(cache);
     Data d;
     d.day = static_cast<std::int32_t>(

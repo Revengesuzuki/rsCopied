@@ -21,6 +21,7 @@ std::vector<Line> read_lines(const std::filesystem::path& file) {
         if (ec) throw std::runtime_error("cannot open " + file.string() + ": " + ec.message());
         return out;
     }
+    if (!std::filesystem::is_regular_file(file, ec)) throw std::runtime_error(file.string() + " is not a file");
     std::ifstream in(file, std::ios::binary);
     if (!in) throw std::runtime_error("cannot read " + file.string());
     int no = 0;
@@ -52,6 +53,32 @@ std::string entry(std::uint64_t code, const std::string& path) {
     return std::string(b) + " " + path;
 }
 
+// The scanned folder may come from anybody, so a link in place of the list must not
+// decide which file is written. The list stays whole if the disk is full.
+void replace_file(const std::filesystem::path& file, const std::string& text) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const fs::file_status old = fs::symlink_status(file, ec);
+    if (fs::exists(old)) {
+        if (!fs::is_regular_file(old)) throw std::runtime_error(file.string() + " is a link or no file, so it is not written");
+        if (!std::ofstream(file, std::ios::binary | std::ios::app)) throw std::runtime_error("cannot write " + file.string());
+    }
+    fs::path fresh = file;
+    fresh += ".new";
+    if (fs::exists(fs::symlink_status(fresh, ec))) throw std::runtime_error(fresh.string() + " is in the way");
+    std::ofstream f(fresh, std::ios::binary);
+    if (!f) throw std::runtime_error("cannot write " + fresh.string());
+    f << text;
+    f.close();
+    if (f) {
+        if (fs::exists(old)) fs::permissions(fresh, old.permissions(), ec);
+        fs::rename(fresh, file, ec);
+        if (!ec) return;
+    }
+    fs::remove(fresh, ec);
+    throw std::runtime_error("cannot write " + file.string());
+}
+
 } // namespace
 
 Accepted apply_accept_file(const std::filesystem::path& file, Scan& scan) {
@@ -80,6 +107,8 @@ std::size_t write_accept_file(const std::filesystem::path& file, const Scan& sca
             if (m.state == State::changed) {
                 if (m.path.find_first_of("\r\n") != std::string::npos)
                     throw std::runtime_error("a file name with a line break cannot be accepted");
+                if (m.path.front() == ' ' || m.path.front() == '\t' || m.path.back() == ' ' || m.path.back() == '\t')
+                    throw std::runtime_error("a path that starts or ends with a blank cannot be accepted");
                 changed[m.path] = m.code;
             }
     const std::size_t n = changed.size();
@@ -97,9 +126,7 @@ std::size_t write_accept_file(const std::filesystem::path& file, const Scan& sca
         }
     }
     for (auto& [path, code] : changed) out += entry(code, path) + "\n";
-    std::ofstream f(file, std::ios::binary);
-    f << out;
-    if (!f.flush()) throw std::runtime_error("cannot write " + file.string());
+    replace_file(file, out);
     return n;
 }
 

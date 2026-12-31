@@ -3,6 +3,7 @@
 // The second half makes a small library with a git history of its own, builds
 // data from it and checks what rscopied says about pasted copies.
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -73,6 +74,8 @@ void test_units() {
     check(same_code("puts(\"one two\");", "puts(\n    \"one \" // half\n    \"two\");"), "a string in two parts");
     check(same_code("#define A \"one\" B \"two\"\n", "#define A \"o\" \"ne\" \\\n B \"two\"\n"), "strings in a macro");
     check(!same_code("puts(\"one\" \"two\");", "puts(\"one two\");"), "a blank between two parts");
+    check(!same_code("puts(\"\\x1\" \"\" \"2\");", "puts(\"\\x12\");"), "an escape sequence before an empty part");
+    check(!same_code("puts(\"a\" \"\\x1\" \"2\");", "puts(\"a\\x12\");"), "an escape sequence in the second part");
     check(!same_code("f(\"a\", \"b\");", "f(\"ab\");"), "two strings are not one");
     check(!same_code("s = \"\\x1\" \"2\";", "s = \"\\x12\";") && !same_code("s = \"\\1\" \"2\";", "s = \"\\12\";"),
           "the end of a number in a string");
@@ -88,6 +91,25 @@ void test_units() {
     // Damaged input must not hang or read past the end.
     for (std::string t : {"\"", "'", "/*", "R\"(", "R\"", "#", "\\", "#define A \\", "/", "\xef\xbb", "1'"})
         split_units(t);
+}
+
+// None of these may take longer the more of it there is than it takes to read it.
+void test_long_files() {
+    auto quick = [](const std::string& text, const char* what) {
+        auto start = std::chrono::steady_clock::now();
+        split_units(text);
+        check(std::chrono::steady_clock::now() - start < std::chrono::seconds(8), what);
+    };
+    std::string hex = "const char* blob =\n", open, name = "#define " + std::string(2 << 20, 'A');
+    for (int i = 0; i < 60000; ++i) hex += "\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"\n";
+    quick(hex + ";\n", "a long string in many lines");
+    for (int i = 0; i < 1 << 20; ++i) open += "R\"x(";
+    quick(open, "raw strings without an end");
+    open.clear();
+    for (int i = 0; i < 1 << 20; ++i) open += "R\"";
+    quick(open, "raw strings without a bracket");
+    for (int i = 0; i < 1 << 20; ++i) name += " +";
+    quick(name, "a macro with a long name");
 }
 
 void test_diff() {
@@ -806,6 +828,98 @@ std::string recipe(const std::string& name, const fs::path& dir) {
 }
 
 // Files of other projects that were once called changed copies. The recipes keep that from happening.
+// Whatever somebody puts into the folder, only rscopied.accept is written and the
+// scan comes to an end. Uses the data of test_copies().
+void test_hostile() {
+    const std::string edited = read(project("edit") / "core.c");
+    std::error_code ec;
+    Result r;
+
+    // The accept file leads out of the folder.
+    const fs::path victim = work / "victim.txt", link = project("link") / "rscopied.accept";
+    write(project("link") / "core.c", edited);
+    write(victim, "# mine\n");
+    fs::create_symlink(victim, link, ec);
+    if (!ec) {
+        r = scan(project("link"), "--accept");
+        check(r.code == 2 && read(victim) == "# mine\n", "accept does not write through a link: " + r.out);
+        fs::remove(victim);
+        r = scan(project("link"), "--accept");
+        check(r.code == 2 && !fs::exists(victim), "accept does not make the file a link points to: " + r.out);
+        fs::remove(link);
+#ifndef _WIN32
+        fs::create_symlink("/dev/null", link);
+        check(scan(project("link")).code == 2, "a device as accept file");
+        fs::remove(link);
+#endif
+    }
+    fs::create_directories(link);
+    check(scan(project("link")).code == 2, "a folder as accept file");
+    fs::remove_all(link);
+
+    // Something of the user's has the name that the new list gets for a moment.
+    write(project("link") / "rscopied.accept.new", "mine\n");
+    r = scan(project("link"), "--accept");
+    check(r.code == 2 && read(project("link") / "rscopied.accept.new") == "mine\n" && !fs::exists(link),
+          "a file in the way is left alone: " + r.out);
+    fs::remove(project("link") / "rscopied.accept.new");
+    r = scan(project("link"), "--accept");
+    check(r.code == 0 && fs::exists(link) && !fs::exists(project("link") / "rscopied.accept.new"), "accept cleans up: " + r.out);
+
+    // An accept file with a carriage return in a name must not start a line of its own.
+    write(link, "0123456789abcdef a.c\r::error::b\n");
+    r = scan(project("link"), "--github");
+    check(r.has("no longer covers a.c?::error::b"), "names from the accept file are cleaned: " + r.out);
+
+    // The list would not find this name again.
+    write(project("blank") / " core.c", edited);
+    r = scan(project("blank"), "--accept");
+    check(r.code == 2 && !fs::exists(project("blank") / "rscopied.accept"), "a name that starts with a blank: " + r.out);
+
+    // Names that are no text in the system's own encoding, or none at all.
+    const std::u8string far = u8"\u6587\u4ef6 \u011f\u0131\u015f";
+    write(project("names") / far / "core.c", edited);
+    r = scan(project("names"));
+    check(r.code == 1 && r.has("\xe6\x96\x87\xe4\xbb\xb6 \xc4\x9f\xc4\xb1\xc5\x9f: tiny") && r.has("345"), "a folder with letters from everywhere: " + r.out);
+    r = run(q(program) + " --data " + q(work / "tiny.dat") + " \"" + project("names").string() + "/\xe6\x96\x87\xe4\xbb\xb6 \xc4\x9f\xc4\xb1\xc5\x9f\"");
+    check(r.code == 1 && r.has("core.c: changed"), "the same folder as argument: " + r.out);
+#ifdef _WIN32
+    write(project("odd") / fs::path(L"\xd800.d") / "core.c", edited);
+    r = scan(project("odd"));
+    check(r.code == 1 && r.has("core.c: changed"), "a name that is no text: " + r.out);
+#else
+    fs::create_directories(project("odd") / "\xff\x9b", ec);
+    if (!ec) {
+        write(project("odd") / "\xff\x9b" / "core.c", edited);
+        r = scan(project("odd"), "--json");
+        check(r.code == 1 && !r.has("\xff") && r.has("\\ufffd\\ufffd/core.c"), "json stays UTF-8: " + r.out);
+        r = scan(project("odd"));
+        check(r.code == 1 && !r.has("\xff") && !r.has("\x9b") && r.has("??: tiny"), "no terminal codes: " + r.out);
+    }
+#endif
+
+    // The program is found through PATH, and the data is still the one next to it.
+    const fs::path bin = work / "bin", away = work / "away";
+    fs::create_directories(bin);
+    fs::copy_file(program, bin / fs::path(program).filename());
+    fs::copy_file(work / "tiny.dat", bin / "rscopied.dat");
+    write(away / "rscopied.dat", "not the data");
+#ifdef _WIN32
+    r = run("cd /d " + q(away) + " && set \"PATH=" + bin.string() + ";%PATH%\" && rscopied " + q(project("edit")));
+    // cmd.exe looks into the current folder first.
+    write(away / "git.bat", "@echo planted> planted.txt\r\n@exit /b 1\r\n");
+    run("cd /d " + q(away) + " && " + q(builder) + " --recipes " + q(work / "recipes/libraries.txt") + " --cache " + q(work / "cache2") +
+        " --out " + q(work / "again.dat"));
+    check(!fs::exists(away / "planted.txt"), "the build runs the git from PATH");
+#else
+    r = run("cd " + q(away) + " && PATH=" + q(bin) + ":\"$PATH\" rscopied " + q(project("edit")));
+#endif
+    check(r.code != 2 && r.has("tiny"), "data next to a program found through PATH: " + r.out);
+
+    r = run(q(program) + " --data " + q(work) + " " + q(project("edit")));
+    check(r.code == 2 && (r.has("cannot read") || r.has("no library data")), "a folder as data: " + r.out);
+}
+
 void test_recipes() {
     std::string settings, jpeg_code, ng_code, lzma_code, retro_code, mbed_code, esp_code, vpn_code;
     for (int i = 0; i < 40; ++i) {
@@ -848,6 +962,9 @@ void test_recipes() {
     badvpn.commit("2020-01-01");
     write(jpeg.dir / "jcapimin.c", jpeg_code);
     write(jpeg.dir / "win/jsimdcfg.inc", settings);
+    std::string computer = "#define JPEG_LIB_VERSION 62\n";
+    for (int i = 0; i < 20; ++i) computer += "#define HAVE_PART_" + std::to_string(i) + "_OF_JPEG 1\n";
+    write(jpeg.dir / "win/jconfig.h", computer);
     jpeg.commit("2020-01-01");
     std::string options, sizes = "#ifndef FTCONFIG_H_\n#define FTCONFIG_H_\n#undef HAVE_FCNTL_H\n#define SIZEOF_LONG 4\n";
     for (int i = 0; i < 30; ++i) {
@@ -881,6 +998,11 @@ void test_recipes() {
     write(project("camera") / "jpeg/include/jsimdcfg.inc", settings);
     r = scan(project("camera"));
     check(r.code == 0 && r.has("1 as upstream") && r.has("1 made by the build"), "libjpeg-turbo's settings from the build: " + r.out);
+    // Somebody's settings for Linux are closest to the ones for Windows.
+    replace(computer, "#define HAVE_PART_7_OF_JPEG 1\n", "#undef HAVE_PART_7_OF_JPEG\n");
+    write(project("camera") / "jpeg/jconfig.linux.h", computer);
+    r = scan(project("camera"));
+    check(r.code == 0 && r.has("1 as upstream, 1 made by the build"), "settings for another computer: " + r.out);
 
     replace(sizes, "#undef HAVE_FCNTL_H\n#define SIZEOF_LONG 4\n", "#define HAVE_FCNTL_H 1\n#define SIZEOF_LONG 8\n");
     write(project("fonts") / "ftconfig.h", sizes + "#endif\n");
@@ -906,9 +1028,11 @@ int main(int argc, char** argv) try {
     work = fs::temp_directory_path() / ("rscopied-test-" + std::to_string(std::random_device{}()));
     fs::create_directories(work);
     test_units();
+    test_long_files();
     test_diff();
     test_versions();
     test_copies();
+    test_hostile();
     test_recipes();
     if (failures) {
         std::cerr << failures << " failed, files left in " << work.string() << "\n";

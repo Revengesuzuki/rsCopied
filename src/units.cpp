@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "units.hpp"
 
+#include <stdexcept>
+
 namespace rsc {
 namespace {
 
 constexpr std::uint64_t kSeed = 0xcbf29ce484222325ull;
 constexpr std::uint64_t kPrime = 0x100000001b3ull;
+constexpr std::size_t kMostUnits = 1u << 24;  // upstream's biggest file has far fewer than a million
+constexpr int kMostOpen = 64;                 // raw strings without an end before it is clear that these are none
 
 std::uint64_t mix(std::uint64_t h) {
     h ^= h >> 33;
@@ -92,14 +96,16 @@ private:
     }
 
     // "#define A (x)" and "#define A(x)" mean different things.
-    bool name_gap() const {
-        return directive_ && unit_.compare(0, 8, "#define ") == 0 &&
-               unit_.find_first_of(" (", 8) == std::string::npos;
+    bool name_gap() {
+        if (named_ || !directive_ || unit_.compare(0, 8, "#define ") != 0) return false;
+        named_ = true;
+        return unit_.find_first_of(" (", 8) == std::string::npos;
     }
 
     void flush() {
         gap_ = false;
         if (unit_.empty()) return;
+        if (out_.units.size() == kMostUnits) throw std::runtime_error("too many statements");
         Unit u;
         u.hash = hash_bytes(unit_) & ((1ull << kUnitBits) - 1);
         u.line = first_;
@@ -107,7 +113,7 @@ private:
         u.size = static_cast<std::uint32_t>(unit_.size());
         u.include = unit_.compare(0, 8, "#include") == 0;
         u.words = words_;
-        words_ = asm_ = false;
+        words_ = asm_ = named_ = false;
         out_.units.push_back(u);
         unit_.clear();
     }
@@ -155,6 +161,8 @@ private:
         } else {
             put(q);
         }
+        // An empty part leaves the escape sequence before it as open as it was.
+        if (!joined || at(p_ + 1) != q) part_ = unit_.size();
         ++p_;
         bool closed = false;
         while (p_ < s_.size() && s_[p_] != '\n') {
@@ -190,7 +198,8 @@ private:
         auto hex = [](char d) { return digit(d) || (d >= 'a' && d <= 'f') || (d >= 'A' && d <= 'F'); };
         if (!hex(c)) return false;
         std::size_t i = unit_.size() - 1;
-        while (i > 0 && (hex(unit_[i - 1]) || unit_[i - 1] == 'x')) --i;
+        while (i > part_ && (hex(unit_[i - 1]) || unit_[i - 1] == 'x')) --i;
+        if (i == part_) return false;  // the part before was closed off when this one was joined
         std::size_t slashes = 0;
         while (slashes < i && unit_[i - 1 - slashes] == '\\') ++slashes;
         return slashes % 2 == 1;
@@ -212,11 +221,15 @@ private:
 
     // Called with p_ on the quote of R"delim(...)delim".
     bool raw_literal() {
-        std::size_t open = s_.find('(', p_);
-        if (open == std::string_view::npos || open - p_ > 17) return false;
+        std::size_t open = s_.substr(p_, 18).find('(');
+        if (open == std::string_view::npos || open_ > kMostOpen) return false;
+        open += p_;
         std::string close = ")" + std::string(s_.substr(p_ + 1, open - p_ - 1)) + "\"";
         std::size_t e = s_.find(close, open);
-        if (e == std::string_view::npos) return false;
+        if (e == std::string_view::npos) {
+            ++open_;
+            return false;
+        }
         e += close.size();
         for (; p_ < e; ++p_) {
             if (s_[p_] == '\n') ++line_;
@@ -280,6 +293,9 @@ private:
     std::string unit_;
     bool gap_ = false, bol_ = true, directive_ = false, words_ = false, asm_ = false;
     bool string_ = false;  // the unit ends with a plain string
+    bool named_ = false;   // the unit is past the name of a macro
+    std::size_t part_ = 0; // where the last part of that string starts in the unit
+    int open_ = 0;         // raw strings without an end so far
     Source out_;
 };
 

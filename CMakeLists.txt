@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(rscopied VERSION 1.0.9 LANGUAGES CXX)
+project(rscopied VERSION 1.0.10 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -26,11 +26,18 @@ target_compile_definitions(rscopied PRIVATE RSCOPIED_VERSION="${PROJECT_VERSION}
 
 add_executable(rscopied-build src/build.cpp)
 target_link_libraries(rscopied-build PRIVATE rscopied_core)
+if(MSVC)
+  target_sources(rscopied PRIVATE src/utf8.manifest)
+  target_sources(rscopied-build PRIVATE src/utf8.manifest)
+endif()
 
 include(CTest)
 if(BUILD_TESTING AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/test.cpp)
   add_executable(rscopied-test tests/test.cpp)
   target_link_libraries(rscopied-test PRIVATE rscopied_core)
+  if(MSVC)
+    target_sources(rscopied-test PRIVATE src/utf8.manifest)
+  endif()
   add_test(NAME rscopied-test
     COMMAND rscopied-test $<TARGET_FILE:rscopied> $<TARGET_FILE:rscopied-build>
             ${CMAKE_CURRENT_SOURCE_DIR}/data/libraries.txt)

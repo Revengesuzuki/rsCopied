@@ -24,6 +24,7 @@ namespace rsc {
 namespace {
 
 constexpr std::uintmax_t kBiggest = 128u << 20;
+constexpr std::uintmax_t kHeavy = 16u << 20; // files from this size on are read one at a time, to save memory
 constexpr std::uint32_t kTelling = 10;   // characters before a unit says anything about its origin
 constexpr std::uint32_t kFaint = 10;     // fewer telling units in common than this need a second file to go with them
 constexpr std::ptrdiff_t kCandidates = 10;  // files compared in full, zlib alone has seven relatives
@@ -35,6 +36,17 @@ const std::set<std::string>& extensions() {
                                          ".inl", ".inc", ".ipp", ".tcc", ".m",   ".mm",  ".in",  ".c++",
                                          ".h++", ".C",   ".H"};
     return e;
+}
+
+// In UTF-8, where the system has it. Windows allows names that are no text at all.
+std::string text_of(const fs::path& p) {
+    try {
+        return p.generic_string();
+    } catch (const std::exception&) {
+        std::string s;
+        for (wchar_t c : p.generic_wstring()) s += c >= 0x20 && c < 0x7f ? static_cast<char>(c) : '?';
+        return s;
+    }
 }
 
 struct Place {
@@ -86,7 +98,11 @@ void in_parallel(std::size_t n, Fn fn) {
         }
     };
     std::vector<std::thread> pool;
-    for (std::size_t i = 1; i < std::min<std::size_t>(n, std::thread::hardware_concurrency()); ++i) pool.emplace_back(work);
+    try {
+        for (std::size_t i = 1; i < std::min<std::size_t>(n, std::thread::hardware_concurrency()); ++i) pool.emplace_back(work);
+    } catch (const std::exception&) {
+        // Not allowed that many threads. The ones there are do the work.
+    }
     work();
     for (auto& t : pool) t.join();
     if (failed) std::rethrow_exception(failed);
@@ -310,7 +326,7 @@ Scan Matcher::scan(const fs::path& root) const {
     std::vector<fs::path> todo;
     std::error_code ec;
     auto note = [&](const fs::path& p, const std::string& why) {
-        out.unread.push_back(p.lexically_relative(root).generic_string() + ": " + why);
+        out.unread.push_back(text_of(p.lexically_relative(root)) + ": " + why);
     };
     fs::recursive_directory_iterator it(root, ec), end;
     if (ec) throw std::runtime_error("cannot open " + root.string() + ": " + ec.message());
@@ -326,7 +342,7 @@ Scan Matcher::scan(const fs::path& root) const {
                 note(e.path(), err.message());
                 it.disable_recursion_pending();
             }
-        } else if (fs::is_regular_file(st) && extensions().count(e.path().extension().string())) {
+        } else if (fs::is_regular_file(st) && extensions().count(text_of(e.path().extension()))) {
             if (e.file_size(err) > kBiggest || err) note(e.path(), err ? err.message() : "too big");
             else todo.push_back(e.path());
         }
@@ -340,13 +356,16 @@ Scan Matcher::scan(const fs::path& root) const {
     out.files = todo.size();
 
     std::vector<Pending> found;
-    std::mutex lock;
+    std::mutex lock, heavy;
 
     auto look = [&](const fs::path& p) {
+        std::unique_lock alone(heavy, std::defer_lock);
+        std::error_code err;
+        if (fs::file_size(p, err) >= kHeavy && !err) alone.lock();
         std::ifstream f(p, std::ios::binary);
         std::string text{std::istreambuf_iterator<char>(f), {}};
         Pending x;
-        x.path = p.lexically_relative(root).generic_string();
+        x.path = text_of(p.lexically_relative(root));
         if (!f && !f.eof()) {
             std::lock_guard g(lock);
             out.unread.push_back(x.path + ": cannot be read");
@@ -440,7 +459,7 @@ Scan Matcher::scan(const fs::path& root) const {
             look(todo[i]);
         } catch (const std::exception& e) {
             std::lock_guard g(lock);
-            out.unread.push_back(todo[i].lexically_relative(root).generic_string() + ": " + e.what());
+            out.unread.push_back(text_of(todo[i].lexically_relative(root)) + ": " + e.what());
         }
     });
     std::sort(found.begin(), found.end(), [](auto& a, auto& b) { return a.path < b.path; });
