@@ -1,11 +1,11 @@
 # Working notes
 
-State on 31 December 2026, with 1.0.9. Findings in other people's projects are left out on purpose: they are not written down in this repository.
+State on 31 December 2026, with 1.0.10. Findings in other people's projects are left out on purpose: they are not written down in this repository.
 
 ## Where things stand
 
-- 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 to 1.0.9 fix its data. 1.0.9 knows 121 libraries and the edited copies in 34 bigger projects, and has packages for macOS, x64 Linux and x64 Windows.
-- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10, 1.0.4 on set 11, 1.0.5 on sets 12 and 13, 1.0.6 on set 14, 1.0.7 on set 15, 1.0.8 on set 16.
+- 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 to 1.0.9 fix its data and 1.0.10 the program. 1.0.10 knows 121 libraries and the edited copies in 34 bigger projects, and has packages for macOS, x64 Linux and x64 Windows.
+- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10, 1.0.4 on set 11, 1.0.5 on sets 12 and 13, 1.0.6 on set 14, 1.0.7 on set 15, 1.0.8 on set 16, 1.0.9 on set 17.
 
 | Set | How it was chosen | Files | As upstream | Other comments | Changed | Made by the build | Holds library code |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -25,8 +25,23 @@ State on 31 December 2026, with 1.0.9. Findings in other people's projects are l
 | 14 | the next 60 by that rule | 25,987 | 900 | 2 | 56 | 1 | 8 |
 | 15 | the next 60 by that rule | 23,415 | 1,621 | 4 | 26 | 2 | 11 |
 | 16 | the next 60 by that rule | 29,142 | 1,861 | 22 | 72 | 0 | 4 |
+| 17 | the next 60 by that rule | 21,584 | 526 | 1 | 26 | 1 | 10 |
 
-Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105, set 10 with 109, set 11 with 115, set 12 with 132, set 13 with 139, set 14 with 150, set 15 with 153, set 16 with 155. Set 15 also has eight files that are too old to compare. `tools/verify.py` finds nothing wrong in sets 5 to 13, in set 16 and in the 156 older projects.
+Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105, set 10 with 109, set 11 with 115, set 12 with 132, set 13 with 139, set 14 with 150, set 15 with 153, sets 16 and 17 with 155. Set 15 also has eight files that are too old to compare, set 17 has one. `tools/verify.py` finds nothing wrong in sets 5 to 13, 16 and 17 and in the 156 older projects.
+
+What was wrong before 1.0.10. Most of it came up when everything was read once more from start to end, with folders in mind that somebody has prepared:
+
+- `--accept` wrote through a link. If the folder came with an `rscopied.accept` that points somewhere else, the file there was overwritten if it was empty, held only notes or did not exist. It has to be a file now. The new list is written next to the old one and then takes its place, so a full disk does not cost the old one.
+- On Windows and macOS a program found through `PATH` took `rscopied.dat` from the current folder. It asks the system where it is now.
+- On Windows letters outside the system's own code page became question marks, and the edited lines of such a file were not shown. A manifest asks for UTF-8. Windows knows that since version 1903 of Windows 10; before that, such names still have question marks.
+- A string of 2 MB in many lines took 22 seconds, because 1.0.9 looked at all of it for every line. Raw strings without an end were slow in the same way. A file of 100 MB with nothing but semicolons took 3.3 GB of memory. A file with more than 16 million statements is "not checked" now, and files from 16 MB on are read one after the other.
+- JSON held bytes that are not UTF-8 if a file name did. Names from `rscopied.accept` were printed as they are, with a carriage return in them if somebody had put one there.
+- On a system that allows no more threads it stopped. It goes on with the ones it has.
+- `rscopied` starts no other program. `rscopied-build` starts git, curl and cmake by name, and on Windows cmd.exe looks into the current folder first. That is turned off now.
+- One of 27 changed files in set 17 was a false alarm: somebody's `jconfig.h` for Linux under another name. It looks most like `win/jconfig.h`, which is `built` now too.
+- 460 files at a time with random edits, cut off, in UTF-16 or full of noise did not make a build with GCC's address and undefined-behaviour checks fail. That was tried on Linux only.
+
+All but the memory, the threads and the noise have a test that failed before. For the faults that only Windows and macOS had, it failed there. The data has the same bytes with the old and the new way of reading strings.
 
 What was wrong before 1.0.9:
 
@@ -173,13 +188,13 @@ Still left out: FatFs (its site refused downloads here), the Khronos headers (ge
 
 ## Next
 
-1. Measure on the next 60 projects of `tools/pick.py` (set 17), look at every changed and partial file, fix false alarms with a test first.
+1. Measure on the next 60 projects of `tools/pick.py` (set 18), look at every changed and partial file, fix false alarms with a test first.
 2. Look for libraries that have got new source files since their recipe was written, as LodePNG has. `tools/trees.py` shows them only if they look like another file of the library.
 3. Rebuild the data before each release, so that new versions of the libraries are in it. `rscopied-build` never updates what is in the cache, so start with an empty cache folder. That takes 21 minutes with two cores.
 4. Look for more forks and overlays. `tools/copies.py` shows them as edits that many projects share. For a project that might be one, run what `tools/overlay.py` does and look up the hashes of random copies among its changed files. Not looked at yet: what else package managers such as PlatformIO and Arduino hand out with edits, as with Unity 2.5.2.
 5. Run `tools/overlay.py` for all overlays before a release. Their lists do not grow by themselves. The program it runs must not know the overlays, so build the data without the last section of `data/libraries.txt` for it. The 29 of 1.0.7 took about 30 minutes, the clones included, since blobs are fetched in one go. The lists for Node and LLVM were made by hand.
 
-Dates: development until 20 January 2027, only checks and bug fixes from 21 January, last version on 23 January, end on 25 January.
+Dates: the last day is 7 January 2027. 3.0.0 comes when two rounds of reading and trying everything find nothing, one after the other. The round for 1.0.10 found something, so it does not count.
 
 ## Known gaps
 
@@ -193,6 +208,8 @@ Dates: development until 20 January 2027, only checks and bug fixes from 21 Janu
 - The macOS program is not notarized.
 - A formatter that breaks a macro over several lines adds backslashes, so such a file is "with other comments" even if the comments are the same. A string that was cut in two does that as well.
 - A changed copy of one very small file is not reported if no other file of the library is with it.
+- A SQLite that somebody has put together with options that leave parts out is a changed one. No download is like it, and its tables of numbers are all different.
+- The scripts in `tools/` and `rscopied-build` were only tried on Ubuntu. The tests run a small `rscopied-build` on Windows and macOS.
 - `borrowed` files are not reported at all, so edits in them are not seen: FreeType's `pcfutil.c`, the `xtensa_*` files of FreeRTOS, `to_chars.hpp` of nlohmann/json and others.
 - COLAMD 2.1 and 2.3 are still "holds library code" of Eigen, with `--all` only.
 - Upstream's tests and examples are mostly left out of the recipes, so edits in them are not seen.
@@ -235,7 +252,7 @@ python3 tools/overlay.py without-overlays/rscopied clones LVGL
 ## Making a release
 
 1. Branch `next` from `main` and open a pull request. The tests run on Linux when `main` changes. Windows and macOS are started by hand.
-2. Raise the version in `CMakeLists.txt`, `action.yml` and the example in `README.md`. They must match the tag.
+2. Raise the version in `CMakeLists.txt`, `action.yml` and the example in `README.md`, and add it to `CHANGELOG.md`. They must match the tag.
 3. Make a draft release with the new tag, then run the `release` workflow once, on `next`. Merge only when the packages are checked, and publish right after that with `main` as the target of the tag. The README and the action in `main` then never point to a release that is not there. It takes about 20 minutes, most of them on Linux for the library data. With 1.0.5 the Windows and macOS jobs waited half an hour for a machine. `data_from` reuses the data of an older release.
 4. Download the packages, check `SHA256SUMS`, run one on the measured projects and compare with `measure.py compare`. Then publish.
 5. The published `rscopied.dat` should have the SHA-256 of one built here from an empty cache. If not, look at what moved in between. All branches are in the data and not only the main one, so compare `git ls-remote` with the refs of the fresh cache. Put them where they were when the workflow ran and build again. The file also holds the day it was built, in UTC. With 1.0.4, 1.0.5 and 1.0.6 the files were the same then. With 1.0.7 they were not: the workflow saw a branch of lz4 that was rewritten soon after, with one more version of a file. The log of the Linux job has a line with counts for each library and the time. All 149 others have the same counts, and Eigen had a new commit. For 1.0.5 the late branches were in Expat, nlohmann/json, simdjson and zlib-ng, and Eigen had a new commit. For 1.0.6 it was stb_image_resize 2.53, pushed a minute after the workflow started. For 1.0.8 it was libjpeg-turbo's branch `3.1.x`, and the files are the same with it. `git log` shows the time of each new commit, so only the ones from before the end of the clones count.
