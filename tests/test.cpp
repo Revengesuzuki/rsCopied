@@ -962,6 +962,9 @@ void test_recipes() {
     badvpn.commit("2020-01-01");
     write(jpeg.dir / "jcapimin.c", jpeg_code);
     write(jpeg.dir / "win/jsimdcfg.inc", settings);
+    std::string computer = "#define JPEG_LIB_VERSION 62\n";
+    for (int i = 0; i < 20; ++i) computer += "#define HAVE_PART_" + std::to_string(i) + "_OF_JPEG 1\n";
+    write(jpeg.dir / "win/jconfig.h", computer);
     jpeg.commit("2020-01-01");
     std::string options, sizes = "#ifndef FTCONFIG_H_\n#define FTCONFIG_H_\n#undef HAVE_FCNTL_H\n#define SIZEOF_LONG 4\n";
     for (int i = 0; i < 30; ++i) {
@@ -995,6 +998,11 @@ void test_recipes() {
     write(project("camera") / "jpeg/include/jsimdcfg.inc", settings);
     r = scan(project("camera"));
     check(r.code == 0 && r.has("1 as upstream") && r.has("1 made by the build"), "libjpeg-turbo's settings from the build: " + r.out);
+    // Somebody's settings for Linux are closest to the ones for Windows.
+    replace(computer, "#define HAVE_PART_7_OF_JPEG 1\n", "#undef HAVE_PART_7_OF_JPEG\n");
+    write(project("camera") / "jpeg/jconfig.linux.h", computer);
+    r = scan(project("camera"));
+    check(r.code == 0 && r.has("1 as upstream, 1 made by the build"), "settings for another computer: " + r.out);
 
     replace(sizes, "#undef HAVE_FCNTL_H\n#define SIZEOF_LONG 4\n", "#define HAVE_FCNTL_H 1\n#define SIZEOF_LONG 8\n");
     write(project("fonts") / "ftconfig.h", sizes + "#endif\n");
