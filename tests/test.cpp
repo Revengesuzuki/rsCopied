@@ -1208,6 +1208,129 @@ void test_carry() {
     fs::remove(v12 / "logo.bin");
 }
 
+// Data made from the releases of a library that is not in the data.
+void test_learn() {
+    const fs::path at = work / "learn", app = at / "app", out = at / "kit.dat";
+    // Nothing in it is like the other test files.
+    auto other = [](std::string c) {
+        for (auto [from, to] : {std::pair<std::string, std::string>{"total_", "teeth_"}, {"value", "size"}, {"limit", "most"}})
+            for (std::size_t p = 0; (p = c.find(from, p)) != std::string::npos; p += to.size()) c.replace(p, from.size(), to);
+        return c;
+    };
+    const std::string gear = other(code("gear", 10)), cog = other(code("cog", 9)), wheel = other(code("wheel", 9));
+    auto header = [](const std::string& v) { return "#ifndef KIT_H\n#define KIT_H\n#define KIT_LIMIT 3\n#define KIT_VERSION \"" + v + "\"\nint gear_step_1(int value, int limit);\nint gear_step_2(int value, int limit);\n#endif\n"; };
+    // 1.9 comes before 1.10. The second one was unpacked with a folder of its own in it.
+    std::string g19 = gear, g110 = gear;
+    replace(g19, "size * 344", "size * 440");
+    replace(g110, "size * 344", "size * 441");
+    write(at / "kit-1.2/kit.h", header("1.2"));
+    write(at / "kit-1.2/gear.c", gear);
+    write(at / "kit-1.2/cog.c", cog);
+    write(at / "kit-1.10/kit-1.10/kit.h", header("1.10"));
+    write(at / "kit-1.10/kit-1.10/src/gear.c", g110);
+    write(at / "kit-1.10/kit-1.10/src/wheel.c", wheel);
+    write(at / "kit-1.9/kit.h", header("1.9"));
+    write(at / "kit-1.9/gear.c", g19);
+    write(at / "kit-1.9/cog.c", cog);
+    // It ships a library that is known.
+    const std::string core11 = read(work / "carry/tiny-1.1/core.c");
+    write(at / "kit-1.9/deps/core.c", core11);
+    write(at / "kit-1.9/deps/core_notes.txt", "no code\n");
+    const std::string all = q(at / "kit-1.10") + " " + q(at / "kit-1.2") + " " + q(at / "kit-1.9");
+    auto learn = [&](const std::string& name, const fs::path& to, const std::string& folders) {
+        return run(q(program) + " --data " + q(work / "tiny.dat") + " --learn " + name + " --out " + q(to) + " " + folders);
+    };
+    auto look = [&](const fs::path& folder, const std::string& more = "") { return scan(folder, "--also " + q(out) + " " + more); };
+
+    std::string before = state_of(at);
+    Result r = learn("kit", out, all);
+    check(r.code == 0 && r.has("kit: 3 releases, 1.2 to 1.10") && r.has("KIT_VERSION") && r.has("1 file of tiny"), "learning a library: " + r.out);
+    check(!fs::exists(at / "kit.dat.part") && read(out).find("gear_step") == std::string::npos, "the data has no source text");
+    const std::string data = read(out);
+    fs::remove(out);
+    check(state_of(at) == before, "the releases are left alone");
+    write(out, data);
+    before = state_of(at);
+    r = learn("kit", out, all);
+    check(r.code == 2 && r.has("already") && state_of(at) == before, "a data file is not replaced: " + r.out);
+
+    write(app / "third/kit.h", header("1.9"));
+    write(app / "third/gear.c", g19);
+    write(app / "third/cog.c", cog);
+    r = scan(app);
+    check(r.code == 0 && r.has("no library copy"), "without its data the library is not known: " + r.out);
+    r = look(app);
+    check(r.code == 0 && r.has("third: kit 1.9\n") && r.has("3 files: 3 as upstream") && r.has("latest 1.10") && r.has("1 library of your own"), "a copy of an own library: " + r.out);
+    std::string mine = g19;
+    replace(mine, "teeth_5 + 5;", "teeth_5 + 6;");
+    write(app / "third/gear.c", mine);
+    r = look(app);
+    check(r.code == 1 && r.has("changed, compared with 1.9") && r.has("teeth_5 + 6;") && r.has("upstream: kit-1.9/gear.c"), "an edit in it: " + r.out);
+    r = look(app, "--json");
+    check(r.has("\"library\":\"kit\"") && r.has("\"upstream_link\":\"kit-1.9/gear.c\""), "the same as JSON: " + r.out);
+    check(look(app, "--list").has("kit, up to 1.10"), "the list has it");
+    // The known library is still that, and not the one that ships it.
+    write(app / "core.c", core11);
+    check(look(app).has(".: tiny 1.1"), "a library that is known stays what it is");
+    fs::remove(app / "core.c");
+    // Both versions of this file say so.
+    write(app / "third/kit.h", header("1.1"));
+    r = look(app);
+    check(r.has("states version 1.1, older than any known (1.2)"), "a version from before: " + r.out);
+    write(app / "third/kit.h", header("1.9"));
+
+    // Its edits can be taken along as well, and the file has moved.
+    r = run(q(program) + " --data " + q(work / "tiny.dat") + " --also " + q(out) + " --old " + q(at / "kit-1.9") + " --new " + q(at / "kit-1.10") + " --out " + q(at / "merged") + " " + q(app));
+    std::string want = g110;
+    replace(want, "teeth_5 + 5;", "teeth_5 + 6;");
+    check(r.code == 0 && read(at / "merged/third/gear.c") == want && r.has("src/gear.c") && r.has("cog.c: not in 1.10"), "an edit in it taken along: " + r.out);
+
+    // What does not work.
+    auto refused = [&](const Result& x, const std::string& what) { check(x.code == 2 && !fs::exists(at / "no.dat") && !fs::exists(at / "no.dat.part"), what + ": " + x.out); };
+    refused(learn("tiny", at / "no.dat", all), "the name of a known library");
+    refused(learn("\"\"", at / "no.dat", all), "no name");
+    refused(learn("kit", at / "no.dat", q(at / "kit-1.2") + " " + q(at / "nowhere")), "a folder that is not there");
+    refused(learn("kit", at / "no.dat", q(at / "kit-1.2") + " " + q(at / "kit-1.2")), "the same release twice");
+    refused(learn("kit", at / "missing/no.dat", all), "no folder for the file");
+    r = learn("kit", at / "kit-1.2/no.dat", all);
+    check(r.code == 2 && !fs::exists(at / "kit-1.2/no.dat"), "not into a release: " + r.out);
+    refused(run(q(program) + " --data " + q(work / "tiny.dat") + " --learn kit " + all), "no --out");
+    refused(run(q(program) + " --data " + q(work / "tiny.dat") + " --learn kit --out " + q(at / "no.dat")), "no releases");
+    write(at / "empty-1/readme.txt", "x\n");
+    refused(learn("kit", at / "no.dat", q(at / "empty-1")), "a release without code");
+    r = scan(app, "--also " + q(out) + " --also " + q(out));
+    check(r.code == 2 && r.has("already"), "the same data twice: " + r.out);
+    write(at / "bad.dat", data.substr(0, data.size() / 2));
+    check(scan(app, "--also " + q(at / "bad.dat")).code == 2, "half a data file");
+    // A data file may come with somebody's project.
+    Data odd;
+    odd.libraries.emplace_back().name = "kit\n::error::x";
+    write(at / "odd.dat", write_data(odd));
+    r = scan(app, "--also " + q(at / "odd.dat"));
+    check(r.code == 2 && !r.has("\n::error::"), "names in a data file: " + r.out);
+    std::error_code ec;
+    fs::create_symlink(at / "victim.dat", at / "no.dat", ec);
+    if (!ec) {
+        r = learn("kit", at / "no.dat", all);
+        check(r.code == 2 && !fs::exists(at / "victim.dat"), "a link in place of the data file: " + r.out);
+        fs::remove(at / "no.dat");
+        // A link in a release is not read.
+        write(work / "secret/leak.c", code("leak", 9));
+        fs::create_symlink(work / "secret/leak.c", at / "kit-1.2/leak.c");
+        check(learn("kit", at / "linked.dat", all).has("4 files in"), "links in a release");
+        fs::remove(at / "kit-1.2/leak.c");
+    }
+
+    // The version in the name of a folder, and in three macros.
+    write(at / "v2/lib3d2-4.5.6-src/three.h", "#define THREE_VERSION_MAJOR 4\n#define THREE_VERSION_MINOR 5\n#define THREE_VERSION_PATCH 6\n" + code("three", 6));
+    r = learn("three", at / "three.dat", q(at / "v2/lib3d2-4.5.6-src"));
+    check(r.code == 0 && r.has("1 release, 4.5.6-src"), "a name with other numbers in it: " + r.out);
+    fs::rename(at / "v2/lib3d2-4.5.6-src", at / "v2/lib3d2-4.5.6");
+    fs::remove(at / "three.dat");
+    r = learn("three", at / "three.dat", q(at / "v2/lib3d2-4.5.6"));
+    check(r.code == 0 && r.has("THREE_VERSION_MAJOR THREE_VERSION_MINOR THREE_VERSION_PATCH"), "a version in three macros: " + r.out);
+}
+
 void test_hostile() {
     const std::string edited = read(project("edit") / "core.c");
     std::error_code ec;
@@ -1458,6 +1581,7 @@ int main(int argc, char** argv) try {
     test_merge();
     test_copies();
     test_carry();
+    test_learn();
     test_hostile();
     test_recipes();
     if (failures) {

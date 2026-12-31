@@ -63,3 +63,23 @@ jobs:
       - uses: ./
         with:
           path: edited
+      # A library that only the user knows.
+      - run: |
+          for v in 1.0 1.1; do
+            mkdir "kit-$v"
+            for i in $(seq 30); do echo "int kit_gear_$i(int teeth) { return teeth * $i + ${v#1.}; }"; done > "kit-$v/kit.c"
+          done
+          mkdir own
+          sed 's/teeth \* 7 /teeth * 8 /' kit-1.0/kit.c > own/kit.c
+          "${RUNNER_TEMP//\\//}"/rscopied-*/rscopied --learn kit --out "my kit.dat" kit-1.0 kit-1.1
+      - uses: ./
+        with:
+          path: own
+      - id: own
+        uses: ./
+        with:
+          path: own
+          also: |
+            my kit.dat
+        continue-on-error: true
+      - run: test "${{ steps.own.outcome }}" = failure

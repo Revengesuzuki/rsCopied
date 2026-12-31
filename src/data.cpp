@@ -76,6 +76,13 @@ struct Reader {
     }
 };
 
+// The days in a file are stored as steps from one to the next.
+std::int32_t next_day(Reader& r, std::int32_t day) {
+    const std::int64_t step = r.signed_num();
+    if (step < -10000000 || step > 10000000 || day + step < -10000000 || day + step > 10000000) damaged();
+    return static_cast<std::int32_t>(day + step);
+}
+
 // Walks one version's edits. keep(n) copies n units of the base, drop(n) skips
 // them and add(first, n) inserts n consecutive unit ids.
 template <class Keep, class Drop, class Add>
@@ -86,7 +93,9 @@ void walk(std::string_view bytes, std::size_t at, Keep keep, Drop drop, Add add)
         keep(r.num32());
         drop(r.num32());
         for (std::size_t k = r.count(); k-- > 0;) {
-            std::int64_t first = static_cast<std::int64_t>(next) + r.signed_num();
+            const std::int64_t step = r.signed_num();
+            if (step > UINT32_MAX || step < -std::int64_t(UINT32_MAX)) damaged();
+            const std::int64_t first = static_cast<std::int64_t>(next) + step;
             std::uint32_t len = r.num32();
             if (first < 0 || first + len > UINT32_MAX) damaged();
             add(static_cast<std::uint32_t>(first), len);
@@ -332,7 +341,7 @@ Data read_data(std::string bytes) {
 
     Reader r{all.substr(0, all.size() - 8), kMagic.size()};
     Data d;
-    d.day = static_cast<std::int32_t>(r.signed_num());
+    d.day = next_day(r, 0);
     d.libraries.resize(r.count());
     for (Library& lib : d.libraries) {
         lib.name = r.text();
@@ -360,7 +369,7 @@ Data read_data(std::string bytes) {
         for (Release& v : lib.releases) {
             v.tag = r.text();
             v.label = r.text();
-            v.day = day += static_cast<std::int32_t>(r.signed_num());
+            v.day = day = next_day(r, day);
         }
         lib.strings.resize(r.count());
         for (auto& s : lib.strings) s = r.text();
@@ -390,7 +399,7 @@ Data read_data(std::string bytes) {
                 v.texts.resize(r.count());
                 for (auto& t : v.texts) t = static_cast<std::uint32_t>(r.fixed(4));
                 v.commit = r.text();
-                v.day = day += static_cast<std::int32_t>(r.signed_num());
+                v.day = day = next_day(r, day);
                 v.stated = r.num32();
                 v.path = r.num32();
                 if (v.stated >= lib.strings.size() || v.path >= lib.strings.size()) damaged();

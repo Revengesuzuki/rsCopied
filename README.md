@@ -25,8 +25,8 @@ Update that folder without knowing about line 191 and the patch is gone. rsCopie
 Each [release](https://github.com/Revengesuzuki/rsCopied/releases) has a package for macOS, x64 Linux and x64 Windows. It holds the program and the library data, so there is nothing to install:
 
 ```sh
-tar xzf rscopied-2.0.0-linux-x64.tar.gz
-rscopied-2.0.0/rscopied path/to/your/project
+tar xzf rscopied-3.0.0-linux-x64.tar.gz
+rscopied-3.0.0/rscopied path/to/your/project
 ```
 
 On Windows, unpack the zip file and run `rscopied.exe` the same way. The program reads the C and C++ files in the folder, changes none of them and does not use the network.
@@ -92,12 +92,14 @@ If the folder holds more than one copy of the library, give the folder of one of
 
 ```yaml
 - uses: actions/checkout@v6
-- uses: Revengesuzuki/rsCopied@v2.0.0
+- uses: Revengesuzuki/rsCopied@v3.0.0
   with:
     path: .
 ```
 
 The step fails if a copy was changed, marks the first edit in every changed file and writes a table to the summary page. It runs on GitHub's macOS, x64 Linux and x64 Windows machines. For that it downloads the package of its own version from this repository with `gh`, compares the SHA-256 and unpacks it in the folder for temporary files. It changes nothing in your project or in the home folder.
+
+`also: tools/kit.dat` adds [libraries of your own](#libraries-it-does-not-know), one file in each line.
 
 ## Edits you want to keep
 
@@ -115,8 +117,9 @@ The first part is a hash of the code. If someone edits `inflate.c` again, it no 
 <picture><source media="(prefers-color-scheme: light)" srcset="docs/images/art/use-light.webp"><img align="right" width="110" src="docs/images/art/use-dark.webp" alt=""></picture>
 
 ```
-rscopied [--data FILE] [--all] [--json | --github | --accept | --list] [folder]
-rscopied [--data FILE] [--all] --old DIR --new DIR --out DIR [folder]
+rscopied [--also FILE]... [--all] [--json | --github | --accept | --list] [folder]
+rscopied [--also FILE]... [--all] --old DIR --new DIR --out DIR [folder]
+rscopied --learn NAME --out FILE DIR...
 ```
 
 `--all` lists unchanged files too, `--json` prints everything for another program, and `rscopied --help` explains the rest.
@@ -152,9 +155,43 @@ If a copy was changed and another file could not be read, the exit code is 1 and
 
 The last row is for copies that did not come from the library itself. LVGL, for example, has edited LodePNG and Expat, so a file from there is LVGL's and not a changed Expat. Only the files that these projects changed are known.
 
-`rscopied --list` prints them with the newest version in your data. A copy of anything else is not reported at all, so "no library copy found" means none of these.
+`rscopied --list` prints them with the newest version in your data. A copy of anything else is not reported at all, so "no library copy found" means none of these. [Other libraries](#libraries-it-does-not-know) can be added.
 
 SQLite is known as the single-file download since 3.5.2 and as separate source files since the beginning. Its generated files are known from 3.5.2 on, and from 2.8.17.
+
+## Libraries it does not know
+
+You can teach rsCopied a library, one of your company's own for example. Unpack its releases, each into a folder with the version in its name:
+
+```console
+$ rscopied --learn game-music-emu --out gme.dat gme-0.6.4 gme-0.6.5 gme-0.6.6
+game-music-emu: 3 releases, 0.6.4 to 0.6.6
+  143 files in 247 versions
+  no macro with the version found, so copies older or newer than these releases are called changed
+gme.dat written, 163 KB. Use it with --also gme.dat.
+```
+
+From then on it finds pasted copies of that library too, with their version and their edits:
+
+```console
+$ rscopied --also gme.dat player
+thirdparty/gme: game-music-emu 0.6.5
+  114 files: 113 as upstream, 1 changed
+  1 later release, latest 0.6.6
+  thirdparty/gme/gme.cpp: changed, compared with 0.6.5
+    146: added  if ( size > 64000000 ) return "File too big";
+    upstream: gme-0.6.5/gme/gme.cpp
+114 C/C++ files looked at, 1 library copy found, 1 changed file.
+Known: 121 libraries and the edited copies in 34 projects, data from 2026-12-31, and 1 library of your own.
+```
+
+`--also` works with everything else: `--json`, `--accept`, `--list`, and `--old` and `--new` to [take the edits along](#take-your-edits-to-a-later-release). You can give it more than once. The data file holds hashes, names of files and folders, macro names and version numbers, but no source text. The releases are only read.
+
+- Only the releases you give it are known. A copy of something between two of them is called changed.
+- If a macro such as `KIT_VERSION` states the version, rsCopied finds it and can tell that a copy is older or newer than your releases.
+- What a release holds unchanged from one of the libraries below is left out. If your library took code from anywhere else, a copy of that code is taken for your library.
+- Keep the releases. A later rsCopied may need the data file made again, and says so then.
+- A data file from somebody else is only as good as the person who made it. A damaged one is refused.
 
 ## What it does not see
 

@@ -9,6 +9,8 @@
 #include <random>
 #include <set>
 
+#include "folders.hpp"
+
 namespace rsc {
 namespace {
 
@@ -106,10 +108,6 @@ std::string copy_version(const Copy& c) {
 }
 
 namespace {
-
-std::string plural(std::size_t n, const std::string& one, std::string many = "") {
-    return std::to_string(n) + " " + (n == 1 ? one : many.empty() ? one + "s" : many);
-}
 
 // Release candidates and side branches are not what "latest" should point to.
 bool plain(const Release& r) {
@@ -365,10 +363,13 @@ void print_text(std::ostream& o, const Data& d, const Scan& s, const std::filesy
     if (t.older) o << ", " << t.older << " too old to compare";
     if (t.newer) o << ", " << t.newer << " too new to compare";
     if (t.unread) o << ", " << t.unread << " not checked";
-    std::size_t overlays = std::count_if(d.libraries.begin(), d.libraries.end(), [](const Library& l) { return l.overlay; });
-    o << ".\nKnown: " << plural(d.libraries.size() - overlays, "library", "libraries");
+    const auto own = static_cast<std::size_t>(std::count_if(d.libraries.begin(), d.libraries.end(), [](const Library& l) { return l.own; }));
+    const auto overlays = static_cast<std::size_t>(std::count_if(d.libraries.begin(), d.libraries.end(), [](const Library& l) { return l.overlay && !l.own; }));
+    o << ".\nKnown: " << plural(d.libraries.size() - overlays - own, "library", "libraries");
     if (overlays) o << " and the edited copies in " << plural(overlays, "project");
-    o << ", data from " << format_day(d.day) << ".\n";
+    o << ", data from " << format_day(d.day);
+    if (own) o << ", and " << plural(own, "library", "libraries") << " of your own";
+    o << ".\n";
 }
 
 namespace {
