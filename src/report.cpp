@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <fstream>
+#include <map>
 #include <optional>
 #include <random>
 #include <set>
@@ -184,25 +185,35 @@ std::string json(std::string_view s) {
     return o + "\"";
 }
 
-std::vector<std::string> lines_of(const std::filesystem::path& p) {
-    std::ifstream f(p, std::ios::binary);
-    std::vector<std::string> out;
-    for (std::string l; std::getline(f, l);) out.push_back(std::move(l));
-    return out;
-}
-
-std::string snippet(const std::vector<std::string>& lines, std::uint32_t n) {
-    if (n == 0 || n > lines.size()) return {};
+std::string snippet(const std::string& line) {
     std::string s;
-    for (char c : lines[n - 1])
+    for (char c : line) {
+        if (s.empty() && (c == ' ' || c == '\t')) continue;
         if (static_cast<unsigned char>(c) >= 0x20 && c != 0x7f) s += c;
         else if (c == '\t') s += ' ';
-    std::size_t b = s.find_first_not_of(' ');
-    if (b == std::string::npos) return {};
-    s = s.substr(b, 70);
+        if (s.size() == 70) break;
+    }
+    if (s.size() < 70) return shown(s);
+    // The last letter may be cut in two.
     while (!s.empty() && (static_cast<unsigned char>(s.back()) & 0xc0) == 0x80) s.pop_back();
     if (!s.empty() && static_cast<unsigned char>(s.back()) >= 0xc0) s.pop_back();
     return shown(s);
+}
+
+// The start of these lines. A file of nothing but line ends must not fill the memory.
+std::map<std::uint32_t, std::string> snippets(const std::filesystem::path& p, const std::vector<Edit>& edits, std::size_t most) {
+    std::map<std::uint32_t, std::string> out;
+    for (std::size_t i = 0; i < edits.size() && i < most; ++i)
+        if (edits[i].added) out[edits[i].line];
+    std::ifstream f(p, std::ios::binary);
+    std::string line;
+    std::uint32_t n = 0;
+    for (auto& [want, text] : out) {
+        while (n < want && std::getline(f, line)) ++n;
+        if (n < want) break;
+        text = snippet(line);
+    }
+    return out;
 }
 
 bool outside(const FileMatch& m) { return m.state == State::older || m.state == State::newer; }
@@ -304,7 +315,7 @@ void print_text(std::ostream& o, const Data& d, const Scan& s, const std::filesy
             }
             o << "  " << shown(m.path) << ": changed" << (m.accepted ? " and accepted" : "") << ", compared with "
               << origin(c, m) << "\n";
-            auto lines = lines_of(root / m.path);
+            auto lines = snippets(root / m.path, m.edits, all ? m.edits.size() : kEdits);
             std::size_t shown = 0;
             for (const Edit& e : m.edits) {
                 if (!all && shown == kEdits) {
@@ -318,7 +329,7 @@ void print_text(std::ostream& o, const Data& d, const Scan& s, const std::filesy
                 if (e.added) {
                     o << (e.removed ? "replaced" : "added");
                     if (e.later_upstream) o << " (upstream has this later)";
-                    if (std::string t = snippet(lines, e.line); !t.empty()) o << "  " << t;
+                    if (const std::string& t = lines[e.line]; !t.empty()) o << "  " << t;
                 } else {
                     o << plural(e.removed, "upstream statement") << " missing before this line";
                 }

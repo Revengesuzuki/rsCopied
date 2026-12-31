@@ -24,7 +24,7 @@ namespace rsc {
 namespace {
 
 constexpr std::uintmax_t kBiggest = 128u << 20;
-constexpr std::uintmax_t kHeavy = 16u << 20; // files from this size on are read one at a time, to save memory
+constexpr std::uintmax_t kHeavy = 4u << 20;  // files from this size on are read one at a time, to save memory
 constexpr std::uint32_t kTelling = 10;   // characters before a unit says anything about its origin
 constexpr std::uint32_t kFaint = 10;     // fewer telling units in common than this need a second file to go with them
 constexpr std::ptrdiff_t kCandidates = 10;  // files compared in full, zlib alone has seven relatives
@@ -47,6 +47,13 @@ std::string text_of(const fs::path& p) {
         for (wchar_t c : p.generic_wstring()) s += c >= 0x20 && c < 0x7f ? static_cast<char>(c) : '?';
         return s;
     }
+}
+
+// False if there was an error on the way.
+bool read_text(const fs::path& p, std::string& text) {
+    std::ifstream f(p, std::ios::binary);
+    text.assign(std::istreambuf_iterator<char>(f), {});
+    return f || f.eof();
 }
 
 struct Place {
@@ -141,11 +148,14 @@ struct Candidate {
     bool outside = false;         // states a version from outside the known range
     double name = 0;              // 1 if only the ending differs, 1.5 for the same name
     double alike = 0;
+    std::string stated;           // the version the project's file states, by this library's rules
 };
 
 struct Pending {
-    std::string path, stated_text;
-    Source source;
+    fs::path at;
+    std::string path;
+    Source source;                // without units if no candidate is close
+    std::uint32_t units = 0;
     std::vector<Candidate> candidates;
 };
 
@@ -336,6 +346,7 @@ Scan Matcher::scan(const fs::path& root) const {
         fs::file_status st = e.symlink_status(err);
         if (err) {
             note(e.path(), err.message());
+            it.disable_recursion_pending();
         } else if (fs::is_directory(st)) {
             if (e.path().filename() == ".git") it.disable_recursion_pending();
             else if (fs::directory_iterator(e.path(), err); err) {
@@ -362,11 +373,11 @@ Scan Matcher::scan(const fs::path& root) const {
         std::unique_lock alone(heavy, std::defer_lock);
         std::error_code err;
         if (fs::file_size(p, err) >= kHeavy && !err) alone.lock();
-        std::ifstream f(p, std::ios::binary);
-        std::string text{std::istreambuf_iterator<char>(f), {}};
+        std::string text;
         Pending x;
+        x.at = p;
         x.path = text_of(p.lexically_relative(root));
-        if (!f && !f.eof()) {
+        if (!read_text(p, text)) {
             std::lock_guard g(lock);
             out.unread.push_back(x.path + ": cannot be read");
             return;
@@ -374,6 +385,7 @@ Scan Matcher::scan(const fs::path& root) const {
         x.source = split_units(text);
         const auto& units = x.source.units;
         if (units.empty()) return;
+        x.units = static_cast<std::uint32_t>(units.size());
         const std::string name = base_name(x.path);
 
         // Two projects can have the same table without one being a copy, so rows
@@ -448,8 +460,10 @@ Scan Matcher::scan(const fs::path& root) const {
             if (c.alike >= kAlike || some || outside.count(at)) x.candidates.push_back(c);
         }
         if (x.candidates.empty()) return;
-        // The version line sits near the top or in a macro; keep the text for later.
-        x.stated_text = std::move(text);
+        // A project can have many big files, so keep only what is needed later.
+        for (Candidate& c : x.candidates) c.stated = stated_version(data_.libraries[c.at.lib].rules, name, text);
+        if (std::none_of(x.candidates.begin(), x.candidates.end(), [](const Candidate& c) { return c.alike >= kAlike; }))
+            x.source.units = {};
         std::lock_guard g(lock);
         found.push_back(std::move(x));
     };
@@ -508,6 +522,10 @@ Scan Matcher::scan(const fs::path& root) const {
         std::string at = root_for(x, *best);
         std::size_t own = placed[{best->at.lib, at}];
         std::optional<Candidate> moved;
+        std::string text;
+        auto again = [&] {
+            if (text.empty() && read_text(x.at, text) && x.source.units.empty()) x.source.units = split_units(text).units;
+        };
         for (std::uint32_t l = 0; l < data_.libraries.size(); ++l) {
             auto w = placed.find({l, at});
             if (l == best->at.lib || w == placed.end() || w->second < std::max<std::size_t>(4, 3 * own)) continue;
@@ -516,11 +534,14 @@ Scan Matcher::scan(const fs::path& root) const {
             for (std::uint32_t f = 0; f < lib.files.size(); ++f) {
                 if (lib.files[f].theirs || base_name(lib.files[f].path) != base_name(x.path) ||
                     root_of(x.path, lib.files[f].path) != at) continue;
+                again();
                 Candidate c;
                 c.at = {l, f};
                 closest(data_, x.source.units, c);
                 c.exact = lib.files[f].versions[c.version].code == x.source.code;
-                if (c.alike >= 0.9 && (!moved || c.alike > moved->alike)) moved = c;
+                if (c.alike < 0.9 || (moved && c.alike <= moved->alike)) continue;
+                c.stated = stated_version(lib.rules, base_name(x.path), text);
+                moved = c;
             }
         }
         if (moved) best = &*moved;
@@ -533,20 +554,22 @@ Scan Matcher::scan(const fs::path& root) const {
         m.shared = best->shared;
         m.faint = !best->exact && !best->outside && !moved && best->telling < kFaint;
         m.code = x.source.code;
-        m.units = static_cast<std::uint32_t>(x.source.units.size());
-        m.stated = stated_version(lib.rules, base_name(x.path), x.stated_text);
+        m.units = x.units;
+        m.stated = best->stated;
         if (best->exact) {
             const auto& t = uf.versions[m.version].texts;
             m.state = std::find(t.begin(), t.end(), static_cast<std::uint32_t>(x.source.text)) != t.end()
                           ? State::same
                           : State::layout;
         } else {
-            Candidate again;
-            again.at = best->at;
             std::vector<double> alike;
-            closest(data_, x.source.units, again, &alike);
-            m.first = static_cast<float>(alike.front());
-            m.last = static_cast<float>(alike.back());
+            if (best->alike >= kAlike) {
+                Candidate all;
+                all.at = best->at;
+                closest(data_, x.source.units, all, &alike);
+                m.first = static_cast<float>(alike.front());
+                m.last = static_cast<float>(alike.back());
+            }
             m.state = best->alike < kAlike ? State::part : State::changed;
             if (m.state == State::changed || best->name > 0) place_outside(lib, uf, alike, m);
         }
