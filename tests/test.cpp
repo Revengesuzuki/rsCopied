@@ -929,6 +929,36 @@ void test_hostile() {
 #endif
     check(r.code != 2 && r.has("tiny"), "data next to a program found through PATH: " + r.out);
 
+    // The end of an edited line, letters that take two bytes included.
+    std::string line = edited;
+    line.insert(line.find('\n', line.find("345")), " // a\xc3\xa7");
+    write(project("letters") / "core.c", line);
+    r = scan(project("letters"));
+    check(r.code == 1 && r.has("// a\xc3\xa7\n"), "the last letter of an edited line: " + r.out);
+
+#ifdef __linux__
+    // Folders in folders, until the path is too long to open. Once is enough to say so.
+    const fs::path here = fs::current_path();
+    fs::create_directories(project("deep"));
+    fs::current_path(project("deep"));
+    for (int i = 0; i < 600; ++i) {
+        fs::create_directory("0123456789");
+        fs::current_path("0123456789");
+    }
+    fs::current_path(here);
+    r = scan(project("deep"));
+    check(r.code == 2 && r.has(", 1 not checked"), "a folder that is too deep: " + r.out.substr(r.out.size() > 300 ? r.out.size() - 300 : 0));
+#endif
+
+#if defined(__linux__) && !defined(__SANITIZE_ADDRESS__)
+    // Big files that hold next to nothing.
+    for (int i = 0; i < 12; ++i)
+        write(project("big") / std::to_string(i) / "core.c", edited + std::string(i ? 50u << 20 : 40u << 20, i ? ' ' : '\n'));
+    r = run("ulimit -v 1000000 && " + q(program) + " --data " + q(work / "tiny.dat") + " " + q(project("big")));
+    check(r.code == 1 && r.has("12 changed files"), "big files do not fill the memory: " + r.out);
+    fs::remove_all(project("big"));
+#endif
+
     r = run(q(program) + " --data " + q(work) + " " + q(project("edit")));
     check(r.code == 2 && (r.has("cannot read") || r.has("no library data")), "a folder as data: " + r.out);
 }
