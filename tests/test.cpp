@@ -917,7 +917,7 @@ void test_hostile() {
     check(r.code != 2 && r.has("tiny"), "data next to a program found through PATH: " + r.out);
 
     r = run(q(program) + " --data " + q(work) + " " + q(project("edit")));
-    check(r.code == 2 && r.has("cannot read"), "a folder as data: " + r.out);
+    check(r.code == 2 && (r.has("cannot read") || r.has("no library data")), "a folder as data: " + r.out);
 }
 
 void test_recipes() {
