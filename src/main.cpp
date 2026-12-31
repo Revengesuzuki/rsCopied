@@ -72,6 +72,7 @@ int main(int argc, char** argv) try {
         throw std::runtime_error("use only one of --json, --github, --accept and --list");
     std::ifstream f(data, std::ios::binary | std::ios::ate);
     if (!f) throw std::runtime_error("no library data at " + data.string());
+    if (!fs::is_regular_file(data)) throw std::runtime_error("cannot read " + data.string());
     std::string bytes(static_cast<std::size_t>(f.tellg()), '\0');
     f.seekg(0);
     if (!f.read(bytes.data(), static_cast<std::streamsize>(bytes.size())))
@@ -86,7 +87,7 @@ int main(int argc, char** argv) try {
     const fs::path accept_file = root / rsc::kAcceptFile;
     if (accept) {
         if (!s.unread.empty()) {
-            for (const std::string& u : s.unread) std::cerr << "not checked: " << u << "\n";
+            for (const std::string& u : s.unread) std::cerr << "not checked: " << rsc::shown(u) << "\n";
             throw std::runtime_error("nothing accepted, because some files could not be checked");
         }
         std::size_t n = rsc::write_accept_file(accept_file, s);
@@ -112,10 +113,10 @@ int main(int argc, char** argv) try {
     std::cout.flush();
     if (!std::cout) throw std::runtime_error("cannot write the report");
     for (const std::string& p : known.outdated)
-        std::cerr << "rscopied: " << rsc::kAcceptFile << " no longer covers " << p << "\n";
+        std::cerr << "rscopied: " << rsc::kAcceptFile << " no longer covers " << rsc::shown(p) << "\n";
     rsc::Totals t = rsc::count(s);
     return t.changed ? 1 : t.unread ? 2 : 0;
 } catch (const std::exception& e) {
-    std::cerr << "rscopied: " << e.what() << "\n";
+    std::cerr << "rscopied: " << rsc::shown(e.what()) << "\n";
     return 2;
 }

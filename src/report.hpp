@@ -13,6 +13,8 @@ struct Totals {
 };
 
 Totals count(const Scan& s);
+// File names and code can hold anything. This is one line of UTF-8 without terminal codes.
+std::string shown(std::string_view s);
 void print_text(std::ostream& o, const Data& d, const Scan& s, const std::filesystem::path& root, bool all);
 // For GitHub Actions: the text report, a mark on every changed file and a table
 // for the summary page. prefix is the scanned folder inside the repository.
