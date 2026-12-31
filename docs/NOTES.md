@@ -1,6 +1,6 @@
 # Working notes
 
-State on 31 December 2026. 1.0.10 is released, 1.0.11 is ready on `next` and not released. Findings in other people's projects are left out on purpose: they are not written down in this repository.
+State on 31 December 2026. 1.0.11 is released. Findings in other people's projects are left out on purpose: they are not written down in this repository.
 
 ## Where things stand
 
@@ -30,6 +30,11 @@ State on 31 December 2026. 1.0.10 is released, 1.0.11 is ready on `next` and not
 | 19 | the next 60 by that rule | 28,910 | 1,162 | 2 | 151 | 4 | 24 |
 
 Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105, set 10 with 109, set 11 with 115, set 12 with 132, set 13 with 139, set 14 with 150, set 15 with 153, sets 16 to 19 with 155. Set 15 also has eight files that are too old to compare, set 17 has one. `tools/verify.py` finds nothing wrong in sets 5 to 13, 16 to 19 and in the 156 older projects.
+
+What was wrong before the next version, fixed on `next`:
+
+- `gh` left `.local/state` in the home folder when the action ran on Linux. `try-action.yml` compares the project, the home folder and the folder for temporary files now, and that failed with 1.0.11. The action keeps the notes of `gh` in its own folder and deletes them, and it turns off the usage reports of `gh`.
+- `tools/format.py` with seed 32 shows one file of fmt as changed. That is right: the GNU style made `U "..."` out of `U"..."`, which is other code. Seed 31 finds nothing.
 
 What was wrong before 1.0.11:
 
@@ -207,7 +212,22 @@ Still left out: FatFs (its site refused downloads here), the Khronos headers (ge
 4. Look for more forks and overlays. `tools/copies.py` shows them as edits that many projects share. For a project that might be one, run what `tools/overlay.py` does and look up the hashes of random copies among its changed files. Not looked at yet: what else package managers such as PlatformIO and Arduino hand out with edits, as with Unity 2.5.2.
 5. Run `tools/overlay.py` for all overlays before a release. Their lists do not grow by themselves. The program it runs must not know the overlays, so build the data without the last section of `data/libraries.txt` for it. The 29 of 1.0.7 took about 30 minutes, the clones included, since blobs are fetched in one go. The lists for Node and LLVM were made by hand.
 
-Dates: the last day is 7 January 2027. 3.0.0 comes when two rounds of reading and trying everything find nothing, one after the other. The rounds for 1.0.10 and 1.0.11 found something, so they do not count. The Action also runs in `rsCopied-example`, a repository of its own; raise the version there after a release.
+Dates: the last day is 7 January 2027. If a version is not ready by then, write down where it stopped. No test gets easier for the date.
+
+## Plan for 2.0.0 and 3.0.0
+
+A new first number needs something big that people notice when they use the program. Fixes, checks and documents get a small number.
+
+2.0.0 carries the edits over to a newer release. Now rsCopied says that line 191 is somebody's own, and the update is still work by hand: find the old release, compare, put the edit into the new files. The program has nearly all it takes for that. It knows the release a copy comes from, which files were changed and which edits upstream has made since.
+
+- The user unpacks two releases, the one the copy comes from and the one to go to. rsCopied has no source text and stays off the network, so it names both and links to them.
+- It checks with its data that the old folder is that release. If it is not, it stops.
+- Every changed file is merged from three sides, by lines: old release, project, new release. The result goes to a folder that must not exist yet. Nothing in the project is written.
+- Where both sides changed the same lines, the file gets conflict marks as Git writes them, and the report counts them. An edit that upstream has made too is named as no longer needed.
+- Files that upstream moved, renamed or deleted, and files that only the project has, are listed. None is dropped without a word.
+- To try it: real projects of the measured sets with changed zlib, libjpeg, Lua and stb, each result compared with `git merge-file`; hostile input, links in all three folders, a full disk and a stop in the middle, as for 1.0.11.
+
+Not started. The idea for 3.0.0 is open. It has to be another big thing and not a second half of this one.
 
 ## Known gaps
 
