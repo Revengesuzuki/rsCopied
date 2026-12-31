@@ -5,7 +5,7 @@ State on 31 December 2026. 1.0.10 is released, 1.0.11 is ready on `next` and not
 ## Where things stand
 
 - 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 to 1.0.9 fix its data and 1.0.10 the program. 1.0.10 knows 121 libraries and the edited copies in 34 bigger projects, and has packages for macOS, x64 Linux and x64 Windows.
-- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10, 1.0.4 on set 11, 1.0.5 on sets 12 and 13, 1.0.6 on set 14, 1.0.7 on set 15, 1.0.8 on set 16, 1.0.9 on set 17, 1.0.10 on set 18.
+- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10, 1.0.4 on set 11, 1.0.5 on sets 12 and 13, 1.0.6 on set 14, 1.0.7 on set 15, 1.0.8 on set 16, 1.0.9 on set 17, 1.0.10 on set 18, 1.0.11 on set 19.
 
 | Set | How it was chosen | Files | As upstream | Other comments | Changed | Made by the build | Holds library code |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -27,14 +27,19 @@ State on 31 December 2026. 1.0.10 is released, 1.0.11 is ready on `next` and not
 | 16 | the next 60 by that rule | 29,142 | 1,861 | 22 | 72 | 0 | 4 |
 | 17 | the next 60 by that rule | 21,584 | 526 | 1 | 26 | 1 | 10 |
 | 18 | the next 60 by that rule | 16,541 | 1,591 | 1 | 30 | 0 | 6 |
+| 19 | the next 60 by that rule | 28,910 | 1,162 | 2 | 151 | 4 | 24 |
 
-Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105, set 10 with 109, set 11 with 115, set 12 with 132, set 13 with 139, set 14 with 150, set 15 with 153, sets 16 to 18 with 155. Set 15 also has eight files that are too old to compare, set 17 has one. `tools/verify.py` finds nothing wrong in sets 5 to 13, 16 to 18 and in the 156 older projects.
+Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105, set 10 with 109, set 11 with 115, set 12 with 132, set 13 with 139, set 14 with 150, set 15 with 153, sets 16 to 19 with 155. Set 15 also has eight files that are too old to compare, set 17 has one. `tools/verify.py` finds nothing wrong in sets 5 to 13, 16 to 19 and in the 156 older projects.
 
 What was wrong before 1.0.11:
 
+- Two of 153 changed files in set 19 were false alarms. OpenSSH's `crc32.c` was called a changed RetroArch: it has the same name and the same table of numbers. In a file with the right name such rows count, but the ten telling statements that a lone file needs have to be more than numbers now. Of 37 copies of `crc32.c` with a table, 4 were called changed and none is.
+- The second was `ioapi_mem.c`, which minizip-ng has from Justin Fletcher. His version of 2003 is older than the repository, and 15 of 40 random copies were called changed. It is `borrowed` now.
 - Set 18 had no false alarm. `tools/trees.py` and the 437 downloads of `tools/official.py` found nothing with the data of 1.0.10.
 - `tools/format.py` is new. It runs clang-format on random files of upstream and looks whether rsCopied calls them changed. With 1.0.10 a port of FreeRTOS was, because a string of assembly was cut within a run of blanks. ppp was, because `$Id: ... $` was cut in two, and HIDAPI, because `L"a" L"b"` was not read as one string. All three have a test that failed before.
 - What is left is not wrong: clang-format sorts `using` lines unless it is told not to, and in one header of simdjson it breaks an `#if`. It takes longer than 20 seconds for a few big files, which were left out.
+- rsCopied kept the text of every file it had matched until the end, and all lines of a file with edits. An edited `inflate.c` with 120 MB of line ends took 4.5 GB, twelve with 120 MB of blanks 2 GB. Both take less than 0.7 GB now. It keeps the stated version and the lines it shows, and files from 4 MB on are read one after the other. The test for this runs on Linux only.
+- An edited line that ends with a letter of two bytes or more was shown without it. In a tree that is too deep to open, every folder below the limit was listed. Both have a test that failed before.
 - Sets 17 and 18 give the same results as with 1.0.10. A round of random strings under GCC's address checks found a read before the start of an empty statement in the new code, before it was released. That has a test too.
 
 What was wrong before 1.0.10. Most of it came up when everything was read once more from start to end, with folders in mind that somebody has prepared:
@@ -196,7 +201,7 @@ Still left out: FatFs (its site refused downloads here), the Khronos headers (ge
 
 ## Next
 
-1. Measure on the next 60 projects of `tools/pick.py` (set 19), look at every changed and partial file, fix false alarms with a test first.
+1. Measure on the next 60 projects of `tools/pick.py` (set 20), look at every changed and partial file, fix false alarms with a test first.
 2. Look for libraries that have got new source files since their recipe was written, as LodePNG has. `tools/trees.py` shows them only if they look like another file of the library.
 3. Rebuild the data before each release, so that new versions of the libraries are in it. `rscopied-build` never updates what is in the cache, so start with an empty cache folder. That takes 21 minutes with two cores.
 4. Look for more forks and overlays. `tools/copies.py` shows them as edits that many projects share. For a project that might be one, run what `tools/overlay.py` does and look up the hashes of random copies among its changed files. Not looked at yet: what else package managers such as PlatformIO and Arduino hand out with edits, as with Unity 2.5.2.
@@ -215,10 +220,10 @@ Dates: the last day is 7 January 2027. 3.0.0 comes when two rounds of reading an
 - A library rewritten in another style, such as Lua 3.1 turned into C++, is mostly "holds library code".
 - The macOS program is not notarized.
 - A formatter that breaks a macro over several lines adds backslashes, so such a file is "with other comments" even if the comments are the same. A string that was cut in two does that as well.
-- A changed copy of one very small file is not reported if no other file of the library is with it.
+- A changed copy of one very small file, or of one that is nearly all numbers, is not reported if no other file of the library is with it.
 - A SQLite that somebody has put together with options that leave parts out is a changed one. No download is like it, and its tables of numbers are all different.
 - The scripts in `tools/` and `rscopied-build` were only tried on Ubuntu. The tests run a small `rscopied-build` on Windows and macOS.
-- `borrowed` files are not reported at all, so edits in them are not seen: FreeType's `pcfutil.c`, the `xtensa_*` files of FreeRTOS, `to_chars.hpp` of nlohmann/json and others.
+- `borrowed` files are not reported at all, so edits in them are not seen: FreeType's `pcfutil.c`, the `xtensa_*` files of FreeRTOS, `ioapi_mem.c` of minizip-ng, `to_chars.hpp` of nlohmann/json and others.
 - COLAMD 2.1 and 2.3 are still "holds library code" of Eigen, with `--all` only.
 - Upstream's tests and examples are mostly left out of the recipes, so edits in them are not seen.
 - lwIP's older `contrib` comes from Savannah and utfcpp 2.3.2 from snapshot.debian.org, SQLite 3.12.0 and 3.12.1 from ftp.osuosl.org. If one of them is down, the data cannot be built. On 26 December 2026 SourceForge answered with error 503 for a while. `rscopied-build` lets curl try eight times since then, which takes about four minutes. The overlays need about 3,600 single files, and one of them failed on 27 December because the connection broke, which curl did not count as a reason to try again. After 1.0.6 it does (`--retry-all-errors`, curl 7.71 or newer). What is in the cache stays, so the build can go on where it stopped. Before a release, look whether `downloads.sourceforge.net` answers with 200.
