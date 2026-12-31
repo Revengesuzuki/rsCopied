@@ -1,11 +1,11 @@
 # Working notes
 
-State on 31 December 2026. 2.0.0 takes edits along to a later release. Findings in other people's projects are left out on purpose: they are not written down in this repository.
+State on 31 December 2026. 3.0.0 can be taught libraries. Findings in other people's projects are left out on purpose: they are not written down in this repository.
 
 ## Where things stand
 
 - 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 to 1.0.9 fix its data and 1.0.10 the program. 1.0.10 knows 121 libraries and the edited copies in 34 bigger projects, and has packages for macOS, x64 Linux and x64 Windows.
-- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10, 1.0.4 on set 11, 1.0.5 on sets 12 and 13, 1.0.6 on set 14, 1.0.7 on set 15, 1.0.8 on set 16, 1.0.9 on set 17, 1.0.10 on set 18, 1.0.11 on set 19. 1.0.12 has the program and the data of 1.0.11, only the action is different. 2.0.0 has the data of 1.0.11 too, which was built on the same day.
+- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10, 1.0.4 on set 11, 1.0.5 on sets 12 and 13, 1.0.6 on set 14, 1.0.7 on set 15, 1.0.8 on set 16, 1.0.9 on set 17, 1.0.10 on set 18, 1.0.11 on set 19. 1.0.12 has the program and the data of 1.0.11, only the action is different. 2.0.0 and 3.0.0 have the data of 1.0.11 too, which was built on the same day.
 
 | Set | How it was chosen | Files | As upstream | Other comments | Changed | Made by the build | Holds library code |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -30,6 +30,16 @@ State on 31 December 2026. 2.0.0 takes edits along to a later release. Findings 
 | 19 | the next 60 by that rule | 28,910 | 1,162 | 2 | 151 | 4 | 24 |
 
 Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105, set 10 with 109, set 11 with 115, set 12 with 132, set 13 with 139, set 14 with 150, set 15 with 153, sets 16 to 19 with 155. Set 15 also has eight files that are too old to compare, set 17 has one. `tools/verify.py` finds nothing wrong in sets 5 to 13, 16 to 19 and in the 156 older projects.
+
+How 3.0.0 was tried. `--learn` is in `src/learn.cpp`:
+
+- As a check, zlib, lz4, ENet, hiredis and RapidJSON were learned from their own release tags, without the usual data, and the 42 projects were looked at with both. A file counts here if at least one of the two finds it. For ENet all 70 have the same answer but for one comment. For zlib 323 have the same, 9 are changed instead of as upstream and one has other comments, because code from between two releases is not known, 111 are found that the usual data gives to one of zlib's relatives, and 2 are missed. RapidJSON has only four releases, and most copies come from between them: 180 are called changed that are as upstream. This is the limit that the README names first.
+- The macro with the version was found for four of the five. lz4 has other numbers in its tags.
+- game-music-emu was learned as a library that the data really does not have. One of the 42 projects has it, 118 of 121 files as in 0.6.4 and three with edits. Two chip emulators in the same project come from the place where game-music-emu has its own from, and were named as changed copies of it.
+- 3,000 data files with random damage and a right checksum ran under GCC's address and undefined-behaviour checks: refused or read, no fault. So did 240 rounds of learning from damaged files. In the half of them without zero bytes, which make a file no text, a release always found itself.
+- On Linux, as an ordinary user: releases, project, home folder and the folder for temporary files are the same before and after, also if they can only be read. A full disk leaves nothing. Stopped at 39 moments, the data file was whole or not there. `strace` shows no network, no other program and one file that is written.
+- Folders called `::error::x` are refused, and files with a line break in their name are left out. Links and pipes in a release are not read.
+- Nobody else has tried it yet, and no library with more than 40 releases was learned.
 
 How 2.0.0 was tried. The merge is in `src/merge.cpp`, everything about folders in `src/carry.cpp`:
 
@@ -231,7 +241,9 @@ Dates: the last day is 7 January 2027. If a version is not ready by then, write 
 
 A new first number needs something big that people notice when they use the program. Fixes, checks and documents get a small number.
 
-2.0.0 takes edits along to a later release. The idea for 3.0.0 is open. It has to be another big thing and not a second half of this one.
+2.0.0 takes edits along to a later release.
+
+3.0.0 can be taught libraries. Until then rsCopied was of no use for anything outside of its list, and most of what people paste around is not on it: a company's own library, or a public one that is not among the 121. To add one, somebody had to write a recipe, build `rscopied-build`, and have the history in Git and on the network. Now the releases are enough. Two other ideas were left out. A list of all pasted libraries in a format such as CycloneDX is only another way to print what `--json` has already. Finding code that is in two of somebody's own projects needs no library data, so it would be another program.
 
 ## Known gaps
 
@@ -253,12 +265,15 @@ A new first number needs something big that people notice when they use the prog
 - lwIP's older `contrib` comes from Savannah and utfcpp 2.3.2 from snapshot.debian.org, SQLite 3.12.0 and 3.12.1 from ftp.osuosl.org. If one of them is down, the data cannot be built. On 26 December 2026 SourceForge answered with error 503 for a while. `rscopied-build` lets curl try eight times since then, which takes about four minutes. The overlays need about 3,600 single files, and one of them failed on 27 December because the connection broke, which curl did not count as a reason to try again. After 1.0.6 it does (`--retry-all-errors`, curl 7.71 or newer). What is in the cache stays, so the build can go on where it stopped. Before a release, look whether `downloads.sourceforge.net` answers with 200.
 - FreeType 1 is another library than FreeType 2, but a few of its headers are called changed copies of early FreeType 2.
 
+- A library learned with `--learn` has only the releases it was given. There is no history between them, no `borrowed` code and no dates.
 - A merge knows lines, not C. If upstream renames a function, an edit that calls it by the old name goes over without a conflict.
 - In a file that is not code, nothing tells whether it comes from another release than the rest. Its differences are taken for edits, and all of them are listed.
 - Files that upstream puts together for a release, such as miniz's, are not in a checkout of its repository. With one as the old folder rsCopied stops.
 
 ## Decisions
 
+- Learned data is a file of its own that has to be named with `--also`. It is never picked up from the scanned folder, because that may come from anybody.
+- People keep such files. If a version cuts code into statements in another way, as 1.0.9 and 1.0.11 did, raise the number in `kMagic` in `src/data.cpp`, so that old files are refused instead of giving wrong answers.
 - The old and the new release are folders the user has unpacked. The data has no source text, and fetching something would mean going online.
 - An edited file from another release than the old folder is not merged. The merge would see what upstream did in between as edits and undo it. It is found by statements that tell the copy from the old release only because its origin does, and that the new release has like the old one.
 - What cannot be merged is not written, so copying the result over the project never loses anything. It is listed, and the exit code is 1.

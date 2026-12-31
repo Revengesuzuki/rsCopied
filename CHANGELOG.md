@@ -2,6 +2,12 @@
 
 The numbers behind the entries are in [docs/NOTES.md](docs/NOTES.md).
 
+## 3.0.0 (31 December 2026)
+
+- rsCopied can be taught a library: `rscopied --learn NAME --out FILE DIR...` makes library data from unpacked releases, and `--also FILE` looks for copies of that library too. This works for libraries that are not public. The file holds no source text.
+- Taking edits along works with these libraries as well.
+- The action has an input `also` for such files.
+
 ## 2.0.0 (31 December 2026)
 
 - rsCopied takes the edits in a copy along to a later release: `rscopied --old DIR --new DIR --out DIR folder`. It merges the release the copy comes from, the copy and the release to go to, writes the result to a new folder and lists every edit, conflict and file that is left to you. Nothing else is written, and it stays off the network.

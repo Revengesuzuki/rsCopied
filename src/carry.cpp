@@ -12,6 +12,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
+#include "folders.hpp"
 #include "merge.hpp"
 #include "report.hpp"
 #include "units.hpp"
@@ -21,68 +22,11 @@ namespace fs = std::filesystem;
 namespace rsc {
 namespace {
 
-constexpr std::uintmax_t kBiggest = 128u << 20;
 constexpr std::size_t kMerged = 16u << 20;  // upstream's biggest file has 10 MB
 constexpr std::size_t kList = 6;        // names of one kind that are printed without --all
 constexpr double kAlike = 0.5;          // share of lines two files of the same name have in common if one is from the other
 
-using Files = std::map<std::string, fs::path>;  // by the path inside the folder
-
 std::string folder_of(const std::string& path) { return path.substr(0, path.rfind('/') + 1); }
-std::string base_name(const std::string& path) { return path.substr(path.rfind('/') + 1); }
-
-[[noreturn]] void fail(const std::string& why) { throw std::runtime_error(why); }
-
-std::string plural(std::size_t n, const std::string& one) { return std::to_string(n) + " " + one + (n == 1 ? "" : "s"); }
-
-// Regular files only. Links may lead anywhere.
-Files files_in(const fs::path& root) {
-    Files out;
-    std::error_code ec;
-    fs::recursive_directory_iterator it(root, fs::directory_options::skip_permission_denied, ec), end;
-    if (ec) fail("cannot open " + root.string() + ": " + ec.message());
-    while (it != end) {
-        std::error_code err;
-        const fs::file_status st = it->symlink_status(err);
-        if (!err && fs::is_directory(st) && it->path().filename() == ".git") it.disable_recursion_pending();
-        if (!err && fs::is_regular_file(st)) {
-            try {
-                out[it->path().lexically_relative(root).generic_string()] = it->path();
-            } catch (const std::exception&) {
-                // Windows allows names that are no text. No release has one.
-            }
-        }
-        it.increment(ec);
-        if (ec) fail("cannot list " + root.string() + ": " + ec.message());
-    }
-    return out;
-}
-
-std::optional<std::string> read_file(const fs::path& p) {
-    std::error_code ec;
-    if (fs::file_size(p, ec) > kBiggest || ec) return std::nullopt;
-    std::ifstream f(p, std::ios::binary);
-    std::string text(std::istreambuf_iterator<char>(f), {});
-    if (!f && !f.eof()) return std::nullopt;
-    return text;
-}
-
-// An archive often has one folder with everything in it.
-fs::path unpacked(const fs::path& root) {
-    std::error_code ec;
-    fs::path at = fs::canonical(root, ec);
-    if (ec || !fs::is_directory(at, ec)) fail(root.string() + " is not a folder");
-    for (int depth = 0; depth < 8; ++depth) {
-        fs::directory_iterator it(at, ec), end;
-        if (ec) fail("cannot open " + at.string() + ": " + ec.message());
-        if (it == end || !fs::is_directory(it->symlink_status(ec))) break;
-        const fs::path only = it->path();
-        it.increment(ec);
-        if (ec || it != end) break;
-        at = only;
-    }
-    return at;
-}
 
 std::size_t whole_files(const Copy& c) {
     return static_cast<std::size_t>(std::count_if(c.files.begin(), c.files.end(), [](const FileMatch& m) { return m.state != State::part; }));
@@ -332,22 +276,6 @@ private:
     std::vector<fs::path> made_;
 };
 
-// Where out really is. It may not be in one of the folders that are only read.
-fs::path place_for(const fs::path& out, std::initializer_list<fs::path> read_only) {
-    fs::path name = out;
-    if (!name.has_filename()) name = name.parent_path();
-    std::error_code ec;
-    const fs::path parent = fs::canonical(name.has_parent_path() ? name.parent_path() : fs::path("."), ec);
-    if (ec || !fs::is_directory(parent, ec)) fail("the folder for " + out.string() + " is not there");
-    if (name.filename().empty() || name.filename() == "." || name.filename() == "..") fail(out.string() + " is no name for a new folder");
-    for (fs::path up = parent;; up = up.parent_path()) {
-        for (const fs::path& r : read_only)
-            if (fs::equivalent(up, r, ec)) fail(out.string() + " is inside " + r.string() + ", where nothing is written");
-        if (up == up.parent_path()) break;
-    }
-    return parent / name.filename();
-}
-
 struct Rows {
     std::string title;
     std::vector<std::string> names;
@@ -394,7 +322,7 @@ int carry_over(std::ostream& o, const Matcher& matcher, const Carry& what) {
     auto other_release = [&] {
         const std::string place = copy_folder(*copy);
         fail((place == "." ? what.project.string() : place) + " is " + lib.name + " " + copy_version(*copy) + ", and " + what.from.string() + " is " + old_name +
-             ". Get the release the copy comes from: " + lib.home);
+             ". Get the release the copy comes from" + (lib.home.empty() ? "" : ": " + lib.home));
     };
     if (copy->known != State::same) other_release();
     if (!copy->releases.empty() && !old_releases.empty() &&

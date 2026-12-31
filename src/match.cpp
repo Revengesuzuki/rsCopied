@@ -16,6 +16,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
+#include "folders.hpp"
 #include "units.hpp"
 
 namespace fs = std::filesystem;
@@ -61,8 +62,6 @@ struct Place {
     bool operator<(const Place& o) const { return std::tie(lib, file) < std::tie(o.lib, o.file); }
     bool operator==(const Place& o) const = default;
 };
-
-std::string base_name(const std::string& path) { return path.substr(path.rfind('/') + 1); }
 
 std::string folder_of(const std::string& path) { return path.substr(0, path.rfind('/') + 1); }
 

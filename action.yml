@@ -8,6 +8,9 @@ inputs:
   path:
     description: Folder to look at. An rscopied.accept file is read from the same folder.
     default: .
+  also:
+    description: Data files made with "rscopied --learn", one in each line.
+    default: ""
 
 runs:
   using: composite
@@ -19,9 +22,10 @@ runs:
         DO_NOT_TRACK: "1"
         GH_NO_UPDATE_NOTIFIER: "1"
         FOLDER: ${{ inputs.path }}
+        ALSO: ${{ inputs.also }}
       run: |
         set -euo pipefail
-        version=2.0.0
+        version=3.0.0
         case "$RUNNER_OS-$RUNNER_ARCH" in
           Linux-X64) package=rscopied-$version-linux-x64.tar.gz ;;
           Windows-X64) package=rscopied-$version-windows-x64.zip ;;
@@ -49,4 +53,9 @@ runs:
           )
           mv "$dir.part" "$dir"
         fi
-        "$dir/rscopied" --github "$FOLDER"
+        also=()
+        while IFS= read -r file; do
+          if [ -n "$file" ]; then also+=(--also "$file"); fi
+        done <<< "$ALSO"
+        # The bash of macOS takes an empty list for a variable that is not set.
+        "$dir/rscopied" --github ${also[@]+"${also[@]}"} "$FOLDER"

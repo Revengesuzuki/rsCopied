@@ -7,9 +7,11 @@
 #include <iterator>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 #include "accept.hpp"
 #include "carry.hpp"
+#include "learn.hpp"
 #include "report.hpp"
 
 #ifdef _WIN32
@@ -27,11 +29,13 @@ namespace {
 constexpr const char* kHelp =
     "usage: rscopied [options] [folder]\n"
     "       rscopied --old DIR --new DIR --out DIR [folder]\n"
+    "       rscopied --learn NAME --out FILE DIR...\n"
     "\n"
     "Finds libraries pasted into a C or C++ project, names their version and\n"
     "lists what was changed in them.\n"
     "\n"
     "  --data FILE   the library data (default: rscopied.dat next to the program)\n"
+    "  --also FILE   data made with --learn, on top of that; may be given more than once\n"
     "  --json        print JSON\n"
     "  --all         list unchanged files, every edit, and files that only hold\n"
     "                some library code\n"
@@ -47,6 +51,12 @@ constexpr const char* kHelp =
     "  --old DIR     the release the copy comes from\n"
     "  --new DIR     the release to go to\n"
     "  --out DIR     a new folder for the result; nothing is written anywhere else\n"
+    "\n"
+    "To look for a library that rscopied does not know, unpack its releases, each into\n"
+    "a folder with the version in its name:\n"
+    "\n"
+    "  --learn NAME  make data for the library NAME from the folders\n"
+    "  --out FILE    the new data file, for --also; it holds hashes and no source text\n"
     "\n"
     "Exit code: 0 no changed copy (or all accepted), 1 a copy was changed,\n"
     "2 something could not be checked. With --out: 0 all edits carried over, 1 there\n"
@@ -74,12 +84,26 @@ fs::path beside_program(const char* argv0) {
     return self.parent_path() / "rscopied.dat";
 }
 
+rsc::Data load(const fs::path& file) {
+    std::ifstream f(file, std::ios::binary | std::ios::ate);
+    if (!f) throw std::runtime_error("no library data at " + file.string());
+    if (!fs::is_regular_file(file)) throw std::runtime_error("cannot read " + file.string());
+    std::string bytes(static_cast<std::size_t>(f.tellg()), '\0');
+    f.seekg(0);
+    if (!f.read(bytes.data(), static_cast<std::streamsize>(bytes.size())))
+        throw std::runtime_error("cannot read " + file.string());
+    return rsc::read_data(std::move(bytes));
+}
+
 } // namespace
 
 int main(int argc, char** argv) try {
     fs::path root = ".", data = beside_program(argv[0]);
-    bool as_json = false, all = false, github = false, accept = false, list = false, have_root = false;
+    bool as_json = false, all = false, github = false, accept = false, list = false;
     rsc::Carry carry;
+    rsc::Learn learn;
+    bool learning = false;
+    std::vector<fs::path> also;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         if (a == "--help" || a == "-h") {
@@ -99,9 +123,19 @@ int main(int argc, char** argv) try {
         else if (a == "--old" && i + 1 < argc) carry.from = argv[++i];
         else if (a == "--new" && i + 1 < argc) carry.to = argv[++i];
         else if (a == "--out" && i + 1 < argc) carry.out = argv[++i];
+        else if (a == "--also" && i + 1 < argc) also.push_back(argv[++i]);
+        else if (a == "--learn" && i + 1 < argc) learn.name = argv[++i], learning = true;
         else if (a.size() > 1 && a[0] == '-') throw std::runtime_error("unknown option " + a);
-        else if (have_root) throw std::runtime_error("give one folder");
-        else root = a, have_root = true;
+        else learn.releases.push_back(a);
+    }
+    if (learning) {
+        if (as_json || all || github || accept || list || !carry.from.empty() || !carry.to.empty())
+            throw std::runtime_error("--learn goes with --out, --data and --also only");
+        if (carry.out.empty() || learn.releases.empty()) throw std::runtime_error("--learn needs --out and at least one folder");
+        std::swap(learn.out, carry.out);
+    } else if (!learn.releases.empty()) {
+        if (learn.releases.size() > 1) throw std::runtime_error("give one folder");
+        root = learn.releases[0];
     }
     if (as_json + github + accept + list > 1)
         throw std::runtime_error("use only one of --json, --github, --accept and --list");
@@ -110,19 +144,17 @@ int main(int argc, char** argv) try {
         throw std::runtime_error("--old, --new and --out belong together");
     if (carrying && (as_json || github || accept || list))
         throw std::runtime_error("--out does not go with --json, --github, --accept and --list");
-    std::ifstream f(data, std::ios::binary | std::ios::ate);
-    if (!f) throw std::runtime_error("no library data at " + data.string());
-    if (!fs::is_regular_file(data)) throw std::runtime_error("cannot read " + data.string());
-    std::string bytes(static_cast<std::size_t>(f.tellg()), '\0');
-    f.seekg(0);
-    if (!f.read(bytes.data(), static_cast<std::streamsize>(bytes.size())))
-        throw std::runtime_error("cannot read " + data.string());
-    rsc::Data d = rsc::read_data(std::move(bytes));
+    rsc::Data d = load(data);
+    for (const fs::path& p : also) rsc::add_own(d, load(p), p.string());
     if (list) {
         rsc::print_libraries(std::cout, d);
         return 0;
     }
     rsc::Matcher matcher(d);
+    if (learning) {
+        rsc::learn(std::cout, d, matcher, learn);
+        return 0;
+    }
     if (carrying) {
         carry.project = root;
         carry.all = all;
