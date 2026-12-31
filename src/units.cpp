@@ -103,8 +103,9 @@ private:
     }
 
     void flush() {
-        gap_ = false;
+        gap_ = string_ = false;
         if (unit_.empty()) return;
+        if (cut_) join_keywords();
         if (out_.units.size() == kMostUnits) throw std::runtime_error("too many statements");
         Unit u;
         u.hash = hash_bytes(unit_) & ((1ull << kUnitBits) - 1);
@@ -113,9 +114,21 @@ private:
         u.size = static_cast<std::uint32_t>(unit_.size());
         u.include = unit_.compare(0, 8, "#include") == 0;
         u.words = words_;
-        words_ = asm_ = named_ = false;
+        words_ = asm_ = named_ = cut_ = false;
         out_.units.push_back(u);
         unit_.clear();
+    }
+
+    // A formatter may cut "$Id: a.c 7 joe $" in two as well.
+    void join_keywords() {
+        std::string out;
+        std::size_t from = 0, end = 0;
+        for (std::size_t i = 0; (i = unit_.find('$', i)) != std::string::npos; ++i)
+            if (std::size_t colon = filled_in(unit_, i, end)) {
+                out.append(unit_, from, colon - from);
+                from = i = end;
+            }
+        if (from) unit_ = out.append(unit_, from);
     }
 
     void newline() {
@@ -158,8 +171,10 @@ private:
         if (joined) {
             unit_.pop_back();
             gap_ = false;
+            cut_ = true;
         } else {
             put(q);
+            prefix_ = prefix_end_ == p_ ? next_prefix_ : std::string_view();
         }
         // An empty part leaves the escape sequence before it as open as it was.
         if (!joined || at(p_ + 1) != q) part_ = unit_.size();
@@ -211,11 +226,13 @@ private:
         auto tab = [&](std::size_t i) { return at(i) == '\\' && at(i + 1) == 't'; };
         std::size_t i = p_;
         while (at(i) == ' ' || at(i) == '\t' || tab(i)) i += at(i) == '\\' ? 2 : 1;
+        bool before = at(i) == '\\' && at(i + 1) == 'n';
+        // The blanks may go on from the string before this one.
+        if (before && unit_.back() == ' ') unit_.pop_back();
         if (i == p_) return false;
         p_ = i;
-        bool before = at(i) == '\\' && at(i + 1) == 'n';
         bool after = unit_.size() > 1 && unit_.compare(unit_.size() - 2, 2, "\\n") == 0;
-        if (!before && !after) unit_ += ' ';
+        if (!before && !after && unit_.back() != ' ') unit_ += ' ';
         return true;
     }
 
@@ -256,6 +273,7 @@ private:
         std::string_view w = s_.substr(from, p_ - from);
         asm_ |= w == "asm" || w == "__asm" || w == "__asm__" || w == "__ASM";
         if (at(p_) == '"' && unit_.back() == 'R') raw_literal();
+        if (w == "L" || w == "u" || w == "U" || w == "u8") next_prefix_ = w, prefix_end_ = p_;
     }
 
     void step() {
@@ -280,6 +298,11 @@ private:
         }
         bol_ = false;
         if (c == '"' || c == '\'') return literal(c);
+        // L"a" L"b" is L"ab".
+        if (const std::size_t n = prefix_.size(); string_ && n && s_.substr(p_, n) == prefix_ && at(p_ + n) == '"' && !in_escape(at(p_ + n + 1))) {
+            p_ += n;
+            return literal('"');
+        }
         if (word(c)) return word_run();
         put(c);
         ++p_;
@@ -294,6 +317,9 @@ private:
     bool gap_ = false, bol_ = true, directive_ = false, words_ = false, asm_ = false;
     bool string_ = false;  // the unit ends with a plain string
     bool named_ = false;   // the unit is past the name of a macro
+    bool cut_ = false;     // the unit has a string that was written in parts
+    std::string_view prefix_, next_prefix_; // of that string and of the one that may start at prefix_end_
+    std::size_t prefix_end_ = 0;
     std::size_t part_ = 0; // where the last part of that string starts in the unit
     int open_ = 0;         // raw strings without an end so far
     Source out_;

@@ -69,11 +69,20 @@ void test_units() {
     check(same_code("#define F() asm(\"nop\\n\\t\" \"isb\")\n", "#define F() asm(\"nop \\n\" \"isb\")\n"), "a tab written as \\t");
     check(!same_code("asm(\"mov r0, r1\");", "asm(\"mov r0, r10\");"), "an edit in assembly");
     check(!same_code("asm(\"mov\" \"r0\");", "asm(\"mov \" \"r0\");"), "a missing blank in assembly");
+    check(same_code("asm(\"ldr r0, [r1]\t\t\t\\n\\t\");", "asm(\"ldr r0, [r1]\t\"\n    \"\t\t\\n\\t\");"), "blanks in assembly cut in two");
+    check(same_code("asm(\"ldr r0  \\n\");", "asm(\"ldr r0  \"\n    \"\\n\");"), "a cut before the end of a line in assembly");
+    check(same_code("asm(\"mov   r0\");", "asm(\"mov \" \"  r0\");"), "blanks on both sides of a cut in assembly");
     check(!same_code("asm(\"nop\"); puts(\"a  b\");", "asm(\"nop\"); puts(\"a b\");"), "blanks in strings");
     // Formatters cut long strings in two, which means the same to a compiler.
     check(same_code("puts(\"one two\");", "puts(\n    \"one \" // half\n    \"two\");"), "a string in two parts");
     check(same_code("#define A \"one\" B \"two\"\n", "#define A \"o\" \"ne\" \\\n B \"two\"\n"), "strings in a macro");
     check(!same_code("puts(\"one\" \"two\");", "puts(\"one two\");"), "a blank between two parts");
+    check(same_code("s = \"$Id: a.c,v 1.2 2001/02/03 joe Exp $ x\";", "s = \"$Id: a.c,v 1.2 \"\n    \"2001/02/03 joe Exp $ x\";"), "a filled-in keyword in two parts");
+    check(!same_code("s = \"$HOME: a $\";", "s = \"$HOME: \" \"b $\";"), "other words between dollar signs in two parts");
+    check(same_code("puts(L\"one two\", u8\"a\");", "puts(L\"one \"\n    L\"two\", u8\"a\");"), "a wide string in two parts");
+    check(!same_code("puts(\"one\" L\"two\");", "puts(\"onetwo\");"), "a wide string after another one");
+    check(!same_code("#define A L\"x\"\nL\"y\";", "#define A L\"xy\"\n"), "a wide string after a macro that ends with one");
+    check(!same_code("puts(L\"\\x1\" L\"2\");", "puts(L\"\\x12\");"), "an escape sequence in a wide string");
     check(!same_code("puts(\"\\x1\" \"\" \"2\");", "puts(\"\\x12\");"), "an escape sequence before an empty part");
     check(!same_code("puts(\"a\" \"\\x1\" \"2\");", "puts(\"a\\x12\");"), "an escape sequence in the second part");
     check(!same_code("f(\"a\", \"b\");", "f(\"ab\");"), "two strings are not one");
@@ -110,6 +119,10 @@ void test_long_files() {
     quick(open, "raw strings without a bracket");
     for (int i = 0; i < 1 << 20; ++i) name += " +";
     quick(name, "a macro with a long name");
+    std::string ids = "s =", wide = "s =";
+    for (int i = 0; i < 300000; ++i) ids += " \"$Id: \" \"a $\"", wide += " L\"x\" L\"a\"";
+    quick(ids + ";", "many keywords in a long string");
+    quick(wide + ";", "a long wide string");
 }
 
 void test_diff() {
@@ -916,6 +929,36 @@ void test_hostile() {
 #endif
     check(r.code != 2 && r.has("tiny"), "data next to a program found through PATH: " + r.out);
 
+    // The end of an edited line, letters that take two bytes included.
+    std::string line = edited;
+    line.insert(line.find('\n', line.find("345")), " // a\xc3\xa7");
+    write(project("letters") / "core.c", line);
+    r = scan(project("letters"));
+    check(r.code == 1 && r.has("// a\xc3\xa7\n"), "the last letter of an edited line: " + r.out);
+
+#ifdef __linux__
+    // Folders in folders, until the path is too long to open. Once is enough to say so.
+    const fs::path here = fs::current_path();
+    fs::create_directories(project("deep"));
+    fs::current_path(project("deep"));
+    for (int i = 0; i < 600; ++i) {
+        fs::create_directory("0123456789");
+        fs::current_path("0123456789");
+    }
+    fs::current_path(here);
+    r = scan(project("deep"));
+    check(r.code == 2 && r.has(", 1 not checked"), "a folder that is too deep: " + r.out.substr(r.out.size() > 300 ? r.out.size() - 300 : 0));
+#endif
+
+#if defined(__linux__) && !defined(__SANITIZE_ADDRESS__)
+    // Big files that hold next to nothing.
+    for (int i = 0; i < 12; ++i)
+        write(project("big") / std::to_string(i) / "core.c", edited + std::string(i ? 50u << 20 : 40u << 20, i ? ' ' : '\n'));
+    r = run("ulimit -v 1000000 && " + q(program) + " --data " + q(work / "tiny.dat") + " " + q(project("big")));
+    check(r.code == 1 && r.has("12 changed files"), "big files do not fill the memory: " + r.out);
+    fs::remove_all(project("big"));
+#endif
+
     r = run(q(program) + " --data " + q(work) + " " + q(project("edit")));
     check(r.code == 2 && (r.has("cannot read") || r.has("no library data")), "a folder as data: " + r.out);
 }
@@ -934,8 +977,8 @@ void test_recipes() {
         vpn_code += "err_t vpn_ip_" + n + "(struct pbuf *p);\n";
     }
     Upstream redis{work / "hiredis"}, jpeg{work / "jpeg"}, font{work / "font"}, ng{work / "ng"}, p7zip{work / "p7zip"},
-        retro{work / "retro"}, mbed{work / "mbed"}, esp{work / "esp"}, badvpn{work / "badvpn"};
-    for (Upstream* up : {&redis, &jpeg, &font, &ng, &p7zip, &retro, &mbed, &esp, &badvpn}) {
+        zip{work / "zip"}, retro{work / "retro"}, mbed{work / "mbed"}, esp{work / "esp"}, badvpn{work / "badvpn"};
+    for (Upstream* up : {&redis, &jpeg, &font, &ng, &p7zip, &zip, &retro, &mbed, &esp, &badvpn}) {
         fs::create_directories(up->dir);
         up->git("init -q -b main");
     }
@@ -948,7 +991,13 @@ void test_recipes() {
     write(p7zip.dir / "C/LzmaDec.c", lzma_code);
     write(p7zip.dir / "C/fast-lzma2/platform.h", code("platform", 14));
     p7zip.commit("2020-01-01");
+    write(zip.dir / "zip.c", code("zip", 14));
+    write(zip.dir / "ioapi_mem.c", code("memory", 14));
+    zip.commit("2020-01-01");
+    std::string table = "const unsigned long table[] = {\n";
+    for (int i = 0; i < 40; ++i) table += "0x" + std::to_string(17000000 + i * 7919) + "L, 0x" + std::to_string(23000000 + i * 104729) + "L, 0x7707309" + std::to_string(i % 10) + "L, 0xee0e612cL, 0x990951baL,\n";
     write(retro.dir / "deps/libz/inflate.c", retro_code);
+    write(retro.dir / "deps/libz/crc32.c", table + "0 };\nunsigned long crc32(unsigned long crc, const unsigned char* buf, unsigned len) { return crc ^ table[buf[len]]; }\n");
     write(retro.dir / "deps/mbedtls/mbedtls/threading.h", code("threading", 14));
     retro.commit("2020-01-01");
     write(mbed.dir / "features/lwipstack/lwip/src/include/lwip/lwip_errno.h", code("errno", 14));
@@ -976,7 +1025,7 @@ void test_recipes() {
     font.commit("2020-01-01");
     write(work / "real/libraries.txt",
           recipe("hiredis", redis.dir) + recipe("libjpeg-turbo", jpeg.dir) + recipe("FreeType", font.dir) +
-              recipe("zlib-ng", ng.dir) + recipe("p7zip", p7zip.dir) +
+              recipe("zlib-ng", ng.dir) + recipe("p7zip", p7zip.dir) + recipe("minizip-ng", zip.dir) +
               recipe("RetroArch", retro.dir) + recipe("Mbed OS", mbed.dir) +
               recipe("ESP-IDF", esp.dir) + recipe("lwIP (BadVPN)", badvpn.dir));
     Result b = run(q(builder) + " --recipes " + q(work / "real/libraries.txt") + " --cache " + q(work / "cache") + " --out " +
@@ -984,7 +1033,10 @@ void test_recipes() {
     check(b.code == 0, "data from the real recipes: " + b.out);
 
     // nginx's queue, OSS-Fuzz's test for zlib, a header of zstd's program that lz4 has too,
-    // Mbed TLS as RetroArch has it, and Linux's error numbers.
+    // Mbed TLS as RetroArch has it, Linux's error numbers, an older file that minizip-ng
+    // started from, and OpenSSH's checksum, which has a table everybody has.
+    write(project("others") / "unzip/ioapi_mem.c", edit_of(code("memory", 14)));
+    write(project("others") / "openssh/crc32.c", "#include \"includes.h\"\nstatic " + table + "};\nu_int32_t ssh_crc32(const u_char *data, u_int32_t size) { return table[size]; }\n");
     write(project("others") / "core/ngx_queue.h", edit_of(code("queue", 14)));
     write(project("others") / "tests/compress_fuzzer.c", edit_of(code("fuzzer", 14)));
     write(project("others") / "programs/platform.h", edit_of(code("platform", 14)));

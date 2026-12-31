@@ -138,6 +138,8 @@ fork
 tags ^(\d.*)$
 files ^(src/|compat/)?(mz(_[a-z0-9_]+)?|crypt|ioapi(_[a-z]+)?|iowin32|mztools|unzip|zip|minizip|miniunz)\.[ch]$|^lib/bzip2/[^/]+\.[ch]$
 theirs ^lib/bzip2/
+# Justin Fletcher's of 2003, and many projects have it from him.
+borrowed ^(src/|compat/)?ioapi_mem\.[ch]$
 map ^(?:src|compat)/ => 
 version mz.h define MZ_VERSION
 browse https://github.com/zlib-ng/minizip-ng/blob/{tag}/{path}
