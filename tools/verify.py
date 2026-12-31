@@ -33,16 +33,23 @@ def spliced(b):
     return re.sub(rb"\\\r?\n", b" ", b).replace(b"\r", b"")
 
 
+def joined(b):
+    """One string for each that is written in parts, as in "a" "b"."""
+    one = rb'"(?:\\.|[^"\\\n])*"'
+    return re.sub(rb"'(?:\\.|[^'\\\n])*'|" + one + rb"(?:\s*" + one + rb")*",
+                  lambda m: m[0] if m[0][:1] == b"'" else b'"' + b"".join(p[1:-1] for p in re.findall(one, m[0])) + b'"', b)
+
+
 def code(b):
     r = subprocess.run(["gcc", "-fpreprocessed", "-dD", "-E", "-P", "-x", "c++", "-"],
                        input=spliced(b), capture_output=True)
-    return squeeze(r.stdout)
+    return squeeze(joined(r.stdout))
 
 
 def bare(b):
-    """Comments out, strings kept. Quicker than GCC for whole histories."""
-    return squeeze(re.sub(rb'//[^\n]*|/\*.*?\*/|("(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\')',
-                          lambda m: m[1] or b" ", spliced(b), flags=re.S))
+    """Comments out, strings kept with their blanks. Quicker than GCC for whole histories."""
+    return squeeze(joined(re.sub(rb'//[^\n]*|/\*.*?\*/|("(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\')',
+                                 lambda m: (m[1] or b" ").replace(b" ", b"\1" if m[1] else b" "), spliced(b), flags=re.S)))
 
 
 def repos(lib):

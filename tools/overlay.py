@@ -5,7 +5,8 @@
 
 RSCOPIED must not know the project itself: take the data of a release that is older
 than its entry, or build without it. For each NAME below, all releases are fetched
-into CLONES without their files, then the files in the folders given here. rscopied
+into CLONES without their files, then the files in the folders given here that fit
+"files" in the recipe. rscopied
 runs on every release. A file it calls changed goes into the project's list in
 data/archives, and so do other versions of that file that it does not know.
 """
@@ -75,6 +76,10 @@ PROJECTS = {
                   "deps libretro-common"),
     "DeSmuME": ("https://github.com/TASEmulators/desmume", GITHUB.format("TASEmulators/desmume"), r"release_(\d+_\d+_\d+\w?)",
                 "desmume/src/windows/File_Extractor desmume/src/frontend/windows/File_Extractor"),
+    "wxSQLite3": ("https://github.com/utelle/wxsqlite3", GITHUB.format("utelle/wxsqlite3"), r"v([\d.]+)",
+                  "sqlite3/secure/src sqlite3secure/src"),
+    "SQLite3 Multiple Ciphers": ("https://github.com/utelle/SQLite3MultipleCiphers", GITHUB.format("utelle/SQLite3MultipleCiphers"),
+                                 r"v([\d.]+)", "src"),
     "StormLib": ("https://github.com/ladislav-zezula/StormLib", GITHUB.format("ladislav-zezula/StormLib"), r"v([\d.]+)", "src"),
 }
 CODE = re.compile(r"\.(c|h|cc|cpp|hpp|m|inc)$")
@@ -88,6 +93,7 @@ def numbers(label):
 
 def update(program, clones, name):
     url, address, tags, folders = PROJECTS[name]
+    ours = re.compile(recipes()[name]["files"])
     repo = os.path.join(clones, re.sub(r"\W", "_", name))
 
     def git(*args, text=None):
@@ -112,7 +118,8 @@ def update(program, clones, name):
         rows = [line.split(None, 3) for line in git("ls-tree", "-r", tag, *folders.split()).decode().splitlines()]
         label = re.fullmatch(tags, tag)[1]
         label = label.replace("_", ".") if re.fullmatch(r"\d+(_\d+)+\w?", label) else label
-        releases.append((day, label, tag, {p: b for _, kind, b, p in rows if kind == "blob" and CODE.search(p)}))
+        releases.append((day, label, tag, {p: b for _, kind, b, p in rows
+                                           if kind == "blob" and CODE.search(p) and ours.search(p)}))
     releases.sort(key=lambda r: (r[0], numbers(r[1])))
     wanted = sorted({b for r in releases for b in r[3].values()})
     here = set(git("cat-file", "--batch-all-objects", "--batch-check=%(objectname)").decode().split())
