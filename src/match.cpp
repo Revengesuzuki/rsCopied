@@ -143,7 +143,7 @@ struct Candidate {
     Place at;
     std::uint32_t version = 0;
     std::uint32_t shared = 0;     // units in common, repeats counted
-    std::uint32_t telling = 0;    // different ones that say something about the origin
+    std::uint32_t telling = 0;    // different ones that say something about the origin, numbers aside
     bool exact = false;
     bool outside = false;         // states a version from outside the known range
     double name = 0;              // 1 if only the ending differs, 1.5 for the same name
@@ -452,7 +452,7 @@ Scan Matcher::scan(const fs::path& root) const {
                 x.candidates.push_back(c);
                 continue;
             }
-            c.telling = n;
+            c.telling = votes.at(at).words;
             closest(data_, units, c);
             double inside = double(c.shared) / double(std::min<std::size_t>(uf.versions[c.version].size, units.size()));
             // Part of a file is only a sign if it is more than a table everybody has.
