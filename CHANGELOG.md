@@ -2,6 +2,11 @@
 
 The numbers behind the entries are in [docs/NOTES.md](docs/NOTES.md).
 
+## 2.0.0 (31 December 2026)
+
+- rsCopied takes the edits in a copy along to a later release: `rscopied --old DIR --new DIR --out DIR folder`. It merges the release the copy comes from, the copy and the release to go to, writes the result to a new folder and lists every edit, conflict and file that is left to you. Nothing else is written, and it stays off the network.
+- A folder whose name starts with `::` is printed with `./` in front, because GitHub Actions would take the line for a command.
+
 ## 1.0.12 (31 December 2026)
 
 - The action leaves nothing in the home folder. `gh` had put a folder for its own notes there on Linux.

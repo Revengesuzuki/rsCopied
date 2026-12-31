@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(rscopied VERSION 1.0.12 LANGUAGES CXX)
+project(rscopied VERSION 2.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -11,7 +11,7 @@ endif()
 find_package(Threads REQUIRED)
 
 add_library(rscopied_core STATIC
-  src/accept.cpp src/data.cpp src/diff.cpp src/match.cpp src/report.cpp src/units.cpp)
+  src/accept.cpp src/carry.cpp src/data.cpp src/diff.cpp src/match.cpp src/merge.cpp src/report.cpp src/units.cpp)
 target_include_directories(rscopied_core PUBLIC src)
 target_link_libraries(rscopied_core PUBLIC Threads::Threads)
 if(MSVC)

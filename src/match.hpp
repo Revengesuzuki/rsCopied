@@ -63,6 +63,9 @@ struct Scan {
     std::size_t files = 0;            // C and C++ files looked at
 };
 
+// By its name, a C or C++ file.
+bool is_code(const std::filesystem::path& p);
+
 class Matcher {
 public:
     explicit Matcher(const Data& d);

@@ -25,9 +25,7 @@ std::size_t character(std::string_view s, std::size_t i) {
     return n;
 }
 
-} // namespace
-
-std::string shown(std::string_view s) {
+std::string clean(std::string_view s) {
     std::string o;
     for (std::size_t i = 0; i < s.size();) {
         const auto c = static_cast<unsigned char>(s[i]);
@@ -38,6 +36,13 @@ std::string shown(std::string_view s) {
         i += n ? n : 1;
     }
     return o;
+}
+
+} // namespace
+
+std::string shown(std::string_view s) {
+    // GitHub Actions would take a line that starts like this for a command.
+    return (s.substr(0, 2) == "::" ? "./" : "") + clean(s);
 }
 
 namespace {
@@ -57,8 +62,10 @@ std::optional<std::uint32_t> copy_release(const Copy& c, const FileMatch& m) {
     return std::nullopt;
 }
 
+} // namespace
+
 // The best name for the upstream version of one file.
-std::string origin(const Copy& c, const FileMatch& m) {
+std::string copy_origin(const Copy& c, const FileMatch& m) {
     const Library& lib = *c.library;
     const Version& v = version(c, m);
     const auto& runs = upstream(c, m).runs;
@@ -93,10 +100,12 @@ std::string copy_version(const Copy& c) {
     // The library has no releases: name the version if all files agree on one.
     std::set<std::string> names;
     for (const FileMatch& m : c.files)
-        if (m.state != State::part) names.insert(origin(c, m));
+        if (m.state != State::part) names.insert(copy_origin(c, m));
     if (names.size() == 1) return *names.begin();
     return names.empty() ? "" : "several versions";
 }
+
+namespace {
 
 std::string plural(std::size_t n, const std::string& one, std::string many = "") {
     return std::to_string(n) + " " + (n == 1 ? one : many.empty() ? one + "s" : many);
@@ -121,8 +130,10 @@ const Release* newest(const std::vector<const Release*>& all) {
     return best;
 }
 
+} // namespace
+
 // The folder all files of a copy sit in.
-std::string folder(const Copy& c) {
+std::string copy_folder(const Copy& c) {
     std::string at;
     bool first = true;
     for (const FileMatch& m : c.files) {
@@ -137,6 +148,8 @@ std::string folder(const Copy& c) {
     }
     return at.empty() ? "." : at.substr(0, at.size() - 1);
 }
+
+namespace {
 
 std::string link(const Copy& c, const FileMatch& m) {
     const Library& lib = *c.library;
@@ -185,7 +198,9 @@ std::string json(std::string_view s) {
     return o + "\"";
 }
 
-std::string snippet(const std::string& line) {
+} // namespace
+
+std::string snippet(std::string_view line) {
     std::string s;
     for (char c : line) {
         if (s.empty() && (c == ' ' || c == '\t')) continue;
@@ -193,12 +208,14 @@ std::string snippet(const std::string& line) {
         else if (c == '\t') s += ' ';
         if (s.size() == 70) break;
     }
-    if (s.size() < 70) return shown(s);
+    if (s.size() < 70) return clean(s);
     // The last letter may be cut in two.
     while (!s.empty() && (static_cast<unsigned char>(s.back()) & 0xc0) == 0x80) s.pop_back();
     if (!s.empty() && static_cast<unsigned char>(s.back()) >= 0xc0) s.pop_back();
-    return shown(s);
+    return clean(s);
 }
+
+namespace {
 
 // The start of these lines. A file of nothing but line ends must not fill the memory.
 std::map<std::uint32_t, std::string> snippets(const std::filesystem::path& p, const std::vector<Edit>& edits, std::size_t most) {
@@ -273,7 +290,7 @@ void print_text(std::ostream& o, const Data& d, const Scan& s, const std::filesy
             newer += m.state == State::newer;
         }
         if (whole) {
-            o << shown(folder(c)) << ": " << lib.name << " " << copy_version(c) << "\n";
+            o << shown(copy_folder(c)) << ": " << lib.name << " " << copy_version(c) << "\n";
             o << "  " << plural(whole, "file") << ": " << same << " as upstream";
             if (layout) o << ", " << layout << " with other comments";
             if (generated) o << ", " << generated << " made by the build";
@@ -294,7 +311,7 @@ void print_text(std::ostream& o, const Data& d, const Scan& s, const std::filesy
             if (m.state == State::part) {
                 if (all)
                     o << shown(m.path) << ": holds " << lib.name << " code, closest to " << upstream(c, m).path << " "
-                      << origin(c, m) << "\n";
+                      << copy_origin(c, m) << "\n";
                 continue;
             }
             if (outside(m)) {
@@ -303,7 +320,7 @@ void print_text(std::ostream& o, const Data& d, const Scan& s, const std::filesy
             }
             bool other = !c.releases.empty() && !copy_release(c, m);
             if (m.state != State::changed) {
-                if (other) o << "  " << shown(m.path) << ": from " << origin(c, m) << "\n";
+                if (other) o << "  " << shown(m.path) << ": from " << copy_origin(c, m) << "\n";
                 else if (all && m.state == State::generated)
                     o << "  " << shown(m.path) << ": made by the build, closest to " << upstream(c, m).path << "\n";
                 else if (all) o << "  " << shown(m.path) << ": " << state_name(m.state) << "\n";
@@ -314,7 +331,7 @@ void print_text(std::ostream& o, const Data& d, const Scan& s, const std::filesy
                 continue;
             }
             o << "  " << shown(m.path) << ": changed" << (m.accepted ? " and accepted" : "") << ", compared with "
-              << origin(c, m) << "\n";
+              << copy_origin(c, m) << "\n";
             auto lines = snippets(root / m.path, m.edits, all ? m.edits.size() : kEdits);
             std::size_t shown = 0;
             for (const Edit& e : m.edits) {
@@ -404,11 +421,11 @@ void print_github(std::ostream& o, std::ostream& summary, const Data& d, const S
                   << command_text(c.library->name + ": " + why_outside(m) + ". Not compared.", false) << "\n";
             if (m.state != State::changed || m.accepted || m.edits.empty()) continue;
             const Edit& e = m.edits.front();
-            std::string what = "Differs from " + c.library->name + " " + origin(c, m) + " in " +
+            std::string what = "Differs from " + c.library->name + " " + copy_origin(c, m) + " in " +
                                plural(m.edits.size(), "place") + ".";
             o << "::error file=" << command_text(prefix + m.path, true) << ",line=" << e.line
               << ",title=rsCopied::" << command_text(what, false) << "\n";
-            rows += "| " + cell(m.path) + " | " + cell(c.library->name + " " + origin(c, m)) + " | " +
+            rows += "| " + cell(m.path) + " | " + cell(c.library->name + " " + copy_origin(c, m)) + " | " +
                     std::to_string(m.edits.size()) + " |\n";
         }
     for (const std::string& u : s.unread) o << "::warning title=rsCopied::Not checked: " << command_text(u, false) << "\n";
@@ -425,7 +442,7 @@ void print_github(std::ostream& o, std::ostream& summary, const Data& d, const S
                 if (m.state == State::changed) ++(m.accepted ? accepted : changed);
             }
             if (whole)
-                summary << "| " << cell(folder(c)) << " | " << cell(c.library->name + " " + copy_version(c)) << " | " << whole
+                summary << "| " << cell(copy_folder(c)) << " | " << cell(c.library->name + " " + copy_version(c)) << " | " << whole
                         << " | " << changed << " | " << accepted << " |\n";
         }
     }
@@ -458,7 +475,7 @@ void print_json(std::ostream& o, const Data& d, const Scan& s) {
     bool first = true;
     for (const Copy& c : s.copies) {
         const Library& lib = *c.library;
-        o << (first ? "" : ",") << "\n{\"library\":" << json(lib.name) << ",\"folder\":" << json(folder(c)) << ",\"releases\":[";
+        o << (first ? "" : ",") << "\n{\"library\":" << json(lib.name) << ",\"folder\":" << json(copy_folder(c)) << ",\"releases\":[";
         first = false;
         for (std::size_t i = 0; i < c.releases.size(); ++i)
             o << (i ? "," : "") << json(lib.releases[c.releases[i]].label);
@@ -466,7 +483,7 @@ void print_json(std::ostream& o, const Data& d, const Scan& s) {
         for (std::size_t i = 0; i < c.files.size(); ++i) {
             const FileMatch& m = c.files[i];
             o << (i ? "," : "") << "\n {\"path\":" << json(m.path) << ",\"state\":\"" << state_name(m.state)
-              << "\",\"accepted\":" << (m.accepted ? "true" : "false") << ",\"upstream_path\":" << json(upstream(c, m).path) << ",\"upstream_version\":" << json(origin(c, m))
+              << "\",\"accepted\":" << (m.accepted ? "true" : "false") << ",\"upstream_path\":" << json(upstream(c, m).path) << ",\"upstream_version\":" << json(copy_origin(c, m))
               << ",\"released\":" << (released(c, m) ? "true" : "false") << ",\"commit\":" << json(version(c, m).commit)
               << ",\"upstream_link\":" << json(link(c, m)) << ",\"states_version\":" << json(m.stated) << ",\"shared\":" << m.shared << ",\"units\":" << m.units
               << ",\"edits\":[";
