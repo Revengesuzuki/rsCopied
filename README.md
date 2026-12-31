@@ -25,8 +25,8 @@ Update that folder without knowing about line 191 and the patch is gone. The ver
 Each [release](https://github.com/Revengesuzuki/rsCopied/releases) has a package for macOS, x64 Linux and x64 Windows. It holds the program and the library data, so there is nothing to install:
 
 ```sh
-tar xzf rscopied-1.0.10-linux-x64.tar.gz
-rscopied-1.0.10/rscopied path/to/your/project
+tar xzf rscopied-1.0.11-linux-x64.tar.gz
+rscopied-1.0.11/rscopied path/to/your/project
 ```
 
 On Windows, unpack the zip file and run `rscopied.exe` the same way. The program reads the C and C++ files in the folder, changes none of them and does not use the network.
@@ -70,7 +70,7 @@ A few old versions of utfcpp, stb_image and stb_truetype that their authors no l
 
 ```yaml
 - uses: actions/checkout@v6
-- uses: Revengesuzuki/rsCopied@v1.0.10
+- uses: Revengesuzuki/rsCopied@v1.0.11
   with:
     path: .
 ```
@@ -137,7 +137,9 @@ SQLite is known as the single-file download since 3.5.2 and as separate source f
 
 If a library and your project both took a file from a third place, the library is named as the source.
 
-Edits are found by statement. A change inside a comment is not listed, and a long macro counts as one statement.
+Edits are found by statement. A change inside a comment is not listed, and a long macro counts as one statement. A formatter that sorts `#include` or `using` lines changes their order, and that is listed.
+
+Links in the folder are not followed.
 
 Your own edits are not found in a file that was made from an `.in` file or by a generator or that holds build settings, such as `jconfig.h`, nor in one that is too old or too new to compare. Such files do not fail the check. In GitHub Actions the second kind gets a warning.
 

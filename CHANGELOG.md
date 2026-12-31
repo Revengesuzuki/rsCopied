@@ -2,6 +2,10 @@
 
 The numbers behind the entries are in [docs/NOTES.md](docs/NOTES.md).
 
+## 1.0.11
+
+- Three more things that formatters do are no edits: cutting a string of assembly between two blanks, a wide string such as `L"..."`, or a keyword such as `$Id: ... $` in two. A file with such a string in `rscopied.accept` has to be accepted again.
+
 ## 1.0.10 (31 December 2026)
 
 - `--accept` refuses to write if `rscopied.accept` is a link. A folder from somebody else could make it overwrite another file.
