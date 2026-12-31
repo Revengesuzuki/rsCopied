@@ -9,6 +9,7 @@
 #include <set>
 #include <stdexcept>
 #include <tuple>
+#include <unordered_map>
 #include <unordered_set>
 
 #include "merge.hpp"
@@ -206,6 +207,23 @@ std::unordered_set<std::uint64_t> statements(std::string_view text) {
     std::unordered_set<std::uint64_t> out;
     for (const Unit& u : split_units(text).units) out.insert(u.hash);
     return out;
+}
+
+// The version of a file that has the most statements in common with the text.
+std::uint32_t closest(const Library& lib, std::uint32_t file, std::string_view text) {
+    std::unordered_map<std::uint64_t, std::uint32_t> have;
+    for (const Unit& u : split_units(text).units) ++have[u.hash];
+    std::uint32_t best = 0;
+    std::optional<double> top;
+    lib.each_version(lib.files[file], [&](std::uint32_t v, const std::vector<std::uint32_t>& seq) {
+        std::unordered_map<std::uint64_t, std::uint32_t> left = have;
+        std::size_t shared = 0;
+        for (std::uint32_t u : seq)
+            if (auto k = left.find(lib.units[u]); k != left.end() && k->second) --k->second, ++shared;
+        // What is missing counts, what the project has added does not.
+        if (const double share = double(shared) * 2 - double(seq.size()); !top || share > *top) top = share, best = v;
+    });
+    return best;
 }
 
 // Whether a statement tells the project's file from the old release only because the
@@ -512,28 +530,34 @@ int carry_over(std::ostream& o, const Matcher& matcher, const Carry& what) {
         }
         // What upstream did between the version a file comes from and the old release must
         // not look like an edit, or the merge would undo it.
-        if (m && !untouched && differs_by_upstream(lib, *m, *my_text, *old_text, *new_text)) {
-            refuse(path, "because it comes from " + copy_origin(*copy, *m) + " and not from " + old_name);
+        FileMatch near;
+        if (m) near = *m;
+        const auto known_as = old_match.find(from_path);
+        if (!untouched && known_as != old_match.end() && (!m || m->file != known_as->second->file)) {
+            near.file = known_as->second->file;
+            near.version = closest(lib, near.file, *my_text);
+        }
+        if (!untouched && (m || known_as != old_match.end()) && differs_by_upstream(lib, near, *my_text, *old_text, *new_text)) {
+            refuse(path, "because it comes from " + copy_origin(*copy, near) + " and not from " + old_name);
+            continue;
+        }
+        if (!untouched && !(text && is_text(*new_text))) {
+            refuse(path, "because it is no text and has edits");
             continue;
         }
         std::string result = path;
-        if (to_path != from_path) {
-            if (base_name(path) == base_name(from_path)) result = folder_of(path) + base_name(to_path);
-            moved.names.push_back(path + " (" + to_path + ")");
-        }
+        if (base_name(path) == base_name(from_path)) result = folder_of(path) + base_name(to_path);
         targets.insert(to_path);
         if (!shared_folders.count(folder_of(path))) target_folders.insert(folder_of(to_path));
-        if (!written.insert(result).second || (result != path && my_files.count(result))) {
+        if (written.count(result) || (result != path && my_files.count(result))) {
             refuse(path, "because another file is already called " + shown(result));
             continue;
         }
+        written.insert(result);
+        if (to_path != from_path) moved.names.push_back(path + " (" + to_path + ")");
         if (untouched) {
             output.write(result, text && is_text(*new_text) ? with_line_ends(*new_text, *my_text) : *new_text, at);
             ++plain;
-            continue;
-        }
-        if (!text || !is_text(*new_text)) {
-            refuse(path, "because it is no text and has edits");
             continue;
         }
         const Merged r = merge_lines(*old_text, *my_text, *new_text, "yours", new_name, is_code(at));
@@ -580,6 +604,8 @@ int carry_over(std::ostream& o, const Matcher& matcher, const Carry& what) {
 
     const std::string place = copy_folder(*copy);
     o << shown(place == "." ? what.project.string() : place) << ": " << lib.name << " " << copy_version(*copy) << ", to go to " << new_name << "\n";
+    if (!old_releases.empty() && !new_releases.empty() && lib.releases[new_releases.back()].day < lib.releases[old_releases.back()].day)
+        o << "  " << new_name << " is older than " << old_name << "\n";
     if (fresh->known == State::newer) o << "  " << new_name << " is newer than the library data\n";
     for (const std::string& other : others) o << "  " << shown(other) << ": another copy, left alone\n";
     std::vector<std::string> odd;

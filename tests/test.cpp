@@ -959,7 +959,7 @@ std::string state_of(const fs::path& root) {
         std::string s = e.path().generic_string();
         const fs::file_status st = e.symlink_status();
         if (fs::is_symlink(st)) s += " -> " + fs::read_symlink(e.path()).generic_string();
-        else if (fs::is_regular_file(st)) s += " " + std::to_string(e.last_write_time().time_since_epoch().count()) + " " + read(e.path());
+        else if (fs::is_regular_file(st)) s += " " + std::to_string(static_cast<long long>(e.last_write_time().time_since_epoch().count())) + " " + read(e.path());
         all.push_back(s + " " + std::to_string(static_cast<int>(st.permissions())));
     }
     std::sort(all.begin(), all.end());
@@ -1066,6 +1066,35 @@ void test_carry() {
     write(lib / "core.c", read(v10 / "old/core.c"));
     r = carry(v11, v12, app);
     check(r.code == 0 && read(out / "lib/tiny/core.c") == read(v12 / "core.c"), "without edits it is taken from the new one: " + r.out);
+    // The same with so much of the project's own code that it only holds the library's.
+    reset();
+    write(lib / "core.c", read(v10 / "old/core.c") + code("mine", 8));
+    r = carry(v11, v12, app);
+    check(r.code == 1 && r.has("comes from 1.0") && !fs::exists(out / "lib/tiny/core.c"), "a file with much more in it, from another release: " + r.out);
+    reset();
+    write(lib / "core.c", read(v11 / "core.c") + code("mine", 8));
+    r = carry(v11, v12, app);
+    check(r.code == 0 && read(out / "lib/tiny/core.c") == read(v12 / "core.c") + code("mine", 8), "a file with much more in it: " + r.out);
+
+    // Going back is possible, but said.
+    reset();
+    for (const char* f : {"core.c", "extra.c", "tiny.h"}) write(lib / f, read(v12 / f));
+    r = carry(v12, v11, app);
+    check(r.code == 0 && r.has("1.1 is older than 1.2"), "to an older release: " + r.out);
+
+    // Nothing left that could be written.
+    fs::remove_all(app);
+    fs::remove_all(out);
+    write(app / "core.c", read(v11 / "core.c"));
+    edit(app / "core.c", "value * 344", "value * 345");
+    const std::string kept = read(v12 / "core.c");
+    write(v12 / "core.c", kept + std::string(1, '\0'));
+    r = carry(v11, v12, app);
+    check(r.code == 2 && r.has("nothing was written") && !fs::exists(out), "nothing to write: " + r.out);
+    write(app / "extra.c", read(v11 / "extra.c"));
+    r = carry(v11, v12, app);
+    check(r.code == 1 && r.has("1 file written") && r.has("1 file left to you"), "files that are not written do not count: " + r.out);
+    write(v12 / "core.c", kept);
 
     // Files that upstream took out, moved or added.
     const fs::path later = at / "tiny-later";
