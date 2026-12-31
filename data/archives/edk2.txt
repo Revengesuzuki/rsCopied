@@ -75,13 +75,11 @@
 202508 2025-08-12 =202205
 202508.01 2025-09-29 =202205
 202511 2025-11-19 https://raw.githubusercontent.com/tianocore/edk2/edk2-stable202205/BaseTools/Source/C/LzmaCompress/Sdk/C/LzmaEnc.c
-202511 2025-11-19 https://raw.githubusercontent.com/tianocore/edk2/edk2-stable202511/MdeModulePkg/Library/BrotliCustomDecompressLib/sys/types.h
 202511 2025-11-19 https://raw.githubusercontent.com/tianocore/edk2/edk2-stable202102/MdeModulePkg/Library/LzmaCustomDecompressLib/Sdk/C/7zTypes.h
 202511 2025-11-19 https://raw.githubusercontent.com/tianocore/edk2/edk2-stable202202/MdeModulePkg/Library/LzmaCustomDecompressLib/Sdk/C/LzFind.c
 202511 2025-11-19 https://raw.githubusercontent.com/tianocore/edk2/edk2-stable202202/MdeModulePkg/Library/LzmaCustomDecompressLib/Sdk/C/LzmaDec.c
 202602 2026-02-13 =202511
 202605 2026-05-08 https://raw.githubusercontent.com/tianocore/edk2/edk2-stable202205/BaseTools/Source/C/LzmaCompress/Sdk/C/LzmaEnc.c
-202605 2026-05-08 https://raw.githubusercontent.com/tianocore/edk2/edk2-stable202511/MdeModulePkg/Library/BrotliCustomDecompressLib/sys/types.h
 202605 2026-05-08 https://raw.githubusercontent.com/tianocore/edk2/edk2-stable202605/MdeModulePkg/Library/LzmaCustomDecompressLib/Sdk/C/7zTypes.h
 202605 2026-05-08 https://raw.githubusercontent.com/tianocore/edk2/edk2-stable202605/MdeModulePkg/Library/LzmaCustomDecompressLib/Sdk/C/Bra.h
 202605 2026-05-08 https://raw.githubusercontent.com/tianocore/edk2/edk2-stable202605/MdeModulePkg/Library/LzmaCustomDecompressLib/Sdk/C/Compiler.h

@@ -1,11 +1,11 @@
 # Working notes
 
-State on 31 December 2026, with 1.0.8. Findings in other people's projects are left out on purpose: they are not written down in this repository.
+State on 31 December 2026, with 1.0.9. Findings in other people's projects are left out on purpose: they are not written down in this repository.
 
 ## Where things stand
 
-- 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 to 1.0.8 fix its data. 1.0.8 knows 121 libraries and the edited copies in 32 bigger projects, and has packages for macOS, x64 Linux and x64 Windows.
-- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10, 1.0.4 on set 11, 1.0.5 on sets 12 and 13, 1.0.6 on set 14, 1.0.7 on set 15.
+- 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 to 1.0.9 fix its data. 1.0.9 knows 121 libraries and the edited copies in 34 bigger projects, and has packages for macOS, x64 Linux and x64 Windows.
+- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10, 1.0.4 on set 11, 1.0.5 on sets 12 and 13, 1.0.6 on set 14, 1.0.7 on set 15, 1.0.8 on set 16.
 
 | Set | How it was chosen | Files | As upstream | Other comments | Changed | Made by the build | Holds library code |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -24,8 +24,17 @@ State on 31 December 2026, with 1.0.8. Findings in other people's projects are l
 | 13 | the next 60 by that rule | 18,968 | 460 | 6 | 45 | 0 | 15 |
 | 14 | the next 60 by that rule | 25,987 | 900 | 2 | 56 | 1 | 8 |
 | 15 | the next 60 by that rule | 23,415 | 1,621 | 4 | 26 | 2 | 11 |
+| 16 | the next 60 by that rule | 29,142 | 1,861 | 22 | 72 | 0 | 4 |
 
-Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105, set 10 with 109, set 11 with 115, set 12 with 132, set 13 with 139, set 14 with 150, set 15 with 153. Set 15 also has eight files that are too old to compare. `tools/verify.py` finds nothing wrong in sets 5 to 13 and in the 156 older projects.
+Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105, set 10 with 109, set 11 with 115, set 12 with 132, set 13 with 139, set 14 with 150, set 15 with 153, set 16 with 155. Set 15 also has eight files that are too old to compare. `tools/verify.py` finds nothing wrong in sets 5 to 13, in set 16 and in the 156 older projects.
+
+What was wrong before 1.0.9:
+
+- Six of 78 changed files in set 16 were false alarms. Two were Mbed TLS's `threading.h`, called RetroArch's, and Linux's list of error numbers, called Mbed OS's. `tools/overlay.py` also takes files that only have the name of a changed one, because a project may move a file. That had let in Mbed TLS, glslang, `lwipopts.h` and others that belong to no library here. All overlay files were compared with data that knows only the libraries, and the ones that no version fits were looked at. The recipes leave those out now, and `overlay.py` reads `files` of the recipe too.
+- lwIP's old `arch.h` has the list of error numbers as well. Without Mbed OS the list was blamed on BadVPN's and Espressif's `arch.h`, so these two are left out.
+- Two files of concurrentqueue were called changed because a formatter had cut long strings in two. `"a" "b"` counts as `"ab"` now. Hashes in an `rscopied.accept` do not fit any more if the file has such strings, so it has to be accepted again.
+- The last two were SQLite's `csv.c` and `userauth.c` as wxSQLite3 has them. In 300 random copies of `csv.c`, `userauth.c` and `carray.c`, 69 were called changed with 1.0.8 and 24 are now. wxSQLite3 and its successor, SQLite3 Multiple Ciphers, are overlays now. `sqlite3patched.c` of the second is left out: it would be 9 MB for each of 94 releases.
+- `tools/verify.py` took all blanks out before it compared, and so called one right finding in each of sets 14, 15 and 16 wrong. It keeps the blanks in strings now when it looks at changed files, and joins strings as rsCopied does.
 
 What was wrong before 1.0.8:
 
@@ -164,11 +173,11 @@ Still left out: FatFs (its site refused downloads here), the Khronos headers (ge
 
 ## Next
 
-1. Measure on the next 60 projects of `tools/pick.py` (set 16), look at every changed and partial file, fix false alarms with a test first.
+1. Measure on the next 60 projects of `tools/pick.py` (set 17), look at every changed and partial file, fix false alarms with a test first.
 2. Look for libraries that have got new source files since their recipe was written, as LodePNG has. `tools/trees.py` shows them only if they look like another file of the library.
 3. Rebuild the data before each release, so that new versions of the libraries are in it. `rscopied-build` never updates what is in the cache, so start with an empty cache folder. That takes 21 minutes with two cores.
 4. Look for more forks and overlays. `tools/copies.py` shows them as edits that many projects share. For a project that might be one, run what `tools/overlay.py` does and look up the hashes of random copies among its changed files. Not looked at yet: what else package managers such as PlatformIO and Arduino hand out with edits, as with Unity 2.5.2.
-5. Run `tools/overlay.py` for all overlays before a release. Their lists do not grow by themselves. The program it runs must not know the overlays, so build the data without the last section of `data/libraries.txt` for it. All 29 take about 30 minutes, the clones included, since blobs are fetched in one go. The lists for Node and LLVM were made by hand.
+5. Run `tools/overlay.py` for all overlays before a release. Their lists do not grow by themselves. The program it runs must not know the overlays, so build the data without the last section of `data/libraries.txt` for it. The 29 of 1.0.7 took about 30 minutes, the clones included, since blobs are fetched in one go. The lists for Node and LLVM were made by hand.
 
 Dates: development until 20 January 2027, only checks and bug fixes from 21 January, last version on 23 January, end on 25 January.
 
@@ -182,7 +191,7 @@ Dates: development until 20 January 2027, only checks and bug fixes from 21 Janu
 - Edits in `pnglibconf.h` and `jconfig.h` are not reported, not even if somebody made them by hand.
 - A library rewritten in another style, such as Lua 3.1 turned into C++, is mostly "holds library code".
 - The macOS program is not notarized.
-- A formatter that breaks a macro over several lines adds backslashes, so such a file is "with other comments" even if the comments are the same.
+- A formatter that breaks a macro over several lines adds backslashes, so such a file is "with other comments" even if the comments are the same. A string that was cut in two does that as well.
 - A changed copy of one very small file is not reported if no other file of the library is with it.
 - `borrowed` files are not reported at all, so edits in them are not seen: FreeType's `pcfutil.c`, the `xtensa_*` files of FreeRTOS, `to_chars.hpp` of nlohmann/json and others.
 - COLAMD 2.1 and 2.3 are still "holds library code" of Eigen, with `--all` only.

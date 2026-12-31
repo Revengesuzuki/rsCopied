@@ -86,7 +86,7 @@ private:
             bool sticks = l == c && (c == '+' || c == '-' || c == '&');
             if ((word(l) && word(c)) || sticks || name_gap()) unit_ += ' ';
         }
-        gap_ = false;
+        gap_ = string_ = false;
         unit_ += c;
         end_ = line_;
     }
@@ -147,8 +147,16 @@ private:
 
     void literal(char q) {
         words_ = true;
-        put(q);
+        // "a" "b" is "ab". Formatters cut long strings like that.
+        const bool joined = q == '"' && string_ && !unit_.empty() && !in_escape(at(p_ + 1));
+        if (joined) {
+            unit_.pop_back();
+            gap_ = false;
+        } else {
+            put(q);
+        }
         ++p_;
+        bool closed = false;
         while (p_ < s_.size() && s_[p_] != '\n') {
             if (std::size_t n = splice(p_)) {
                 p_ += n;
@@ -166,10 +174,26 @@ private:
             char c = s_[p_++];
             if (c == '\r' && at(p_) == '\n') break;
             unit_ += c;
-            if (c == q) break;
+            if (c == q) {
+                closed = true;
+                break;
+            }
             if (c == '\\' && p_ < s_.size() && s_[p_] != '\n') unit_ += s_[p_++];
         }
+        string_ = closed && q == '"';
         end_ = line_;
+    }
+
+    // Whether the string that has just ended would swallow c as part of its last
+    // escape sequence: "\x1" "2" is not "\x12".
+    bool in_escape(char c) const {
+        auto hex = [](char d) { return digit(d) || (d >= 'a' && d <= 'f') || (d >= 'A' && d <= 'F'); };
+        if (!hex(c)) return false;
+        std::size_t i = unit_.size() - 1;
+        while (i > 0 && (hex(unit_[i - 1]) || unit_[i - 1] == 'x')) --i;
+        std::size_t slashes = 0;
+        while (slashes < i && unit_[i - 1 - slashes] == '\\') ++slashes;
+        return slashes % 2 == 1;
     }
 
     // An assembler does not care how much space there is, and none is needed around
@@ -255,6 +279,7 @@ private:
     std::uint32_t line_ = 1, first_ = 1, end_ = 1;
     std::string unit_;
     bool gap_ = false, bol_ = true, directive_ = false, words_ = false, asm_ = false;
+    bool string_ = false;  // the unit ends with a plain string
     Source out_;
 };
 

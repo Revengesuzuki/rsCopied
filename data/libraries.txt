@@ -1048,7 +1048,8 @@ library lwIP (BadVPN)
 home https://github.com/ambrop72/badvpn
 git https://github.com/ambrop72/badvpn
 fork
-files ^lwip/(src|custom)/(?!.*/ppp/|include/lwip/errno\.h).*\.[ch]$
+# Half of its arch.h are the error numbers of Linux.
+files ^lwip/(src|custom)/(?!.*/ppp/|include/lwip/(errno|arch)\.h).*\.[ch]$
 map ^lwip/ => 
 browse https://github.com/ambrop72/badvpn/blob/{tag}/{path}
 
@@ -1469,7 +1470,7 @@ home https://github.com/tianocore/edk2
 overlay
 archives edk2.txt
 url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
-files \.(c|h)$
+files ^(?!.*/sys/types\.h$).*\.(c|h)$
 browse https://github.com/tianocore/edk2/blob/edk2-stable{tag}/{path}
 
 library SDL_image
@@ -1495,7 +1496,7 @@ overlay
 archives p7zip.txt
 url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
 # platform.h is from zstd's command line program, and lz4 has it too.
-files ^(?!C/fast-lzma2/platform\.h$).*\.(c|h)$
+files ^(?!C/(fast-lzma2/platform|hashes/hash)\.h$).*\.(c|h)$
 browse https://github.com/p7zip-project/p7zip/blob/v{tag}/{path}
 
 library POCO
@@ -1567,7 +1568,7 @@ home https://github.com/ARMmbed/mbed-os
 overlay
 archives mbed-os.txt
 url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
-files \.(c|h)$
+files ^(?!.*/(lwipopts|lwip_errno)\.h$|.*/UNITTESTS/).*\.(c|h)$
 browse https://github.com/ARMmbed/mbed-os/blob/{tag}/{path}
 
 library MCUXpresso SDK
@@ -1599,7 +1600,7 @@ home https://github.com/libretro/RetroArch
 overlay
 archives retroarch.txt
 url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
-files \.(c|h)$
+files ^(?!deps/(mbedtls|glslang)/|libretro-common/.*/crc32\.c$).*\.(c|h)$
 browse https://github.com/libretro/RetroArch/blob/v{tag}/{path}
 
 library DeSmuME
@@ -1666,7 +1667,7 @@ home https://github.com/espressif/esp-idf
 overlay
 archives esp-idf.txt
 url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
-files \.(c|h)$
+files ^(?!.*/(arch/cc|lwip/arch)\.h$).*\.(c|h)$
 browse https://github.com/espressif/esp-idf/blob/v{tag}/{path}
 
 library ESP8266 SDK
@@ -1676,3 +1677,19 @@ archives esp8266.txt
 url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
 files \.(c|h)$
 browse https://github.com/espressif/ESP8266_NONOS_SDK/blob/v{tag}/{path}
+
+library wxSQLite3
+home https://github.com/utelle/wxsqlite3
+overlay
+archives wxsqlite3.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files \.(c|h)$
+browse https://github.com/utelle/wxsqlite3/blob/v{tag}/{path}
+
+library SQLite3 Multiple Ciphers
+home https://github.com/utelle/SQLite3MultipleCiphers
+overlay
+archives sqlite3mc.txt
+url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
+files ^(?!src/sqlite3patched\.c$).*\.(c|h)$
+browse https://github.com/utelle/SQLite3MultipleCiphers/blob/v{tag}/{path}

@@ -69,6 +69,14 @@ void test_units() {
     check(!same_code("asm(\"mov r0, r1\");", "asm(\"mov r0, r10\");"), "an edit in assembly");
     check(!same_code("asm(\"mov\" \"r0\");", "asm(\"mov \" \"r0\");"), "a missing blank in assembly");
     check(!same_code("asm(\"nop\"); puts(\"a  b\");", "asm(\"nop\"); puts(\"a b\");"), "blanks in strings");
+    // Formatters cut long strings in two, which means the same to a compiler.
+    check(same_code("puts(\"one two\");", "puts(\n    \"one \" // half\n    \"two\");"), "a string in two parts");
+    check(same_code("#define A \"one\" B \"two\"\n", "#define A \"o\" \"ne\" \\\n B \"two\"\n"), "strings in a macro");
+    check(!same_code("puts(\"one\" \"two\");", "puts(\"one two\");"), "a blank between two parts");
+    check(!same_code("f(\"a\", \"b\");", "f(\"ab\");"), "two strings are not one");
+    check(!same_code("s = \"\\x1\" \"2\";", "s = \"\\x12\";") && !same_code("s = \"\\1\" \"2\";", "s = \"\\12\";"),
+          "the end of a number in a string");
+    check(!same_code("s = \"a\" L\"b\";", "s = \"ab\";") && !same_code("s = R\"(a)\" \"b\";", "s = R\"(ab)\";"), "other kinds of strings");
     check(split_units("").units.empty() && split_units("// only\n").units.empty(), "nothing but comments");
 
     Source s = split_units("int a;\n\n#include <x.h>\nint b\n  = 2;\n");
@@ -799,16 +807,21 @@ std::string recipe(const std::string& name, const fs::path& dir) {
 
 // Files of other projects that were once called changed copies. The recipes keep that from happening.
 void test_recipes() {
-    std::string settings, jpeg_code, ng_code, lzma_code;
+    std::string settings, jpeg_code, ng_code, lzma_code, retro_code, mbed_code, esp_code, vpn_code;
     for (int i = 0; i < 40; ++i) {
         std::string n = std::to_string(i);
         settings += "; --\n%define SETTING_" + n + " " + std::to_string(i * 7) + "\n";
         jpeg_code += "void jpeg_part_" + n + "(j_compress_ptr cinfo);\n";
         ng_code += "int ng_deflate_" + n + "(deflate_state *s);\n";
         lzma_code += "SRes LzmaDec_Part" + n + "(CLzmaDec *p);\n";
+        retro_code += "int retro_inflate_" + n + "(z_streamp strm);\n";
+        mbed_code += "err_t mbed_tcp_" + n + "(struct tcp_pcb *pcb);\n";
+        esp_code += "err_t esp_udp_" + n + "(struct udp_pcb *pcb);\n";
+        vpn_code += "err_t vpn_ip_" + n + "(struct pbuf *p);\n";
     }
-    Upstream redis{work / "hiredis"}, jpeg{work / "jpeg"}, font{work / "font"}, ng{work / "ng"}, p7zip{work / "p7zip"};
-    for (Upstream* up : {&redis, &jpeg, &font, &ng, &p7zip}) {
+    Upstream redis{work / "hiredis"}, jpeg{work / "jpeg"}, font{work / "font"}, ng{work / "ng"}, p7zip{work / "p7zip"},
+        retro{work / "retro"}, mbed{work / "mbed"}, esp{work / "esp"}, badvpn{work / "badvpn"};
+    for (Upstream* up : {&redis, &jpeg, &font, &ng, &p7zip, &retro, &mbed, &esp, &badvpn}) {
         fs::create_directories(up->dir);
         up->git("init -q -b main");
     }
@@ -821,6 +834,18 @@ void test_recipes() {
     write(p7zip.dir / "C/LzmaDec.c", lzma_code);
     write(p7zip.dir / "C/fast-lzma2/platform.h", code("platform", 14));
     p7zip.commit("2020-01-01");
+    write(retro.dir / "deps/libz/inflate.c", retro_code);
+    write(retro.dir / "deps/mbedtls/mbedtls/threading.h", code("threading", 14));
+    retro.commit("2020-01-01");
+    write(mbed.dir / "features/lwipstack/lwip/src/include/lwip/lwip_errno.h", code("errno", 14));
+    write(mbed.dir / "features/lwipstack/lwip/src/core/tcp.c", mbed_code);
+    mbed.commit("2020-01-01");
+    write(esp.dir / "components/lwip/include/lwip/lwip/arch.h", code("errno", 14));
+    write(esp.dir / "components/lwip/core/udp.c", esp_code);
+    esp.commit("2020-01-01");
+    write(badvpn.dir / "lwip/src/include/lwip/arch.h", code("errno", 14));
+    write(badvpn.dir / "lwip/src/core/ip.c", vpn_code);
+    badvpn.commit("2020-01-01");
     write(jpeg.dir / "jcapimin.c", jpeg_code);
     write(jpeg.dir / "win/jsimdcfg.inc", settings);
     jpeg.commit("2020-01-01");
@@ -834,15 +859,20 @@ void test_recipes() {
     font.commit("2020-01-01");
     write(work / "real/libraries.txt",
           recipe("hiredis", redis.dir) + recipe("libjpeg-turbo", jpeg.dir) + recipe("FreeType", font.dir) +
-              recipe("zlib-ng", ng.dir) + recipe("p7zip", p7zip.dir));
+              recipe("zlib-ng", ng.dir) + recipe("p7zip", p7zip.dir) +
+              recipe("RetroArch", retro.dir) + recipe("Mbed OS", mbed.dir) +
+              recipe("ESP-IDF", esp.dir) + recipe("lwIP (BadVPN)", badvpn.dir));
     Result b = run(q(builder) + " --recipes " + q(work / "real/libraries.txt") + " --cache " + q(work / "cache") + " --out " +
                    q(work / "tiny.dat"));
     check(b.code == 0, "data from the real recipes: " + b.out);
 
-    // nginx's queue, OSS-Fuzz's test for zlib, and a header of zstd's program that lz4 has too.
+    // nginx's queue, OSS-Fuzz's test for zlib, a header of zstd's program that lz4 has too,
+    // Mbed TLS as RetroArch has it, and Linux's error numbers.
     write(project("others") / "core/ngx_queue.h", edit_of(code("queue", 14)));
     write(project("others") / "tests/compress_fuzzer.c", edit_of(code("fuzzer", 14)));
     write(project("others") / "programs/platform.h", edit_of(code("platform", 14)));
+    write(project("others") / "mbedtls/include/mbedtls/threading.h", edit_of(code("threading", 14)));
+    write(project("others") / "include/linux/errno.h", edit_of(code("errno", 14)));
     Result r = scan(project("others"), "--all");
     check(r.code == 0 && r.has("no library copy found"), "files that libraries have from elsewhere: " + r.out);
 

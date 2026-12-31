@@ -35,7 +35,6 @@
 17.02 2020-06-20 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.02/C/XzEnc.c
 17.02 2020-06-20 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.02/C/XzIn.c
 17.02 2020-06-20 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.02/C/fast-lzma2/compiler.h
-17.02 2020-06-20 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.02/C/fast-lzma2/platform.h
 17.02 2020-06-20 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.01/C/lz4/lz4frame.c
 17.02 2020-06-20 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.02/C/zstd/zstd_compress.c
 17.02 2020-06-20 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.02/C/zstd/zstd_compress_internal.h
@@ -136,8 +135,6 @@
 17.03 2020-12-28 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.03/C/brotli/encode.h
 17.03 2020-12-28 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.03/C/brotli/port.h
 17.03 2020-12-28 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.02/C/fast-lzma2/compiler.h
-17.03 2020-12-28 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.02/C/fast-lzma2/platform.h
-17.03 2020-12-28 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.03/C/hashes/hash.h
 17.03 2020-12-28 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.03/C/lizard/lizard_frame.c
 17.03 2020-12-28 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.03/C/lz4/lz4frame.c
 17.03 2020-12-28 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.03/C/lz5/lz5frame.c
@@ -252,8 +249,6 @@
 17.04 2021-04-04 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.03/C/brotli/encode.h
 17.04 2021-04-04 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.03/C/brotli/port.h
 17.04 2021-04-04 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.02/C/fast-lzma2/compiler.h
-17.04 2021-04-04 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.02/C/fast-lzma2/platform.h
-17.04 2021-04-04 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.03/C/hashes/hash.h
 17.04 2021-04-04 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.03/C/lizard/lizard_frame.c
 17.04 2021-04-04 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.03/C/lz4/lz4frame.c
 17.04 2021-04-04 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.03/C/lz5/lz5frame.c
@@ -369,8 +364,6 @@
 17.05 2023-03-03 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.03/C/brotli/encode.h
 17.05 2023-03-03 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.03/C/brotli/port.h
 17.05 2023-03-03 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.02/C/fast-lzma2/compiler.h
-17.05 2023-03-03 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.02/C/fast-lzma2/platform.h
-17.05 2023-03-03 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.03/C/hashes/hash.h
 17.05 2023-03-03 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.03/C/lizard/lizard_frame.c
 17.05 2023-03-03 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.03/C/lz4/lz4frame.c
 17.05 2023-03-03 https://raw.githubusercontent.com/p7zip-project/p7zip/v17.03/C/lz5/lz5frame.c
