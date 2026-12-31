@@ -759,7 +759,7 @@ files ^(src/|java/)?(?!md5|config\.)[a-z][a-z0-9_-]*\.([ch]|cxx)(\.in)?$|^(simd|
 map ^src/([^/]+)$ => $1
 # The settings for one computer, written by the build or by hand, and what the build
 # made from jsimdcfg.inc.h up to 1.5.
-built ^jconfig\.h$|/jsimdcfg\.inc$
+built ^(win/)?jconfig\.h$|/jsimdcfg\.inc$
 # Ghostscript's.
 borrowed ^ansi2knr\.c$
 browse https://github.com/libjpeg-turbo/libjpeg-turbo/blob/{tag}/{path}
