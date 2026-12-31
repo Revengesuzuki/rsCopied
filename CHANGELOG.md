@@ -1,0 +1,86 @@
+# Changelog
+
+The numbers behind the entries are in [docs/NOTES.md](docs/NOTES.md).
+
+## 1.0.10 (31 December 2026)
+
+- `--accept` refuses to write if `rscopied.accept` is a link. A folder from somebody else could make it overwrite another file.
+- On Windows and macOS a program found through `PATH` uses the data next to it and not an `rscopied.dat` in the current folder.
+- File names with any letters work on Windows 10 1903 and newer. JSON is always UTF-8.
+- Long strings cut into many lines are read quickly again. 1.0.9 took 22 seconds for 2 MB.
+- A file with more than 16 million statements is "not checked" instead of taking all memory.
+- libjpeg's settings for one computer do not count as changed under another file name either.
+
+## 1.0.9 (31 December 2026)
+
+- Mbed TLS and Linux's list of error numbers are not taken for edited copies any more. The first was new in 1.0.8.
+- A string that a formatter has cut in two does not count as an edit. A file with such strings in `rscopied.accept` has to be accepted again.
+- Edited copies from wxSQLite3 and SQLite3 Multiple Ciphers are known.
+
+## 1.0.8 (31 December 2026)
+
+- LuaJIT copies get a version.
+- FreeType's `ftconfig.h` is not called changed when `configure` wrote it.
+- Edited copies from RetroArch, DeSmuME and PlatformIO's Unity Test are known, and four more versions of SQLite.
+
+## 1.0.7 (27 December 2026)
+
+- 19 tags that hold other code than the release does are replaced by the release.
+- Edited copies from eight more projects are known, and three more forks.
+
+## 1.0.6 (27 December 2026)
+
+- Edited copies from Assimp, Speex, DCMTK, ESP-IDF, the ESP8266 SDK, Apple and FLTK are known.
+- utfcpp 2.3 is the real one, and 2.0 is known.
+
+## 1.0.5 (27 December 2026)
+
+- Copies that came from a bigger project such as LVGL or CPython are named as theirs.
+- Blanks inside assembly strings do not count as an edit.
+
+## 1.0.4 (26 December 2026)
+
+- Six more libraries, most of them forks whose copies were called changed.
+- An edited copy of a library's last version is not called too new any more.
+
+## 1.0.3 (26 December 2026)
+
+- `pnglibconf.h` and `jconfig.h` are "made by the build".
+- Four more libraries.
+
+## 1.0.2 (26 December 2026)
+
+- ppp, sds and readerwriterqueue are libraries of their own. Their code was taken for lwIP, hiredis and concurrentqueue.
+
+## 1.0.1 (26 December 2026)
+
+- utfcpp's own release 2.3.4 is not called changed any more.
+- Old copies of stb_image and stb_vorbis are too old to compare instead of changed.
+
+## 1.0.0 (26 December 2026)
+
+- What CVS or Subversion filled into a keyword such as `$Id$` does not count as an edit. A file with one in `rscopied.accept` has to be accepted again.
+- Each package unpacks into a folder of its own.
+
+## 0.5.0 (26 December 2026)
+
+- A copy that is older or newer than the data is not compared, and rsCopied says so.
+- Reading the data takes a quarter of the time.
+
+## 0.4.0 (25 December 2026)
+
+- 35 more libraries, and SQLite's separate source files.
+- Generated files are not called changed because another build made them.
+
+## 0.3.0 (25 December 2026)
+
+- A package for macOS, and the Action runs there.
+
+## 0.2.0 (25 December 2026)
+
+- 20 more libraries.
+- The Action works on Windows.
+
+## 0.1.0 (25 December 2026)
+
+- The first version, with 42 libraries.

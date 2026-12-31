@@ -25,8 +25,8 @@ Update that folder without knowing about line 191 and the patch is gone. The ver
 Each [release](https://github.com/Revengesuzuki/rsCopied/releases) has a package for macOS, x64 Linux and x64 Windows. It holds the program and the library data, so there is nothing to install:
 
 ```sh
-tar xzf rscopied-1.0.9-linux-x64.tar.gz
-rscopied-1.0.9/rscopied path/to/your/project
+tar xzf rscopied-1.0.10-linux-x64.tar.gz
+rscopied-1.0.10/rscopied path/to/your/project
 ```
 
 On Windows, unpack the zip file and run `rscopied.exe` the same way. The program reads the C and C++ files in the folder, changes none of them and does not use the network.
@@ -70,7 +70,7 @@ A few old versions of utfcpp, stb_image and stb_truetype that their authors no l
 
 ```yaml
 - uses: actions/checkout@v6
-- uses: Revengesuzuki/rsCopied@v1.0.9
+- uses: Revengesuzuki/rsCopied@v1.0.10
   with:
     path: .
 ```
@@ -164,7 +164,7 @@ build/rscopied-build --recipes data/libraries.txt --cache cache --out build/rsco
 
 ## Adding a library
 
-Libraries are described in [`data/libraries.txt`](data/libraries.txt): where the history is, which files matter and where the version is written. The top of the file explains the lines. `rscopied-build --only NAME` builds the data for one of them. [`docs/NOTES.md`](docs/NOTES.md) says how the findings are checked and what is still missing.
+Libraries are described in [`data/libraries.txt`](data/libraries.txt): where the history is, which files matter and where the version is written. The top of the file explains the lines. `rscopied-build --only NAME` builds the data for one of them. [`docs/NOTES.md`](docs/NOTES.md) says how the findings are checked and what is still missing, and [`CHANGELOG.md`](CHANGELOG.md) what each version changed.
 
 ## License
 
