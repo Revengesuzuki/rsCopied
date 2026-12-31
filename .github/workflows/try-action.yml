@@ -1,4 +1,6 @@
-# Runs the published action on an edited copy, a clean copy and an accepted edit.
+# Runs the published action on an edited copy, a clean copy and an accepted edit, and
+# looks whether it changed a file in the project, the home folder or the folder for
+# temporary files.
 name: try the action
 
 on:
@@ -29,6 +31,18 @@ jobs:
           cp -r clean/zlib edited/zlib
           perl -pi -e 's/^( *)(state->wbits = \(unsigned\)windowBits;)/$1if (windowBits == 8) windowBits = 9;\n$1$2/' edited/zlib/inflate.c
           grep -q 'windowBits == 8' edited/zlib/inflate.c
+      - run: |
+          cat > "${RUNNER_TEMP//\\//}/list.sh" <<'E'
+          # Everything about the project, only the names elsewhere.
+          cd "${GITHUB_WORKSPACE//\\//}"
+          find . -exec ls -ld {} + | sort
+          find . -type f -exec git hash-object --no-filters {} +
+          git --no-optional-locks status --porcelain --ignored
+          temp="${RUNNER_TEMP//\\//}"
+          find "$temp" -mindepth 1 -maxdepth 1 ! -name '_*' ! -name '*.sh' ! -name 'list.*' ! -name 'rscopied-*' | sort
+          find "$HOME" -maxdepth 2 ! -path '*/runners*' ! -path '*/work*' ! -path '*/_diag*' ! -path '*/AppData*' ! -path '*/Library*' | sort
+          E
+          bash "${RUNNER_TEMP//\\//}/list.sh" > "${RUNNER_TEMP//\\//}/list.before"
       - uses: ./
         with:
           path: clean
@@ -38,6 +52,10 @@ jobs:
           path: edited
         continue-on-error: true
       - run: test "${{ steps.edited.outcome }}" = failure
+      - run: |
+          bash "${RUNNER_TEMP//\\//}/list.sh" > "${RUNNER_TEMP//\\//}/list.after"
+          wc -l < "${RUNNER_TEMP//\\//}/list.after"
+          diff "${RUNNER_TEMP//\\//}/list.before" "${RUNNER_TEMP//\\//}/list.after"
       - run: |
           "${RUNNER_TEMP//\\//}"/rscopied-*/rscopied --accept edited
           cat edited/rscopied.accept
