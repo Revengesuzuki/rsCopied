@@ -2,7 +2,6 @@ rev65 2013-08-12 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev6
 rev65 2013-08-12 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/core/memp.c
 rev65 2013-08-12 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/core/pbuf.c
 rev65 2013-08-12 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/include/netif/etharp.h
-rev65 2013-08-12 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/lwipopts.h
 rev65 2013-08-12 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/ipcp.c
 rev65 2013-08-12 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/lcp.c
 rev65 2013-08-12 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/ppp.c
@@ -13,7 +12,6 @@ rev66 2013-08-19 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev6
 rev66 2013-08-19 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev66/libraries/net/lwip/lwip/core/netif.c
 rev66 2013-08-19 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/core/pbuf.c
 rev66 2013-08-19 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/include/netif/etharp.h
-rev66 2013-08-19 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev66/libraries/net/lwip/lwip/lwipopts.h
 rev66 2013-08-19 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/ipcp.c
 rev66 2013-08-19 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/lcp.c
 rev66 2013-08-19 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/ppp.c
@@ -24,7 +22,6 @@ rev67 2013-09-19 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev6
 rev67 2013-09-19 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev66/libraries/net/lwip/lwip/core/netif.c
 rev67 2013-09-19 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev67/libraries/net/lwip/lwip/core/pbuf.c
 rev67 2013-09-19 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/include/netif/etharp.h
-rev67 2013-09-19 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev67/libraries/net/lwip/lwip/lwipopts.h
 rev67 2013-09-19 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/ipcp.c
 rev67 2013-09-19 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/lcp.c
 rev67 2013-09-19 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/ppp.c
@@ -37,7 +34,6 @@ rev69 2013-11-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev6
 rev69 2013-11-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev67/libraries/net/lwip/lwip/core/pbuf.c
 rev69 2013-11-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev69/libraries/net/lwip/lwip/core/tcp_out.c
 rev69 2013-11-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/include/netif/etharp.h
-rev69 2013-11-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev67/libraries/net/lwip/lwip/lwipopts.h
 rev69 2013-11-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/ipcp.c
 rev69 2013-11-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/lcp.c
 rev69 2013-11-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/ppp.c
@@ -51,7 +47,6 @@ rev73 2013-12-09 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev6
 rev73 2013-12-09 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev67/libraries/net/lwip/lwip/core/pbuf.c
 rev73 2013-12-09 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev69/libraries/net/lwip/lwip/core/tcp_out.c
 rev73 2013-12-09 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/include/netif/etharp.h
-rev73 2013-12-09 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev73/libraries/net/lwip/lwip/lwipopts.h
 rev73 2013-12-09 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/ipcp.c
 rev73 2013-12-09 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/lcp.c
 rev73 2013-12-09 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/ppp.c
@@ -71,7 +66,6 @@ rev82 2014-04-07 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev6
 rev82 2014-04-07 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev67/libraries/net/lwip/lwip/core/pbuf.c
 rev82 2014-04-07 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev69/libraries/net/lwip/lwip/core/tcp_out.c
 rev82 2014-04-07 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/include/netif/etharp.h
-rev82 2014-04-07 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev73/libraries/net/lwip/lwip/lwipopts.h
 rev82 2014-04-07 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/ipcp.c
 rev82 2014-04-07 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/lcp.c
 rev82 2014-04-07 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/ppp.c
@@ -83,7 +77,6 @@ rev83 2014-04-28 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev6
 rev83 2014-04-28 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev67/libraries/net/lwip/lwip/core/pbuf.c
 rev83 2014-04-28 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev69/libraries/net/lwip/lwip/core/tcp_out.c
 rev83 2014-04-28 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/include/netif/etharp.h
-rev83 2014-04-28 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev83/libraries/net/lwip/lwip/lwipopts.h
 rev83 2014-04-28 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/ipcp.c
 rev83 2014-04-28 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/lcp.c
 rev83 2014-04-28 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/ppp.c
@@ -103,7 +96,6 @@ rev92 2014-11-27 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev6
 rev92 2014-11-27 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev67/libraries/net/lwip/lwip/core/pbuf.c
 rev92 2014-11-27 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev69/libraries/net/lwip/lwip/core/tcp_out.c
 rev92 2014-11-27 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/include/netif/etharp.h
-rev92 2014-11-27 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev83/libraries/net/lwip/lwip/lwipopts.h
 rev92 2014-11-27 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/ipcp.c
 rev92 2014-11-27 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/lcp.c
 rev92 2014-11-27 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/ppp.c
@@ -116,7 +108,6 @@ rev94 2015-02-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev6
 rev94 2015-02-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev67/libraries/net/lwip/lwip/core/pbuf.c
 rev94 2015-02-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev69/libraries/net/lwip/lwip/core/tcp_out.c
 rev94 2015-02-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/include/netif/etharp.h
-rev94 2015-02-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev83/libraries/net/lwip/lwip/lwipopts.h
 rev94 2015-02-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/ipcp.c
 rev94 2015-02-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/lcp.c
 rev94 2015-02-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/ppp.c
@@ -129,7 +120,6 @@ rev96 2015-03-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev6
 rev96 2015-03-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev67/libraries/net/lwip/lwip/core/pbuf.c
 rev96 2015-03-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev69/libraries/net/lwip/lwip/core/tcp_out.c
 rev96 2015-03-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/include/netif/etharp.h
-rev96 2015-03-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev83/libraries/net/lwip/lwip/lwipopts.h
 rev96 2015-03-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/ipcp.c
 rev96 2015-03-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/lcp.c
 rev96 2015-03-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/ppp.c
@@ -159,7 +149,6 @@ rev116 2016-03-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev
 rev116 2016-03-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev67/libraries/net/lwip/lwip/core/pbuf.c
 rev116 2016-03-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev69/libraries/net/lwip/lwip/core/tcp_out.c
 rev116 2016-03-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/include/netif/etharp.h
-rev116 2016-03-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev116/libraries/net/lwip/lwip/lwipopts.h
 rev116 2016-03-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/ipcp.c
 rev116 2016-03-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/lcp.c
 rev116 2016-03-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/ppp.c
@@ -180,7 +169,6 @@ rev122 2016-07-14 =rev116
 5.1.0 2016-08-04 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev67/libraries/net/lwip/lwip/core/pbuf.c
 5.1.0 2016-08-04 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev69/libraries/net/lwip/lwip/core/tcp_out.c
 5.1.0 2016-08-04 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/include/netif/etharp.h
-5.1.0 2016-08-04 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev116/libraries/net/lwip/lwip/lwipopts.h
 5.1.0 2016-08-04 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/ipcp.c
 5.1.0 2016-08-04 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/lcp.c
 5.1.0 2016-08-04 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed_lib_rev65/libraries/net/lwip/lwip/netif/ppp/ppp.c
@@ -204,7 +192,6 @@ rev127 2016-09-30 =5.1.0
 5.2.0 2016-10-24 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/netif.h
 5.2.0 2016-10-24 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/netif/etharp.h
 5.2.0 2016-10-24 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/lwip_ethernet.c
-5.2.0 2016-10-24 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/FEATURE_LWIP/lwip-interface/lwipopts.h
 5.2.0 2016-10-24 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.1.0/features/frameworks/unity/source/unity.c
 5.2.0 2016-10-24 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/frameworks/unity/unity/unity.h
 5.2.0 2016-10-24 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/frameworks/unity/unity/unity_internals.h
@@ -221,7 +208,6 @@ rev127 2016-09-30 =5.1.0
 5.2.1 2016-10-27 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/netif.h
 5.2.1 2016-10-27 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/netif/etharp.h
 5.2.1 2016-10-27 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/lwip_ethernet.c
-5.2.1 2016-10-27 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/FEATURE_LWIP/lwip-interface/lwipopts.h
 5.2.1 2016-10-27 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.1.0/features/frameworks/unity/source/unity.c
 5.2.1 2016-10-27 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/frameworks/unity/unity/unity.h
 5.2.1 2016-10-27 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/frameworks/unity/unity/unity_internals.h
@@ -240,7 +226,6 @@ rev128 2016-10-27 =5.2.1
 5.2.2 2016-11-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/netif.h
 5.2.2 2016-11-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/netif/etharp.h
 5.2.2 2016-11-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/lwip_ethernet.c
-5.2.2 2016-11-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.2/features/FEATURE_LWIP/lwip-interface/lwipopts.h
 5.2.2 2016-11-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.1.0/features/frameworks/unity/source/unity.c
 5.2.2 2016-11-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/frameworks/unity/unity/unity.h
 5.2.2 2016-11-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/frameworks/unity/unity/unity_internals.h
@@ -263,7 +248,6 @@ rev131 2016-12-13 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.
 rev131 2016-12-13 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/netif.h
 rev131 2016-12-13 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/netif/etharp.h
 rev131 2016-12-13 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/lwip_ethernet.c
-rev131 2016-12-13 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.2/features/FEATURE_LWIP/lwip-interface/lwipopts.h
 rev131 2016-12-13 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.1.0/features/frameworks/unity/source/unity.c
 rev131 2016-12-13 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/frameworks/unity/unity/unity.h
 rev131 2016-12-13 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/frameworks/unity/unity/unity_internals.h
@@ -286,7 +270,6 @@ rev131 2016-12-13 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.
 5.3.1 2016-12-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/netif/etharp.h
 5.3.1 2016-12-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/lwip_ethernet.c
 5.3.1 2016-12-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.3.1/features/FEATURE_LWIP/lwip-interface/lwip/test/unit/dhcp/test_dhcp.c
-5.3.1 2016-12-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.2/features/FEATURE_LWIP/lwip-interface/lwipopts.h
 5.3.1 2016-12-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.1.0/features/frameworks/unity/source/unity.c
 5.3.1 2016-12-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/frameworks/unity/unity/unity.h
 5.3.1 2016-12-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/frameworks/unity/unity/unity_internals.h
@@ -314,13 +297,11 @@ rev137 2017-02-27 =5.3.1
 5.4.0 2017-03-05 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/core/ipv6/lwip_ethip6.c
 5.4.0 2017-03-05 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/core/lwip_netif.c
 5.4.0 2017-03-05 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/etharp.h
-5.4.0 2017-03-05 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/lwip_errno.h
 5.4.0 2017-03-05 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/prot/etharp.h
 5.4.0 2017-03-05 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/sockets.h
 5.4.0 2017-03-05 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/netif/etharp.h
 5.4.0 2017-03-05 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/lwip_ethernet.c
 5.4.0 2017-03-05 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_pppoe.c
-5.4.0 2017-03-05 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwipopts.h
 5.4.0 2017-03-05 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.1.0/features/frameworks/unity/source/unity.c
 5.4.0 2017-03-05 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/frameworks/unity/unity/unity.h
 5.4.0 2017-03-05 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/frameworks/unity/unity/unity_internals.h
@@ -350,13 +331,11 @@ rev143 2017-05-25 =5.4.0
 5.4.7 2017-06-07 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/core/ipv6/lwip_ethip6.c
 5.4.7 2017-06-07 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/core/lwip_netif.c
 5.4.7 2017-06-07 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/etharp.h
-5.4.7 2017-06-07 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/lwip_errno.h
 5.4.7 2017-06-07 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/prot/etharp.h
 5.4.7 2017-06-07 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/sockets.h
 5.4.7 2017-06-07 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/netif/etharp.h
 5.4.7 2017-06-07 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/lwip_ethernet.c
 5.4.7 2017-06-07 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_pppoe.c
-5.4.7 2017-06-07 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.7/features/FEATURE_LWIP/lwip-interface/lwipopts.h
 5.4.7 2017-06-07 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.1.0/features/frameworks/unity/source/unity.c
 5.4.7 2017-06-07 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/frameworks/unity/unity/unity.h
 5.4.7 2017-06-07 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/frameworks/unity/unity/unity_internals.h
@@ -370,14 +349,12 @@ rev144 2017-06-07 =5.4.7
 5.5.0 2017-06-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/core/lwip_netif.c
 5.5.0 2017-06-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.5.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/debug.h
 5.5.0 2017-06-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/etharp.h
-5.5.0 2017-06-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/lwip_errno.h
 5.5.0 2017-06-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/prot/etharp.h
 5.5.0 2017-06-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/sockets.h
 5.5.0 2017-06-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/netif/etharp.h
 5.5.0 2017-06-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/lwip_ethernet.c
 5.5.0 2017-06-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_pppoe.c
 5.5.0 2017-06-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.5.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_utils.c
-5.5.0 2017-06-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.5.0/features/FEATURE_LWIP/lwip-interface/lwipopts.h
 5.5.0 2017-06-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.1.0/features/frameworks/unity/source/unity.c
 5.5.0 2017-06-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/frameworks/unity/unity/unity.h
 5.5.0 2017-06-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/frameworks/unity/unity/unity_internals.h
@@ -390,14 +367,12 @@ rev144 2017-06-07 =5.4.7
 5.5.1 2017-06-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/core/lwip_netif.c
 5.5.1 2017-06-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.5.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/debug.h
 5.5.1 2017-06-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/etharp.h
-5.5.1 2017-06-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/lwip_errno.h
 5.5.1 2017-06-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/prot/etharp.h
 5.5.1 2017-06-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/sockets.h
 5.5.1 2017-06-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/netif/etharp.h
 5.5.1 2017-06-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/lwip_ethernet.c
 5.5.1 2017-06-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_pppoe.c
 5.5.1 2017-06-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.5.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_utils.c
-5.5.1 2017-06-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.5.1/features/FEATURE_LWIP/lwip-interface/lwipopts.h
 5.5.1 2017-06-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.1.0/features/frameworks/unity/source/unity.c
 5.5.1 2017-06-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/frameworks/unity/unity/unity.h
 5.5.1 2017-06-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/frameworks/unity/unity/unity_internals.h
@@ -413,14 +388,12 @@ rev146 2017-07-04 =5.5.1
 5.5.3 2017-07-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/core/lwip_netif.c
 5.5.3 2017-07-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.5.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/debug.h
 5.5.3 2017-07-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/etharp.h
-5.5.3 2017-07-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/lwip_errno.h
 5.5.3 2017-07-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/prot/etharp.h
 5.5.3 2017-07-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/sockets.h
 5.5.3 2017-07-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/netif/etharp.h
 5.5.3 2017-07-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/lwip_ethernet.c
 5.5.3 2017-07-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_pppoe.c
 5.5.3 2017-07-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.5.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_utils.c
-5.5.3 2017-07-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.5.3/features/FEATURE_LWIP/lwip-interface/lwipopts.h
 5.5.3 2017-07-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.1.0/features/frameworks/unity/source/unity.c
 5.5.3 2017-07-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/frameworks/unity/unity/unity.h
 5.5.3 2017-07-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/frameworks/unity/unity/unity_internals.h
@@ -440,14 +413,12 @@ rev150 2017-08-29 =5.5.3
 5.5.7 2017-09-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/core/lwip_netif.c
 5.5.7 2017-09-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.5.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/debug.h
 5.5.7 2017-09-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/etharp.h
-5.5.7 2017-09-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/lwip_errno.h
 5.5.7 2017-09-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/prot/etharp.h
 5.5.7 2017-09-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/sockets.h
 5.5.7 2017-09-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/netif/etharp.h
 5.5.7 2017-09-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/lwip_ethernet.c
 5.5.7 2017-09-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_pppoe.c
 5.5.7 2017-09-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.5.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_utils.c
-5.5.7 2017-09-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.5.7/features/FEATURE_LWIP/lwip-interface/lwipopts.h
 5.5.7 2017-09-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.1.0/features/frameworks/unity/source/unity.c
 5.5.7 2017-09-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/frameworks/unity/unity/unity.h
 5.5.7 2017-09-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/frameworks/unity/unity/unity_internals.h
@@ -465,7 +436,6 @@ rev151 2017-09-14 =5.5.7
 5.6.0 2017-09-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.5.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/debug.h
 5.6.0 2017-09-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/etharp.h
 5.6.0 2017-09-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/ip6_addr.h
-5.6.0 2017-09-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/lwip_errno.h
 5.6.0 2017-09-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/opt.h
 5.6.0 2017-09-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/prot/etharp.h
 5.6.0 2017-09-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/sockets.h
@@ -476,7 +446,6 @@ rev151 2017-09-14 =5.5.7
 5.6.0 2017-09-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_ipv6cp.c
 5.6.0 2017-09-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_pppoe.c
 5.6.0 2017-09-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_utils.c
-5.6.0 2017-09-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwipopts.h
 5.6.0 2017-09-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.1.0/features/frameworks/unity/source/unity.c
 5.6.0 2017-09-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/frameworks/unity/unity/unity.h
 5.6.0 2017-09-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/frameworks/unity/unity/unity_internals.h
@@ -497,7 +466,6 @@ rev153 2017-10-06 =5.6.0
 5.6.3 2017-10-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.5.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/debug.h
 5.6.3 2017-10-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/etharp.h
 5.6.3 2017-10-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/ip6_addr.h
-5.6.3 2017-10-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/lwip_errno.h
 5.6.3 2017-10-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/opt.h
 5.6.3 2017-10-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/prot/etharp.h
 5.6.3 2017-10-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/sockets.h
@@ -508,7 +476,6 @@ rev153 2017-10-06 =5.6.0
 5.6.3 2017-10-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_ipv6cp.c
 5.6.3 2017-10-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_pppoe.c
 5.6.3 2017-10-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_utils.c
-5.6.3 2017-10-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.3/features/FEATURE_LWIP/lwip-interface/lwipopts.h
 5.6.3 2017-10-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.1.0/features/frameworks/unity/source/unity.c
 5.6.3 2017-10-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/frameworks/unity/unity/unity.h
 5.6.3 2017-10-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/frameworks/unity/unity/unity_internals.h
@@ -531,7 +498,6 @@ rev157 2017-12-04 =5.6.3
 5.7.0 2017-12-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.5.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/debug.h
 5.7.0 2017-12-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/etharp.h
 5.7.0 2017-12-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/ip6_addr.h
-5.7.0 2017-12-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/lwip_errno.h
 5.7.0 2017-12-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/opt.h
 5.7.0 2017-12-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/prot/etharp.h
 5.7.0 2017-12-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/sockets.h
@@ -542,7 +508,6 @@ rev157 2017-12-04 =5.6.3
 5.7.0 2017-12-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_ipv6cp.c
 5.7.0 2017-12-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_pppoe.c
 5.7.0 2017-12-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_utils.c
-5.7.0 2017-12-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.3/features/FEATURE_LWIP/lwip-interface/lwipopts.h
 5.7.0 2017-12-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.1.0/features/frameworks/unity/source/unity.c
 5.7.0 2017-12-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.2.0/features/frameworks/unity/unity/unity.h
 5.7.0 2017-12-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/frameworks/unity/unity/unity_internals.h
@@ -558,7 +523,6 @@ rev157 2017-12-04 =5.6.3
 5.7.1 2017-12-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.5.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/debug.h
 5.7.1 2017-12-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/etharp.h
 5.7.1 2017-12-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/ip6_addr.h
-5.7.1 2017-12-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/lwip_errno.h
 5.7.1 2017-12-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/opt.h
 5.7.1 2017-12-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/prot/etharp.h
 5.7.1 2017-12-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/sockets.h
@@ -569,7 +533,6 @@ rev157 2017-12-04 =5.6.3
 5.7.1 2017-12-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_ipv6cp.c
 5.7.1 2017-12-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_pppoe.c
 5.7.1 2017-12-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_utils.c
-5.7.1 2017-12-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.3/features/FEATURE_LWIP/lwip-interface/lwipopts.h
 5.7.1 2017-12-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.1.0/features/frameworks/unity/source/unity.c
 5.7.1 2017-12-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.7.1/features/frameworks/unity/unity/unity.h
 5.7.1 2017-12-21 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/frameworks/unity/unity/unity_internals.h
@@ -591,7 +554,6 @@ rev159 2018-02-12 =5.7.1
 5.7.6 2018-02-26 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.5.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/debug.h
 5.7.6 2018-02-26 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/etharp.h
 5.7.6 2018-02-26 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/ip6_addr.h
-5.7.6 2018-02-26 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/lwip_errno.h
 5.7.6 2018-02-26 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/opt.h
 5.7.6 2018-02-26 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/prot/etharp.h
 5.7.6 2018-02-26 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/sockets.h
@@ -602,7 +564,6 @@ rev159 2018-02-12 =5.7.1
 5.7.6 2018-02-26 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_ipv6cp.c
 5.7.6 2018-02-26 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_pppoe.c
 5.7.6 2018-02-26 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_utils.c
-5.7.6 2018-02-26 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.7.6/features/FEATURE_LWIP/lwip-interface/lwipopts.h
 5.7.6 2018-02-26 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.1.0/features/frameworks/unity/source/unity.c
 5.7.6 2018-02-26 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.7.1/features/frameworks/unity/unity/unity.h
 5.7.6 2018-02-26 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/frameworks/unity/unity/unity_internals.h
@@ -618,7 +579,6 @@ rev159 2018-02-12 =5.7.1
 5.8.0 2018-03-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.5.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/debug.h
 5.8.0 2018-03-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/etharp.h
 5.8.0 2018-03-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/ip6_addr.h
-5.8.0 2018-03-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/lwip_errno.h
 5.8.0 2018-03-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/opt.h
 5.8.0 2018-03-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/prot/etharp.h
 5.8.0 2018-03-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/sockets.h
@@ -629,7 +589,6 @@ rev159 2018-02-12 =5.7.1
 5.8.0 2018-03-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_ipv6cp.c
 5.8.0 2018-03-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_pppoe.c
 5.8.0 2018-03-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_utils.c
-5.8.0 2018-03-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.7.6/features/FEATURE_LWIP/lwip-interface/lwipopts.h
 5.8.0 2018-03-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.1.0/features/frameworks/unity/source/unity.c
 5.8.0 2018-03-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.7.1/features/frameworks/unity/unity/unity.h
 5.8.0 2018-03-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/frameworks/unity/unity/unity_internals.h
@@ -657,7 +616,6 @@ rev161 2018-04-10 =5.8.0
 5.9.0 2018-06-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.5.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/debug.h
 5.9.0 2018-06-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/etharp.h
 5.9.0 2018-06-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/ip6_addr.h
-5.9.0 2018-06-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/lwip_errno.h
 5.9.0 2018-06-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/opt.h
 5.9.0 2018-06-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/prot/etharp.h
 5.9.0 2018-06-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/sockets.h
@@ -668,7 +626,6 @@ rev161 2018-04-10 =5.8.0
 5.9.0 2018-06-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_ipv6cp.c
 5.9.0 2018-06-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_pppoe.c
 5.9.0 2018-06-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_utils.c
-5.9.0 2018-06-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.9.0/features/FEATURE_LWIP/lwip-interface/lwipopts.h
 5.9.0 2018-06-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.1.0/features/frameworks/unity/source/unity.c
 5.9.0 2018-06-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.7.1/features/frameworks/unity/unity/unity.h
 5.9.0 2018-06-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/frameworks/unity/unity/unity_internals.h
@@ -687,7 +644,6 @@ rev161 2018-04-10 =5.8.0
 5.9.1 2018-06-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.5.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/debug.h
 5.9.1 2018-06-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/etharp.h
 5.9.1 2018-06-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/ip6_addr.h
-5.9.1 2018-06-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/lwip_errno.h
 5.9.1 2018-06-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/opt.h
 5.9.1 2018-06-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/prot/etharp.h
 5.9.1 2018-06-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/sockets.h
@@ -698,7 +654,6 @@ rev161 2018-04-10 =5.8.0
 5.9.1 2018-06-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_ipv6cp.c
 5.9.1 2018-06-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_pppoe.c
 5.9.1 2018-06-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_utils.c
-5.9.1 2018-06-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.9.1/features/FEATURE_LWIP/lwip-interface/lwipopts.h
 5.9.1 2018-06-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.1.0/features/frameworks/unity/source/unity.c
 5.9.1 2018-06-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.7.1/features/frameworks/unity/unity/unity.h
 5.9.1 2018-06-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/frameworks/unity/unity/unity_internals.h
@@ -720,7 +675,6 @@ rev162 2018-06-15 =5.9.1
 5.9.4 2018-07-30 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.5.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/debug.h
 5.9.4 2018-07-30 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/etharp.h
 5.9.4 2018-07-30 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/ip6_addr.h
-5.9.4 2018-07-30 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/lwip_errno.h
 5.9.4 2018-07-30 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/opt.h
 5.9.4 2018-07-30 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/prot/etharp.h
 5.9.4 2018-07-30 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.4.0/features/FEATURE_LWIP/lwip-interface/lwip/src/include/lwip/sockets.h
@@ -731,7 +685,6 @@ rev162 2018-06-15 =5.9.1
 5.9.4 2018-07-30 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_ipv6cp.c
 5.9.4 2018-07-30 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_pppoe.c
 5.9.4 2018-07-30 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.6.0/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/lwip_utils.c
-5.9.4 2018-07-30 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.9.1/features/FEATURE_LWIP/lwip-interface/lwipopts.h
 5.9.4 2018-07-30 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.9.4/features/frameworks/unity/source/unity.c
 5.9.4 2018-07-30 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.9.4/features/frameworks/unity/unity/unity.h
 5.9.4 2018-07-30 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.9.4/features/frameworks/unity/unity/unity_internals.h
@@ -758,7 +711,6 @@ rev163 2018-08-24 =5.9.4
 5.10.0 2018-09-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/debug.h
 5.10.0 2018-09-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/etharp.h
 5.10.0 2018-09-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/ip6_addr.h
-5.10.0 2018-09-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/lwip_errno.h
 5.10.0 2018-09-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/opt.h
 5.10.0 2018-09-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/prot/etharp.h
 5.10.0 2018-09-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/sockets.h
@@ -769,7 +721,6 @@ rev163 2018-08-24 =5.9.4
 5.10.0 2018-09-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/netif/ppp/lwip_ipv6cp.c
 5.10.0 2018-09-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/netif/ppp/lwip_pppoe.c
 5.10.0 2018-09-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/netif/ppp/lwip_utils.c
-5.10.0 2018-09-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwipopts.h
 5.10.1 2018-10-08 =5.10.0
 5.10.2 2018-10-19 =5.10.0
 5.10.3 2018-11-06 =5.10.0
@@ -794,7 +745,6 @@ rev164 2018-11-06 =5.10.0
 5.11.0 2018-12-13 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/debug.h
 5.11.0 2018-12-13 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/etharp.h
 5.11.0 2018-12-13 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/ip6_addr.h
-5.11.0 2018-12-13 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/lwip_errno.h
 5.11.0 2018-12-13 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.11.0/features/lwipstack/lwip/src/include/lwip/opt.h
 5.11.0 2018-12-13 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/prot/etharp.h
 5.11.0 2018-12-13 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/sockets.h
@@ -805,7 +755,6 @@ rev164 2018-11-06 =5.10.0
 5.11.0 2018-12-13 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/netif/ppp/lwip_ipv6cp.c
 5.11.0 2018-12-13 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/netif/ppp/lwip_pppoe.c
 5.11.0 2018-12-13 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/netif/ppp/lwip_utils.c
-5.11.0 2018-12-13 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwipopts.h
 5.11.1 2019-01-03 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.11.1/cmsis/TARGET_CORTEX_A/core_ca.h
 5.11.1 2019-01-03 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/cmsis/TARGET_CORTEX_M/cmsis_iccarm.h
 5.11.1 2019-01-03 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.11.1/cmsis/TARGET_CORTEX_M/core_armv8mbl.h
@@ -833,7 +782,6 @@ rev164 2018-11-06 =5.10.0
 5.11.1 2019-01-03 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/debug.h
 5.11.1 2019-01-03 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/etharp.h
 5.11.1 2019-01-03 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/ip6_addr.h
-5.11.1 2019-01-03 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/lwip_errno.h
 5.11.1 2019-01-03 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.11.0/features/lwipstack/lwip/src/include/lwip/opt.h
 5.11.1 2019-01-03 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/prot/etharp.h
 5.11.1 2019-01-03 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/sockets.h
@@ -844,7 +792,6 @@ rev164 2018-11-06 =5.10.0
 5.11.1 2019-01-03 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/netif/ppp/lwip_ipv6cp.c
 5.11.1 2019-01-03 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/netif/ppp/lwip_pppoe.c
 5.11.1 2019-01-03 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/netif/ppp/lwip_utils.c
-5.11.1 2019-01-03 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwipopts.h
 5.11.2 2019-01-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.11.1/cmsis/TARGET_CORTEX_A/core_ca.h
 5.11.2 2019-01-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/cmsis/TARGET_CORTEX_M/cmsis_iccarm.h
 5.11.2 2019-01-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.11.1/cmsis/TARGET_CORTEX_M/core_armv8mbl.h
@@ -872,7 +819,6 @@ rev164 2018-11-06 =5.10.0
 5.11.2 2019-01-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/debug.h
 5.11.2 2019-01-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/etharp.h
 5.11.2 2019-01-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/ip6_addr.h
-5.11.2 2019-01-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/lwip_errno.h
 5.11.2 2019-01-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.11.0/features/lwipstack/lwip/src/include/lwip/opt.h
 5.11.2 2019-01-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/prot/etharp.h
 5.11.2 2019-01-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/sockets.h
@@ -883,7 +829,6 @@ rev164 2018-11-06 =5.10.0
 5.11.2 2019-01-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/netif/ppp/lwip_ipv6cp.c
 5.11.2 2019-01-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/netif/ppp/lwip_pppoe.c
 5.11.2 2019-01-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/netif/ppp/lwip_utils.c
-5.11.2 2019-01-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.11.2/features/lwipstack/lwipopts.h
 5.11.3 2019-01-31 =5.11.2
 5.11.4 2019-02-11 =5.11.2
 rev165 2019-02-14 =5.11.2
@@ -928,7 +873,6 @@ rev165 2019-02-14 =5.11.2
 5.12.0 2019-03-24 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.12.0/features/lwipstack/lwip/src/include/lwip/ip4.h
 5.12.0 2019-03-24 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.12.0/features/lwipstack/lwip/src/include/lwip/ip6.h
 5.12.0 2019-03-24 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/ip6_addr.h
-5.12.0 2019-03-24 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/lwip_errno.h
 5.12.0 2019-03-24 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.12.0/features/lwipstack/lwip/src/include/lwip/netif.h
 5.12.0 2019-03-24 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.11.0/features/lwipstack/lwip/src/include/lwip/opt.h
 5.12.0 2019-03-24 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.12.0/features/lwipstack/lwip/src/include/lwip/pbuf.h
@@ -943,7 +887,6 @@ rev165 2019-02-14 =5.11.2
 5.12.0 2019-03-24 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.12.0/features/lwipstack/lwip/src/netif/ppp/lwip_ppp.c
 5.12.0 2019-03-24 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/netif/ppp/lwip_pppoe.c
 5.12.0 2019-03-24 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/netif/ppp/lwip_utils.c
-5.12.0 2019-03-24 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.12.0/features/lwipstack/lwipopts.h
 5.12.1 2019-04-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.11.1/cmsis/TARGET_CORTEX_A/core_ca.h
 5.12.1 2019-04-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/cmsis/TARGET_CORTEX_M/cmsis_iccarm.h
 5.12.1 2019-04-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.11.1/cmsis/TARGET_CORTEX_M/core_armv8mbl.h
@@ -984,7 +927,6 @@ rev165 2019-02-14 =5.11.2
 5.12.1 2019-04-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.12.0/features/lwipstack/lwip/src/include/lwip/ip4.h
 5.12.1 2019-04-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.12.0/features/lwipstack/lwip/src/include/lwip/ip6.h
 5.12.1 2019-04-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/ip6_addr.h
-5.12.1 2019-04-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/lwip_errno.h
 5.12.1 2019-04-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.12.0/features/lwipstack/lwip/src/include/lwip/netif.h
 5.12.1 2019-04-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.11.0/features/lwipstack/lwip/src/include/lwip/opt.h
 5.12.1 2019-04-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.12.0/features/lwipstack/lwip/src/include/lwip/pbuf.h
@@ -999,7 +941,6 @@ rev165 2019-02-14 =5.11.2
 5.12.1 2019-04-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.12.0/features/lwipstack/lwip/src/netif/ppp/lwip_ppp.c
 5.12.1 2019-04-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/netif/ppp/lwip_pppoe.c
 5.12.1 2019-04-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/netif/ppp/lwip_utils.c
-5.12.1 2019-04-08 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.12.1/features/lwipstack/lwipopts.h
 5.12.2 2019-04-26 =5.12.1
 5.12.3 2019-05-07 =5.12.1
 5.12.4 2019-05-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.11.1/cmsis/TARGET_CORTEX_A/core_ca.h
@@ -1042,7 +983,6 @@ rev165 2019-02-14 =5.11.2
 5.12.4 2019-05-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.12.0/features/lwipstack/lwip/src/include/lwip/ip4.h
 5.12.4 2019-05-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.12.0/features/lwipstack/lwip/src/include/lwip/ip6.h
 5.12.4 2019-05-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/ip6_addr.h
-5.12.4 2019-05-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/include/lwip/lwip_errno.h
 5.12.4 2019-05-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.12.0/features/lwipstack/lwip/src/include/lwip/netif.h
 5.12.4 2019-05-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.11.0/features/lwipstack/lwip/src/include/lwip/opt.h
 5.12.4 2019-05-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.12.0/features/lwipstack/lwip/src/include/lwip/pbuf.h
@@ -1057,7 +997,6 @@ rev165 2019-02-14 =5.11.2
 5.12.4 2019-05-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.12.0/features/lwipstack/lwip/src/netif/ppp/lwip_ppp.c
 5.12.4 2019-05-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/netif/ppp/lwip_pppoe.c
 5.12.4 2019-05-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/netif/ppp/lwip_utils.c
-5.12.4 2019-05-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.12.4/features/lwipstack/lwipopts.h
 5.13.0 2019-06-25 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/cmsis/TARGET_CORTEX_A/cmsis_armcc.h
 5.13.0 2019-06-25 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/cmsis/TARGET_CORTEX_A/cmsis_armclang.h
 5.13.0 2019-06-25 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/cmsis/TARGET_CORTEX_A/cmsis_gcc.h
@@ -1078,7 +1017,6 @@ rev165 2019-02-14 =5.11.2
 5.13.0 2019-06-25 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/core/lwip_netif.c
 5.13.0 2019-06-25 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/core/lwip_tcp_in.c
 5.13.0 2019-06-25 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/lwip/dns.h
-5.13.0 2019-06-25 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/lwip/lwip_errno.h
 5.13.0 2019-06-25 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/lwip/netif.h
 5.13.0 2019-06-25 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/lwip/opt.h
 5.13.0 2019-06-25 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/netif/etharp.h
@@ -1087,7 +1025,6 @@ rev165 2019-02-14 =5.11.2
 5.13.0 2019-06-25 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/netif/ppp/lwip_ipv6cp.c
 5.13.0 2019-06-25 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/netif/ppp/lwip_ppp.c
 5.13.0 2019-06-25 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/netif/ppp/lwip_utils.c
-5.13.0 2019-06-25 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwipopts.h
 5.13.1 2019-07-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/cmsis/TARGET_CORTEX_A/cmsis_armcc.h
 5.13.1 2019-07-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/cmsis/TARGET_CORTEX_A/cmsis_armclang.h
 5.13.1 2019-07-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/cmsis/TARGET_CORTEX_A/cmsis_gcc.h
@@ -1109,7 +1046,6 @@ rev165 2019-02-14 =5.11.2
 5.13.1 2019-07-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/core/lwip_netif.c
 5.13.1 2019-07-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/core/lwip_tcp_in.c
 5.13.1 2019-07-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/lwip/dns.h
-5.13.1 2019-07-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/lwip/lwip_errno.h
 5.13.1 2019-07-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/lwip/netif.h
 5.13.1 2019-07-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/lwip/opt.h
 5.13.1 2019-07-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/netif/etharp.h
@@ -1118,7 +1054,6 @@ rev165 2019-02-14 =5.11.2
 5.13.1 2019-07-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.10.0/features/lwipstack/lwip/src/netif/ppp/lwip_ipv6cp.c
 5.13.1 2019-07-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/netif/ppp/lwip_ppp.c
 5.13.1 2019-07-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/netif/ppp/lwip_utils.c
-5.13.1 2019-07-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwipopts.h
 5.13.2 2019-07-26 =5.13.1
 5.13.3 2019-08-14 =5.13.1
 5.13.4 2019-08-26 =5.13.1
@@ -1146,12 +1081,10 @@ rev165 2019-02-14 =5.11.2
 5.14.0 2019-09-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.0/features/lwipstack/lwip/src/core/lwip_pbuf.c
 5.14.0 2019-09-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/core/lwip_tcp_in.c
 5.14.0 2019-09-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/lwip/dns.h
-5.14.0 2019-09-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/lwip/lwip_errno.h
 5.14.0 2019-09-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/lwip/netif.h
 5.14.0 2019-09-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.0/features/lwipstack/lwip/src/include/lwip/opt.h
 5.14.0 2019-09-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/netif/etharp.h
 5.14.0 2019-09-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.0/features/lwipstack/lwip/src/netif/lwip_ethernet.c
-5.14.0 2019-09-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.0/features/lwipstack/lwipopts.h
 5.14.1 2019-10-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/cmsis/TARGET_CORTEX_A/cmsis_armcc.h
 5.14.1 2019-10-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/cmsis/TARGET_CORTEX_A/cmsis_armclang.h
 5.14.1 2019-10-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/cmsis/TARGET_CORTEX_A/cmsis_gcc.h
@@ -1176,12 +1109,10 @@ rev165 2019-02-14 =5.11.2
 5.14.1 2019-10-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.0/features/lwipstack/lwip/src/core/lwip_pbuf.c
 5.14.1 2019-10-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/core/lwip_tcp_in.c
 5.14.1 2019-10-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/lwip/dns.h
-5.14.1 2019-10-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/lwip/lwip_errno.h
 5.14.1 2019-10-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/lwip/netif.h
 5.14.1 2019-10-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.0/features/lwipstack/lwip/src/include/lwip/opt.h
 5.14.1 2019-10-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/netif/etharp.h
 5.14.1 2019-10-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.0/features/lwipstack/lwip/src/netif/lwip_ethernet.c
-5.14.1 2019-10-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.1/features/lwipstack/lwipopts.h
 5.14.2 2019-11-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/cmsis/TARGET_CORTEX_A/cmsis_armcc.h
 5.14.2 2019-11-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/cmsis/TARGET_CORTEX_A/cmsis_armclang.h
 5.14.2 2019-11-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/cmsis/TARGET_CORTEX_A/cmsis_gcc.h
@@ -1206,12 +1137,10 @@ rev165 2019-02-14 =5.11.2
 5.14.2 2019-11-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.0/features/lwipstack/lwip/src/core/lwip_pbuf.c
 5.14.2 2019-11-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/core/lwip_tcp_in.c
 5.14.2 2019-11-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/lwip/dns.h
-5.14.2 2019-11-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.2/features/lwipstack/lwip/src/include/lwip/lwip_errno.h
 5.14.2 2019-11-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/lwip/netif.h
 5.14.2 2019-11-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.0/features/lwipstack/lwip/src/include/lwip/opt.h
 5.14.2 2019-11-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/netif/etharp.h
 5.14.2 2019-11-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.0/features/lwipstack/lwip/src/netif/lwip_ethernet.c
-5.14.2 2019-11-20 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.2/features/lwipstack/lwipopts.h
 5.15.0 2019-12-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/cmsis/TARGET_CORTEX_A/cmsis_armcc.h
 5.15.0 2019-12-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/cmsis/TARGET_CORTEX_A/cmsis_armclang.h
 5.15.0 2019-12-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/cmsis/TARGET_CORTEX_A/cmsis_gcc.h
@@ -1236,12 +1165,10 @@ rev165 2019-02-14 =5.11.2
 5.15.0 2019-12-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.0/features/lwipstack/lwip/src/core/lwip_pbuf.c
 5.15.0 2019-12-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/core/lwip_tcp_in.c
 5.15.0 2019-12-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/lwip/dns.h
-5.15.0 2019-12-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.2/features/lwipstack/lwip/src/include/lwip/lwip_errno.h
 5.15.0 2019-12-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/lwip/netif.h
 5.15.0 2019-12-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.0/features/lwipstack/lwip/src/include/lwip/opt.h
 5.15.0 2019-12-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/netif/etharp.h
 5.15.0 2019-12-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.0/features/lwipstack/lwip/src/netif/lwip_ethernet.c
-5.15.0 2019-12-16 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.15.0/features/lwipstack/lwipopts.h
 5.15.1 2020-02-07 =5.15.0
 5.15.2 2020-04-09 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/cmsis/TARGET_CORTEX_A/cmsis_armcc.h
 5.15.2 2020-04-09 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/cmsis/TARGET_CORTEX_A/cmsis_armclang.h
@@ -1268,12 +1195,10 @@ rev165 2019-02-14 =5.11.2
 5.15.2 2020-04-09 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.0/features/lwipstack/lwip/src/core/lwip_pbuf.c
 5.15.2 2020-04-09 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/core/lwip_tcp_in.c
 5.15.2 2020-04-09 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/lwip/dns.h
-5.15.2 2020-04-09 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.2/features/lwipstack/lwip/src/include/lwip/lwip_errno.h
 5.15.2 2020-04-09 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/lwip/netif.h
 5.15.2 2020-04-09 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.0/features/lwipstack/lwip/src/include/lwip/opt.h
 5.15.2 2020-04-09 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/netif/etharp.h
 5.15.2 2020-04-09 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.0/features/lwipstack/lwip/src/netif/lwip_ethernet.c
-5.15.2 2020-04-09 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.15.0/features/lwipstack/lwipopts.h
 5.15.3 2020-04-27 =5.15.2
 6.0.0 2020-06-02 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.9.4/features/frameworks/unity/source/unity.c
 6.0.0 2020-06-02 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.11.0/features/frameworks/unity/unity/unity.h
@@ -1296,12 +1221,10 @@ rev165 2019-02-14 =5.11.2
 6.0.0 2020-06-02 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.0/features/lwipstack/lwip/src/core/lwip_pbuf.c
 6.0.0 2020-06-02 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/core/lwip_tcp_in.c
 6.0.0 2020-06-02 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/lwip/dns.h
-6.0.0 2020-06-02 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.2/features/lwipstack/lwip/src/include/lwip/lwip_errno.h
 6.0.0 2020-06-02 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/lwip/netif.h
 6.0.0 2020-06-02 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.0/features/lwipstack/lwip/src/include/lwip/opt.h
 6.0.0 2020-06-02 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/netif/etharp.h
 6.0.0 2020-06-02 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.0/features/lwipstack/lwip/src/netif/lwip_ethernet.c
-6.0.0 2020-06-02 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.0.0/features/lwipstack/lwipopts.h
 5.15.4 2020-06-17 =5.15.2
 6.1.0 2020-06-24 =6.0.0
 6.2.0 2020-07-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.9.4/features/frameworks/unity/source/unity.c
@@ -1325,14 +1248,11 @@ rev165 2019-02-14 =5.11.2
 6.2.0 2020-07-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.0/features/lwipstack/lwip/src/core/lwip_pbuf.c
 6.2.0 2020-07-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/core/lwip_tcp_in.c
 6.2.0 2020-07-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/lwip/dns.h
-6.2.0 2020-07-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.2/features/lwipstack/lwip/src/include/lwip/lwip_errno.h
 6.2.0 2020-07-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/lwip/netif.h
 6.2.0 2020-07-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.0/features/lwipstack/lwip/src/include/lwip/opt.h
 6.2.0 2020-07-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.13.0/features/lwipstack/lwip/src/include/netif/etharp.h
 6.2.0 2020-07-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.14.0/features/lwipstack/lwip/src/netif/lwip_ethernet.c
-6.2.0 2020-07-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.0/features/lwipstack/lwipopts.h
 5.15.5 2020-08-12 =5.15.2
-6.2.1 2020-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/include/lwipstack/lwipopts.h
 6.2.1 2020-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip-sys/lwip_tcp_isn.c
 6.2.1 2020-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/api/lwip_api_lib.c
 6.2.1 2020-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/api/lwip_api_msg.c
@@ -1351,7 +1271,6 @@ rev165 2019-02-14 =5.11.2
 6.2.1 2020-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/core/lwip_pbuf.c
 6.2.1 2020-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/core/lwip_tcp_in.c
 6.2.1 2020-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/lwip/dns.h
-6.2.1 2020-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/lwip/lwip_errno.h
 6.2.1 2020-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/lwip/netif.h
 6.2.1 2020-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/lwip/opt.h
 6.2.1 2020-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/netif/etharp.h
@@ -1359,7 +1278,6 @@ rev165 2019-02-14 =5.11.2
 6.2.1 2020-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.9.4/features/frameworks/unity/source/unity.c
 6.2.1 2020-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.11.0/features/frameworks/unity/unity/unity.h
 6.2.1 2020-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.0.0/features/frameworks/unity/unity/unity_internals.h
-6.3.0 2020-09-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/include/lwipstack/lwipopts.h
 6.3.0 2020-09-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip-sys/lwip_tcp_isn.c
 6.3.0 2020-09-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/api/lwip_api_lib.c
 6.3.0 2020-09-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/api/lwip_api_msg.c
@@ -1378,7 +1296,6 @@ rev165 2019-02-14 =5.11.2
 6.3.0 2020-09-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/core/lwip_pbuf.c
 6.3.0 2020-09-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/core/lwip_tcp_in.c
 6.3.0 2020-09-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/lwip/dns.h
-6.3.0 2020-09-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/lwip/lwip_errno.h
 6.3.0 2020-09-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/lwip/netif.h
 6.3.0 2020-09-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/lwip/opt.h
 6.3.0 2020-09-14 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/netif/etharp.h
@@ -1392,7 +1309,6 @@ rev165 2019-02-14 =5.11.2
 6.6.0 2020-12-11 =6.3.0
 6.7.0 2021-01-25 =6.3.0
 6.8.0 2021-02-16 =6.3.0
-6.9.0 2021-03-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.9.0/connectivity/lwipstack/include/lwipstack/lwipopts.h
 6.9.0 2021-03-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip-sys/lwip_tcp_isn.c
 6.9.0 2021-03-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/api/lwip_api_lib.c
 6.9.0 2021-03-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/api/lwip_api_msg.c
@@ -1411,7 +1327,6 @@ rev165 2019-02-14 =5.11.2
 6.9.0 2021-03-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/core/lwip_pbuf.c
 6.9.0 2021-03-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/core/lwip_tcp_in.c
 6.9.0 2021-03-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.9.0/connectivity/lwipstack/lwip/src/include/lwip/dns.h
-6.9.0 2021-03-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/lwip/lwip_errno.h
 6.9.0 2021-03-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/lwip/netif.h
 6.9.0 2021-03-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/lwip/opt.h
 6.9.0 2021-03-15 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/netif/etharp.h
@@ -1425,8 +1340,6 @@ rev165 2019-02-14 =5.11.2
 6.12.0 2021-06-18 =6.9.0
 6.13.0 2021-07-14 =6.9.0
 6.14.0 2021-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.14.0/cmsis/CMSIS_5/CMSIS/TARGET_CORTEX_A/Include/cmsis_armclang.h
-6.14.0 2021-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.14.0/cmsis/tests/UNITTESTS/doubles/cmsis_compiler.h
-6.14.0 2021-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.9.0/connectivity/lwipstack/include/lwipstack/lwipopts.h
 6.14.0 2021-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip-sys/lwip_tcp_isn.c
 6.14.0 2021-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/api/lwip_api_lib.c
 6.14.0 2021-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/api/lwip_api_msg.c
@@ -1445,7 +1358,6 @@ rev165 2019-02-14 =5.11.2
 6.14.0 2021-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/core/lwip_pbuf.c
 6.14.0 2021-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/core/lwip_tcp_in.c
 6.14.0 2021-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.9.0/connectivity/lwipstack/lwip/src/include/lwip/dns.h
-6.14.0 2021-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/lwip/lwip_errno.h
 6.14.0 2021-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/lwip/netif.h
 6.14.0 2021-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/lwip/opt.h
 6.14.0 2021-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/netif/etharp.h
@@ -1454,8 +1366,6 @@ rev165 2019-02-14 =5.11.2
 6.14.0 2021-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.11.0/features/frameworks/unity/unity/unity.h
 6.14.0 2021-08-18 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.0.0/features/frameworks/unity/unity/unity_internals.h
 6.15.0 2021-09-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.14.0/cmsis/CMSIS_5/CMSIS/TARGET_CORTEX_A/Include/cmsis_armclang.h
-6.15.0 2021-09-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.14.0/cmsis/tests/UNITTESTS/doubles/cmsis_compiler.h
-6.15.0 2021-09-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.15.0/connectivity/lwipstack/include/lwipstack/lwipopts.h
 6.15.0 2021-09-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip-sys/lwip_tcp_isn.c
 6.15.0 2021-09-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/api/lwip_api_lib.c
 6.15.0 2021-09-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/api/lwip_api_msg.c
@@ -1474,12 +1384,10 @@ rev165 2019-02-14 =5.11.2
 6.15.0 2021-09-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/core/lwip_pbuf.c
 6.15.0 2021-09-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/core/lwip_tcp_in.c
 6.15.0 2021-09-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.9.0/connectivity/lwipstack/lwip/src/include/lwip/dns.h
-6.15.0 2021-09-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/lwip/lwip_errno.h
 6.15.0 2021-09-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/lwip/netif.h
 6.15.0 2021-09-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/lwip/opt.h
 6.15.0 2021-09-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/netif/etharp.h
 6.15.0 2021-09-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/netif/lwip_ethernet.c
-6.15.0 2021-09-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.15.0/connectivity/lwipstack/lwip/test/unit/lwipopts.h
 6.15.0 2021-09-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.9.4/features/frameworks/unity/source/unity.c
 6.15.0 2021-09-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.11.0/features/frameworks/unity/unity/unity.h
 6.15.0 2021-09-17 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.0.0/features/frameworks/unity/unity/unity_internals.h
@@ -1488,8 +1396,6 @@ rev165 2019-02-14 =5.11.2
 5.15.9 2022-05-09 =5.15.2
 6.16.0 2022-06-14 =6.15.0
 6.17.0 2023-02-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.14.0/cmsis/CMSIS_5/CMSIS/TARGET_CORTEX_A/Include/cmsis_armclang.h
-6.17.0 2023-02-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.14.0/cmsis/tests/UNITTESTS/doubles/cmsis_compiler.h
-6.17.0 2023-02-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.15.0/connectivity/lwipstack/include/lwipstack/lwipopts.h
 6.17.0 2023-02-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip-sys/lwip_tcp_isn.c
 6.17.0 2023-02-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/api/lwip_api_lib.c
 6.17.0 2023-02-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/api/lwip_api_msg.c
@@ -1509,12 +1415,10 @@ rev165 2019-02-14 =5.11.2
 6.17.0 2023-02-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/core/lwip_pbuf.c
 6.17.0 2023-02-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/core/lwip_tcp_in.c
 6.17.0 2023-02-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.9.0/connectivity/lwipstack/lwip/src/include/lwip/dns.h
-6.17.0 2023-02-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/lwip/lwip_errno.h
 6.17.0 2023-02-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/lwip/netif.h
 6.17.0 2023-02-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/lwip/opt.h
 6.17.0 2023-02-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/include/netif/etharp.h
 6.17.0 2023-02-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.2.1/connectivity/lwipstack/lwip/src/netif/lwip_ethernet.c
-6.17.0 2023-02-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.15.0/connectivity/lwipstack/lwip/test/unit/lwipopts.h
 6.17.0 2023-02-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.9.4/features/frameworks/unity/source/unity.c
 6.17.0 2023-02-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-5.11.0/features/frameworks/unity/unity/unity.h
 6.17.0 2023-02-23 https://raw.githubusercontent.com/ARMmbed/mbed-os/mbed-os-6.0.0/features/frameworks/unity/unity/unity_internals.h
