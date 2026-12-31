@@ -69,11 +69,20 @@ void test_units() {
     check(same_code("#define F() asm(\"nop\\n\\t\" \"isb\")\n", "#define F() asm(\"nop \\n\" \"isb\")\n"), "a tab written as \\t");
     check(!same_code("asm(\"mov r0, r1\");", "asm(\"mov r0, r10\");"), "an edit in assembly");
     check(!same_code("asm(\"mov\" \"r0\");", "asm(\"mov \" \"r0\");"), "a missing blank in assembly");
+    check(same_code("asm(\"ldr r0, [r1]\t\t\t\\n\\t\");", "asm(\"ldr r0, [r1]\t\"\n    \"\t\t\\n\\t\");"), "blanks in assembly cut in two");
+    check(same_code("asm(\"ldr r0  \\n\");", "asm(\"ldr r0  \"\n    \"\\n\");"), "a cut before the end of a line in assembly");
+    check(same_code("asm(\"mov   r0\");", "asm(\"mov \" \"  r0\");"), "blanks on both sides of a cut in assembly");
     check(!same_code("asm(\"nop\"); puts(\"a  b\");", "asm(\"nop\"); puts(\"a b\");"), "blanks in strings");
     // Formatters cut long strings in two, which means the same to a compiler.
     check(same_code("puts(\"one two\");", "puts(\n    \"one \" // half\n    \"two\");"), "a string in two parts");
     check(same_code("#define A \"one\" B \"two\"\n", "#define A \"o\" \"ne\" \\\n B \"two\"\n"), "strings in a macro");
     check(!same_code("puts(\"one\" \"two\");", "puts(\"one two\");"), "a blank between two parts");
+    check(same_code("s = \"$Id: a.c,v 1.2 2001/02/03 joe Exp $ x\";", "s = \"$Id: a.c,v 1.2 \"\n    \"2001/02/03 joe Exp $ x\";"), "a filled-in keyword in two parts");
+    check(!same_code("s = \"$HOME: a $\";", "s = \"$HOME: \" \"b $\";"), "other words between dollar signs in two parts");
+    check(same_code("puts(L\"one two\", u8\"a\");", "puts(L\"one \"\n    L\"two\", u8\"a\");"), "a wide string in two parts");
+    check(!same_code("puts(\"one\" L\"two\");", "puts(\"onetwo\");"), "a wide string after another one");
+    check(!same_code("#define A L\"x\"\nL\"y\";", "#define A L\"xy\"\n"), "a wide string after a macro that ends with one");
+    check(!same_code("puts(L\"\\x1\" L\"2\");", "puts(L\"\\x12\");"), "an escape sequence in a wide string");
     check(!same_code("puts(\"\\x1\" \"\" \"2\");", "puts(\"\\x12\");"), "an escape sequence before an empty part");
     check(!same_code("puts(\"a\" \"\\x1\" \"2\");", "puts(\"a\\x12\");"), "an escape sequence in the second part");
     check(!same_code("f(\"a\", \"b\");", "f(\"ab\");"), "two strings are not one");
@@ -110,6 +119,10 @@ void test_long_files() {
     quick(open, "raw strings without a bracket");
     for (int i = 0; i < 1 << 20; ++i) name += " +";
     quick(name, "a macro with a long name");
+    std::string ids = "s =", wide = "s =";
+    for (int i = 0; i < 300000; ++i) ids += " \"$Id: \" \"a $\"", wide += " L\"x\" L\"a\"";
+    quick(ids + ";", "many keywords in a long string");
+    quick(wide + ";", "a long wide string");
 }
 
 void test_diff() {
