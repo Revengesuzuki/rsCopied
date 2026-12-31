@@ -86,7 +86,7 @@ The step fails if a copy was changed, marks the first edit in every changed file
 48923734dbcad374 thirdparty/zlib/inflate.c
 ```
 
-The first part is a hash of the code. If someone edits `inflate.c` again, it no longer fits and the file is reported again. Notes that start with `#` are yours; running `--accept` once more keeps them.
+The first part is a hash of the code. If someone edits `inflate.c` again, it no longer fits and the file is reported again. Notes that start with `#` are yours; running `--accept` once more keeps them. This list is the only file that rsCopied writes in your project. If it is stopped in the middle, the old list is still whole, and `rscopied.accept.new` may be left over. Delete that before the next `--accept`.
 
 ## Options
 
@@ -143,7 +143,7 @@ Links in the folder are not followed.
 
 Your own edits are not found in a file that was made from an `.in` file or by a generator or that holds build settings, such as `jconfig.h`, nor in one that is too old or too new to compare. Such files do not fail the check. In GitHub Actions the second kind gets a warning.
 
-A changed file that has fewer than ten telling statements in common with a library is only reported next to another file of that library. A class of six lines looks the same everywhere.
+A changed file that has fewer than ten telling statements in common with a library is only reported next to another file of that library. A class of six lines or a table of numbers looks the same everywhere.
 
 The library data is as old as the release it came with. Of later versions rsCopied only knows what the copy itself says.
 

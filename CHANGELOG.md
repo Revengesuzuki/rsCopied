@@ -2,8 +2,12 @@
 
 The numbers behind the entries are in [docs/NOTES.md](docs/NOTES.md).
 
-## 1.0.11
+## 1.0.11 (31 December 2026)
 
+- Big files that hold next to nothing do not fill the memory any more. An edited `inflate.c` with 120 MB of line ends behind it took 4.5 GB.
+- The last letter of an edited line is shown if it is not an English one.
+- A folder that is too deep to open is "not checked" once and not once for each folder in it.
+- A checksum file such as OpenSSH's `crc32.c` is not called a changed RetroArch any more because both have the usual table, and Justin Fletcher's `ioapi_mem.c` not a changed minizip-ng.
 - Three more things that formatters do are no edits: cutting a string of assembly between two blanks, a wide string such as `L"..."`, or a keyword such as `$Id: ... $` in two. A file with such a string in `rscopied.accept` has to be accepted again.
 
 ## 1.0.10 (31 December 2026)
