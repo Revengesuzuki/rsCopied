@@ -2,6 +2,10 @@
 
 The numbers behind the entries are in [docs/NOTES.md](docs/NOTES.md).
 
+## Not released yet
+
+- The action leaves nothing in the home folder. `gh` had put a folder for its own notes there on Linux.
+
 ## 1.0.11 (31 December 2026)
 
 - Big files that hold next to nothing do not fill the memory any more. An edited `inflate.c` with 120 MB of line ends behind it took 4.5 GB.
