@@ -17,6 +17,7 @@
 
 #include "data.hpp"
 #include "diff.hpp"
+#include "merge.hpp"
 #include "units.hpp"
 
 #ifdef _WIN32
@@ -273,6 +274,114 @@ fs::path project(const std::string& name) { return work / "projects" / name; }
 
 Result scan(const fs::path& project, const std::string& more = "") {
     return run(q(program) + " --data " + q(work / "tiny.dat") + " " + more + " " + q(project));
+}
+
+std::string joined(const std::vector<std::string>& lines) {
+    std::string s;
+    for (const std::string& l : lines) s += l + "\n";
+    return s;
+}
+
+// The same result as "git merge-file", conflict marks included.
+void test_merge() {
+    std::mt19937 rng(20261231);
+    int next = 0, clean = 0, marked = 0;
+    auto fresh = [&] { return rng() % 9 == 0 ? std::string("}") : "line " + std::to_string(next++) + ";"; };
+    auto edited = [&](const std::vector<std::string>& from, unsigned rare) {
+        std::vector<std::string> to;
+        for (const std::string& l : from) {
+            const unsigned what = rng() % rare;
+            if (what == 0) continue;
+            if (what == 1) to.push_back(fresh());
+            else to.push_back(l);
+            if (what == 2) to.push_back(fresh());
+        }
+        return to;
+    };
+    for (int round = 0; round < 150; ++round) {
+        std::vector<std::string> base, mine, theirs;
+        for (unsigned i = rng() % 60 + 1; i > 0; --i) base.push_back("line " + std::to_string(next++) + ";");
+        mine = edited(base, 40);
+        theirs = edited(base, 25);
+        // Sometimes both have the same change.
+        if (round % 3 == 0 && !mine.empty() && !theirs.empty() && !base.empty()) {
+            const std::string both = "both " + std::to_string(next++) + ";";
+            for (auto* v : {&mine, &theirs})
+                if (auto at = std::find(v->begin(), v->end(), base[base.size() / 2]); at != v->end()) *at = both;
+        }
+        write(work / "merge/base", joined(base));
+        write(work / "merge/mine", joined(mine));
+        write(work / "merge/theirs", joined(theirs));
+        // Into a file, because Windows changes the line ends of what a program prints.
+        Result r = run("git merge-file -q -L yours -L base -L 2.0 " + q(work / "merge/mine") + " " + q(work / "merge/base") + " " + q(work / "merge/theirs"));
+        Merged m = merge_lines(joined(base), joined(mine), joined(theirs), "yours", "2.0");
+        const int conflicts = static_cast<int>(std::count_if(m.parts.begin(), m.parts.end(), [](const MergePart& p) { return p.kind == MergePart::conflict; }));
+        if (m.text != read(work / "merge/mine")) std::cerr << "BASE\n" << joined(base) << "MINE\n" << joined(mine) << "THEIRS\n" << joined(theirs) << "GIT\n" << read(work / "merge/mine") << "WE\n" << m.text;
+        check(m.text == read(work / "merge/mine"), "a merge as git does it, round " + std::to_string(round));
+        check(conflicts == r.code, "as many conflicts as git counts, round " + std::to_string(round));
+        ++(conflicts ? marked : clean);
+    }
+    check(clean > 20 && marked > 20, "merges of both kinds were tried: " + std::to_string(clean) + " and " + std::to_string(marked));
+
+    const std::string base = "a;\nb;\nc;\nd;\ne;\nf;\ng;\n";
+    auto with = [&](const std::string& from, const std::string& to) {
+        std::string s = base;
+        replace(s, from, to);
+        return s;
+    };
+    Merged m = merge_lines(base, with("b;", "B;"), with("f;", "F;"), "yours", "2.0");
+    check(m.text == "a;\nB;\nc;\nd;\ne;\nF;\ng;\n" && m.parts.size() == 1 && m.parts[0].kind == MergePart::carried && m.parts[0].line == 2 && m.parts[0].mine == 2,
+          "an edit is carried over");
+    m = merge_lines(base, with("b;", "B;"), with("b;", "B;"), "yours", "2.0");
+    check(m.text == with("b;", "B;") && m.parts.size() == 1 && m.parts[0].kind == MergePart::theirs_too, "upstream has the edit too");
+    m = merge_lines(base, with("b;\n", ""), base, "yours", "2.0");
+    check(m.text == with("b;\n", "") && m.parts.size() == 1 && m.parts[0].line == 2, "a line taken out");
+    m = merge_lines(base, with("b;", "my_own_line_here;"), "my_own_line_here;\n" + base, "yours", "2.0");
+    check(m.parts.size() == 1 && m.parts[0].twice, "an edit that upstream has in another place");
+
+    // Line ends are those of the project, and none is made up.
+    std::string dos;
+    for (char c : with("b;", "B;")) dos += c == '\n' ? "\r\n" : std::string(1, c);
+    m = merge_lines(base, dos, with("f;", "F;"), "yours", "2.0");
+    check(m.text == "a;\r\nB;\r\nc;\r\nd;\r\ne;\r\nF;\r\ng;\r\n" && m.parts.size() == 1, "line ends of Windows in the project");
+    m = merge_lines(dos, base, dos, "yours", "2.0");
+    check(m.text == base && m.parts.size() == 1, "line ends of Windows in the releases");
+    m = merge_lines(base, with("b;", "B;"), "a;\nb;\nc;\nd;\ne;\nf;\ng;", "yours", "2.0");
+    check(m.text == "a;\nB;\nc;\nd;\ne;\nf;\ng;", "no line end at the end");
+    m = merge_lines(base, with("g;\n", "G;"), with("g;", "H;"), "yours", "2.0");
+    check(m.text == "a;\nb;\nc;\nd;\ne;\nf;\n<<<<<<< yours\nG;\n=======\nH;\n>>>>>>> 2.0\n", "a conflict in a last line without an end: " + m.text);
+
+    // In code, what a formatter does to the blanks is no edit.
+    const std::string plain = "int f(int a) {\n    return a+1; // one\n}\n#define A (x)\nputs(\"a  b\");\n";
+    auto formatted = [&](const std::string& from, const std::string& to) {
+        std::string s = "int f( int a ) {\n\treturn a + 1; // one\n}\n#define A   (x)\nputs( \"a  b\" );\n";
+        if (!from.empty()) replace(s, from, to);
+        return s;
+    };
+    const std::string braces = "int f(int a)\n{\n    if (a)\n    {\n        g(a);\n    }\n    return 7;\n}\n";
+    std::string moved = "int f(int a) {\n    if (a) {\n        g(a);\n    }\n    return 8;\n}\n", newer = braces;
+    replace(newer, "g(a)", "h(a)");
+    m = merge_lines(braces, moved, newer, "yours", "2.0", true);
+    check(m.text == "int f(int a)\n{\n    if (a)\n    {\n        h(a);\n    }\n    return 8;\n}\n" && m.parts.size() == 1 && m.parts[0].mine == 5 && m.parts[0].line == 7,
+          "brackets on other lines are no edit: " + m.text);
+    std::string later = plain;
+    replace(later, "a+1", "a+2");
+    m = merge_lines(plain, formatted("", ""), later, "yours", "2.0", true);
+    check(m.text == later && m.parts.empty() && m.layout == 4, "blanks in code are no edit: " + m.text);
+    check(merge_lines(plain, formatted("", ""), later, "yours", "2.0").parts.size() > 1, "elsewhere they are");
+    m = merge_lines(plain, formatted("a  b", "a b"), later, "yours", "2.0", true);
+    check(m.parts.size() == 1 && m.text.find("a b") != std::string::npos, "blanks in a string are");
+    m = merge_lines(plain, formatted("A   (x)", "A(x)"), later, "yours", "2.0", true);
+    check(m.parts.size() == 1 && m.text.find("A(x)") != std::string::npos, "blanks after the name of a macro are");
+    m = merge_lines("s = \"a\\\n  b c\";\nint x;\n", "s = \"a\\\n b c\";\nint x;\n", "s = \"a\\\n  b c\";\nint y;\n", "yours", "2.0", true);
+    check(m.text == "s = \"a\\\n b c\";\nint y;\n" || m.parts.size() == 1, "blanks in a string over two lines: " + m.text);
+
+    for (std::string t : {"", "\n", "\r", "\r\n", "\n\r", "a", "a\r"}) {
+        check(merge_lines(t, t, t, "a", "b").text == t, "nothing to merge");
+        merge_lines(t, t, base, "a", "b");
+        merge_lines(t, base, dos, "a", "b");
+        merge_lines(base, dos, t, "a", "b");
+    }
 }
 
 void test_copies() {
@@ -843,6 +952,262 @@ std::string recipe(const std::string& name, const fs::path& dir) {
 // Files of other projects that were once called changed copies. The recipes keep that from happening.
 // Whatever somebody puts into the folder, only rscopied.accept is written and the
 // scan comes to an end. Uses the data of test_copies().
+// Everything in a folder: names, contents and times.
+std::string state_of(const fs::path& root) {
+    std::vector<std::string> all;
+    for (const auto& e : fs::recursive_directory_iterator(root)) {
+        std::string s = e.path().generic_string();
+        const fs::file_status st = e.symlink_status();
+        if (fs::is_symlink(st)) s += " -> " + fs::read_symlink(e.path()).generic_string();
+        else if (fs::is_regular_file(st)) s += " " + std::to_string(static_cast<long long>(e.last_write_time().time_since_epoch().count())) + " " + read(e.path());
+        all.push_back(s + " " + std::to_string(static_cast<int>(st.permissions())));
+    }
+    std::sort(all.begin(), all.end());
+    return joined(all);
+}
+
+// Edits are carried over to a later release.
+void test_carry() {
+    const fs::path at = work / "carry", v10 = at / "tiny-1.0", v11 = at / "tiny-1.1", v12 = at / "tiny-1.2", app = at / "app", lib = app / "lib/tiny", out = at / "out";
+    fs::create_directories(at);
+    for (const char* v : {"1.0", "1.1", "1.2"}) {
+        Result r = run("git -c core.autocrlf=false -c advice.detachedHead=false clone -q -b v" + std::string(v) + " " + q(work / "upstream") + " " + q(at / ("tiny-" + std::string(v))));
+        if (r.code != 0) throw std::runtime_error("git clone: " + r.out);
+    }
+    const std::string guide = "How to build it\n\nRun make.\nThen run make install.\nThat is all there is.\n";
+    write(v11 / "guide.txt", guide);
+    write(v12 / "guide.txt", "How to build tiny\n\nRun make.\nThen run make install.\nThat is all there is.\n");
+    auto carry = [&](const fs::path& from, const fs::path& to, const fs::path& folder, const std::string& more = "") {
+        return run(q(program) + " --data " + q(work / "tiny.dat") + " --old " + q(from) + " --new " + q(to) + " --out " + q(out) + " " + more + " " + q(folder));
+    };
+    auto reset = [&] {
+        fs::remove_all(app);
+        fs::remove_all(out);
+        for (const char* f : {"core.c", "extra.c", "tiny.h", "lock.h", "guide.txt"}) write(lib / f, read(v11 / f));
+        write(lib / "ours.txt", "ours\n");
+        write(app / "main.c", "int main(void) { return 0; }\n");
+    };
+    auto edit = [&](const fs::path& f, const std::string& from, const std::string& to) {
+        std::string s = read(f);
+        replace(s, from, to);
+        write(f, s);
+    };
+
+    reset();
+    edit(lib / "core.c", "value * 344", "value * 345");
+    edit(lib / "guide.txt", "Then run", "Never run");
+    std::string before = state_of(at);
+    Result r = carry(v11, v12, app);
+    std::string want = read(v12 / "core.c");
+    replace(want, "value * 344", "value * 345");
+    check(r.code == 0 && read(out / "lib/tiny/core.c") == want, "an edit in the new release: " + r.out);
+    check(read(out / "lib/tiny/tiny.h") == read(v12 / "tiny.h") && read(out / "lib/tiny/extra.c") == read(v12 / "extra.c"), "files without edits are those of the new release");
+    check(read(out / "lib/tiny/guide.txt") == "How to build tiny\n\nRun make.\nNever run make install.\nThat is all there is.\n", "a file that is no C is merged too: " + r.out);
+    check(!fs::exists(out / "lib/tiny/ours.txt") && !fs::exists(out / "main.c") && r.has("ours.txt"), "files of the project are named and not written: " + r.out);
+    check(r.has("lib/tiny: tiny 1.1") && r.has("1.2") && r.has("345") && r.has("no conflict"), "the report: " + r.out);
+    check(!fs::exists(at / "out.part"), "nothing else is left");
+    // The edit is all that is left to see afterwards.
+    Result again = scan(out);
+    check(again.code == 1 && again.has("tiny 1.2") && again.has("1 changed file"), "the result is 1.2 with one edit: " + again.out);
+    fs::remove_all(out);
+    check(state_of(at) == before, "the three folders are left alone");
+
+    // Both sides changed the same line, or made the same change.
+    reset();
+    edit(lib / "core.c", "return total_10 + 10;", "return total_10 + 11;");
+    edit(lib / "core.c", "return total_11 + 11;", "return total_11 + 21;");
+    r = carry(v11, v12, app);
+    std::string got = read(out / "lib/tiny/core.c");
+    check(r.code == 1 && got.find("<<<<<<< yours\n    return total_10 + 11;\n=======\n    return total_10 + 20;\n>>>>>>> 1.2\n") != std::string::npos, "conflict marks: " + r.out);
+    check(r.has("1 conflict") && r.has("1.2 has it too"), "both are named: " + r.out);
+
+    // The folder may be the library's own.
+    reset();
+    edit(lib / "core.c", "value * 344", "value * 345");
+    r = carry(v11, v12, lib);
+    check(r.code == 0 && read(out / "core.c") == want, "the library's own folder: " + r.out);
+
+    // Line ends of the project.
+    reset();
+    auto dos = [](const std::string& s) {
+        std::string t;
+        for (char c : s) t += c == '\n' ? "\r\n" : std::string(1, c);
+        return t;
+    };
+    edit(lib / "core.c", "value * 344", "value * 345");
+    for (const char* f : {"core.c", "extra.c"}) write(lib / f, dos(read(lib / f)));
+    r = carry(v11, v12, app);
+    check(r.code == 0 && read(out / "lib/tiny/core.c") == dos(want) && read(out / "lib/tiny/extra.c") == dos(read(v12 / "extra.c")), "line ends stay: " + r.out);
+
+    // The wrong old release.
+    reset();
+    edit(lib / "core.c", "value * 344", "value * 345");
+    r = carry(v10, v12, app);
+    check(r.code == 2 && r.has("tiny 1.1") && r.has("1.0") && !fs::exists(out) && !fs::exists(at / "out.part"), "the old folder is another release: " + r.out);
+    edit(v11 / "extra.c", "value * 48", "value * 49");
+    r = carry(v11, v12, app);
+    check(r.code == 2 && r.has("extra.c") && !fs::exists(out), "the old folder has edits: " + r.out);
+    edit(v11 / "extra.c", "value * 49", "value * 48");
+    r = carry(v12, v12, app);
+    check(r.code == 2 && !fs::exists(out), "nothing to do: " + r.out);
+    r = carry(lib, v12, app);
+    check(r.code == 2, "a changed copy is no release: " + r.out);
+    r = carry(v11, app / "nowhere", app);
+    check(r.code == 2, "no new release: " + r.out);
+
+    // An edited file that comes from another release than the rest: what upstream fixed
+    // in between must not look like an edit.
+    reset();
+    write(lib / "core.c", read(v10 / "old/core.c"));
+    edit(lib / "core.c", "value * 344", "value * 345");
+    r = carry(v11, v12, app);
+    check(r.code == 1 && r.has("core.c") && r.has("1.0") && !fs::exists(out / "lib/tiny/core.c"), "a file from another release is not merged: " + r.out);
+    reset();
+    write(lib / "core.c", read(v10 / "old/core.c"));
+    r = carry(v11, v12, app);
+    check(r.code == 0 && read(out / "lib/tiny/core.c") == read(v12 / "core.c"), "without edits it is taken from the new one: " + r.out);
+    // The same with so much of the project's own code that it only holds the library's.
+    reset();
+    write(lib / "core.c", read(v10 / "old/core.c") + code("mine", 8));
+    r = carry(v11, v12, app);
+    check(r.code == 1 && r.has("comes from 1.0") && !fs::exists(out / "lib/tiny/core.c"), "a file with much more in it, from another release: " + r.out);
+    reset();
+    write(lib / "core.c", read(v11 / "core.c") + code("mine", 8));
+    r = carry(v11, v12, app);
+    check(r.code == 0 && read(out / "lib/tiny/core.c") == read(v12 / "core.c") + code("mine", 8), "a file with much more in it: " + r.out);
+
+    // Going back is possible, but said.
+    reset();
+    for (const char* f : {"core.c", "extra.c", "tiny.h"}) write(lib / f, read(v12 / f));
+    r = carry(v12, v11, app);
+    check(r.code == 0 && r.has("1.1 is older than 1.2"), "to an older release: " + r.out);
+
+    // Nothing left that could be written.
+    fs::remove_all(app);
+    fs::remove_all(out);
+    write(app / "core.c", read(v11 / "core.c"));
+    edit(app / "core.c", "value * 344", "value * 345");
+    const std::string kept = read(v12 / "core.c");
+    write(v12 / "core.c", kept + std::string(1, '\0'));
+    r = carry(v11, v12, app);
+    check(r.code == 2 && r.has("nothing was written") && !fs::exists(out), "nothing to write: " + r.out);
+    write(app / "extra.c", read(v11 / "extra.c"));
+    r = carry(v11, v12, app);
+    check(r.code == 1 && r.has("1 file written") && r.has("1 file left to you"), "files that are not written do not count: " + r.out);
+    write(v12 / "core.c", kept);
+
+    // Files that upstream took out, moved or added.
+    const fs::path later = at / "tiny-later";
+    fs::copy(v12, later, fs::copy_options::recursive);
+    fs::remove(later / "lock.h");
+    fs::create_directories(later / "src");
+    fs::rename(later / "extra.c", later / "src/extra.c");
+    fs::rename(later / "guide.txt", later / "src/unrelated.txt");
+    write(later / "brand_new.c", code("brand", 9));
+    reset();
+    edit(lib / "extra.c", "value * 48", "value * 49");
+    r = carry(v11, later, app);
+    std::string moved = read(v12 / "extra.c");
+    replace(moved, "value * 48", "value * 49");
+    check(r.code == 0 && r.has("lock.h") && !fs::exists(out / "lib/tiny/lock.h"), "a file that is gone: " + r.out);
+    check(read(out / "lib/tiny/extra.c") == moved && r.has("src/extra.c"), "a file that upstream has moved: " + r.out);
+    check(r.has("brand_new.c") && !fs::exists(out / "lib/tiny/brand_new.c"), "a file that is new: " + r.out);
+    fs::remove_all(out);
+    edit(lib / "lock.h", "held_.unlock();", "held_.unlock_now();");
+    r = carry(v11, later, app);
+    check(r.code == 1 && r.has("lock.h"), "a file that is gone and had an edit: " + r.out);
+
+    // Where the result may go.
+    reset();
+    write(out / "mine", "mine\n");
+    before = state_of(at);
+    check(carry(v11, v12, app).code == 2 && state_of(at) == before, "a folder that is there already");
+    fs::remove_all(out);
+    write(out, "mine\n");
+    check(carry(v11, v12, app).code == 2 && read(out) == "mine\n", "a file in its place");
+    fs::remove(out);
+    write(at / "out.part/mine", "mine\n");
+    check(carry(v11, v12, app).code == 2 && read(at / "out.part/mine") == "mine\n" && !fs::exists(out), "something in the way");
+    fs::remove_all(at / "out.part");
+    before = state_of(at);
+    for (const fs::path& to : {app / "out", lib / "out", v11 / "out", v12 / "out", app / "lib/../out", at / "missing/out"}) {
+        r = run(q(program) + " --data " + q(work / "tiny.dat") + " --old " + q(v11) + " --new " + q(v12) + " --out " + q(to) + " " + q(app));
+        check(r.code == 2 && state_of(at) == before, "not into " + to.string() + ": " + r.out);
+    }
+    for (const char* some : {"--old x", "--new x", "--out x", "--old x --new y", "--old x --new y --out z --json", "--old x --new y --out z --accept"})
+        check(scan(app, some).code == 2, some);
+    check(state_of(at) == before, "options that do not fit write nothing");
+
+    // Two copies, or none.
+    write(app / "second/core.c", read(v11 / "core.c"));
+    r = carry(v11, v12, app);
+    check(r.code == 2 && r.has("lib/tiny") && r.has("second") && !fs::exists(out), "two copies: " + r.out);
+    // The one in the given folder is meant if there is one, even with another inside.
+    write(lib / "more/core.c", read(v11 / "core.c"));
+    r = carry(v11, v12, lib);
+    check(r.code == 0 && r.has("more: another copy") && fs::exists(out / "core.c") && !fs::exists(out / "more"), "a copy inside another: " + r.out);
+    // Headers in one folder and code in another are one copy.
+    reset();
+    fs::create_directories(app / "include/deep");
+    fs::rename(lib / "extra.c", app / "include/deep/extra.c");
+    edit(app / "include/deep/extra.c", "value * 48", "value * 49");
+    r = carry(v11, v12, app);
+    check(r.code == 0 && fs::exists(out / "lib/tiny/core.c") && read(out / "include/deep/extra.c").find("value * 49") != std::string::npos, "one copy in two folders: " + r.out);
+    fs::remove_all(out);
+    fs::remove_all(app);
+    write(app / "main.c", "int main(void) { return 0; }\n");
+    r = carry(v11, v12, app);
+    check(r.code == 2 && !fs::exists(out), "no copy: " + r.out);
+
+    // Links lead out of the folders, for reading and for writing.
+    reset();
+    edit(lib / "core.c", "value * 344", "value * 345");
+    const fs::path secret = work / "secret";
+    write(secret / "guide.txt", guide);
+    write(secret / "deep/guide.txt", guide);
+    std::error_code ec;
+    fs::remove(lib / "guide.txt");
+    fs::create_symlink(secret / "guide.txt", lib / "guide.txt", ec);
+    if (!ec) {
+        fs::create_directory_symlink(secret, lib / "deep", ec);
+        before = state_of(at) + state_of(secret);
+        r = carry(v11, v12, app);
+        check(r.code == 0 && !fs::exists(out / "lib/tiny/guide.txt") && !fs::exists(out / "lib/tiny/deep"), "links in the project are not followed: " + r.out);
+        fs::remove_all(out);
+        reset();
+        fs::rename(v12 / "guide.txt", at / "guide.kept");
+        fs::create_symlink(secret / "guide.txt", v12 / "guide.txt");
+        r = carry(v11, v12, app);
+        check(!fs::exists(out / "lib/tiny/guide.txt"), "links in the new release are not followed: " + r.out);
+        fs::remove(v12 / "guide.txt");
+        fs::rename(at / "guide.kept", v12 / "guide.txt");
+        fs::remove_all(out);
+        // Not into the project through a link either.
+        fs::create_directory_symlink(app, at / "side");
+        before = state_of(app);
+        r = run(q(program) + " --data " + q(work / "tiny.dat") + " --old " + q(v11) + " --new " + q(v12) + " --out " + q(at / "side/out") + " " + q(app));
+        check(r.code == 2 && state_of(app) == before, "a link into the project: " + r.out);
+        fs::remove(at / "side");
+        fs::create_symlink(secret / "nothing", out);
+        r = carry(v11, v12, app);
+        check(r.code == 2 && !fs::exists(secret / "nothing"), "a link in place of the result: " + r.out);
+        fs::remove(out);
+    }
+
+    // A file that is no text cannot be merged. One without edits is taken over.
+    reset();
+    const std::string zero(1, '\0');
+    for (const fs::path& d : {v11, v12, lib}) write(d / "logo.bin", "logo" + zero + (d == v12 ? "2" : "1"));
+    r = carry(v11, v12, app);
+    check(r.code == 0 && read(out / "lib/tiny/logo.bin") == "logo" + zero + "2", "a file that is no text: " + r.out);
+    fs::remove_all(out);
+    write(lib / "logo.bin", "logo" + zero + "1!");
+    r = carry(v11, v12, app);
+    check(r.code == 1 && r.has("logo.bin") && !fs::exists(out / "lib/tiny/logo.bin"), "an edited file that is no text: " + r.out);
+    fs::remove(v11 / "logo.bin");
+    fs::remove(v12 / "logo.bin");
+}
+
 void test_hostile() {
     const std::string edited = read(project("edit") / "core.c");
     std::error_code ec;
@@ -883,6 +1248,13 @@ void test_hostile() {
     write(link, "0123456789abcdef a.c\r::error::b\n");
     r = scan(project("link"), "--github");
     check(r.has("no longer covers a.c?::error::b"), "names from the accept file are cleaned: " + r.out);
+
+#ifndef _WIN32
+    // Nor may the name of a folder.
+    write(project("command") / "::error::x/core.c", edited);
+    r = scan(project("command"));
+    check(r.code == 1 && r.out.compare(0, 2, "::") != 0 && r.has("./::error::x: tiny") && !r.has("\n  ::"), "a folder that looks like a command: " + r.out);
+#endif
 
     // The list would not find this name again.
     write(project("blank") / " core.c", edited);
@@ -1083,7 +1455,9 @@ int main(int argc, char** argv) try {
     test_long_files();
     test_diff();
     test_versions();
+    test_merge();
     test_copies();
+    test_carry();
     test_hostile();
     test_recipes();
     if (failures) {

@@ -1,11 +1,11 @@
 # Working notes
 
-State on 31 December 2026. 1.0.12 is released. Findings in other people's projects are left out on purpose: they are not written down in this repository.
+State on 31 December 2026. 2.0.0 takes edits along to a later release. Findings in other people's projects are left out on purpose: they are not written down in this repository.
 
 ## Where things stand
 
 - 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 to 1.0.9 fix its data and 1.0.10 the program. 1.0.10 knows 121 libraries and the edited copies in 34 bigger projects, and has packages for macOS, x64 Linux and x64 Windows.
-- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10, 1.0.4 on set 11, 1.0.5 on sets 12 and 13, 1.0.6 on set 14, 1.0.7 on set 15, 1.0.8 on set 16, 1.0.9 on set 17, 1.0.10 on set 18, 1.0.11 on set 19. 1.0.12 has the program and the data of 1.0.11, only the action is different.
+- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10, 1.0.4 on set 11, 1.0.5 on sets 12 and 13, 1.0.6 on set 14, 1.0.7 on set 15, 1.0.8 on set 16, 1.0.9 on set 17, 1.0.10 on set 18, 1.0.11 on set 19. 1.0.12 has the program and the data of 1.0.11, only the action is different. 2.0.0 has the data of 1.0.11 too, which was built on the same day.
 
 | Set | How it was chosen | Files | As upstream | Other comments | Changed | Made by the build | Holds library code |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -30,6 +30,19 @@ State on 31 December 2026. 1.0.12 is released. Findings in other people's projec
 | 19 | the next 60 by that rule | 28,910 | 1,162 | 2 | 151 | 4 | 24 |
 
 Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105, set 10 with 109, set 11 with 115, set 12 with 132, set 13 with 139, set 14 with 150, set 15 with 153, sets 16 to 19 with 155. Set 15 also has eight files that are too old to compare, set 17 has one. `tools/verify.py` finds nothing wrong in sets 5 to 13, 16 to 19 and in the 156 older projects.
+
+How 2.0.0 was tried. The merge is in `src/merge.cpp`, everything about folders in `src/carry.cpp`:
+
+- The tests were written first. 150 random merges have to be the same as those of `git merge-file`, conflict marks included.
+- 42 projects of the measured sets were cloned, and every changed copy whose old release could be had was taken to the next release and to the latest one, 118 runs in all, zlib, Lua, stb, libwebp, lwIP and Dear ImGui among them. 20 had no conflict and nothing left to do. Of the merged files 280 are byte for byte what Git makes of them, line ends aside. In 34 more a formatter had been at work, and they have the same statements as a merge by Git with one statement in each line. In 6 files Git has a conflict in lines next to each other and rsCopied has none; they were read and are right. The other 151 have conflicts in both, with marks in slightly different places or with less in them because of the blanks.
+- Reading the new code once more showed that a file which only holds some code of the library was merged without asking which release it comes from. That was so in a few files of two projects. It has a test that failed before.
+- Three results without a conflict were compiled: Dear ImGui 1.93.1, concurrentqueue 1.0.5 and zlib 1.3.1, whose own tests pass, each with the edits of an older copy. Nothing else was compiled.
+- The reports without `--out` are the same as with 1.0.12 for all 42 projects.
+- With a copy in which a formatter had moved blanks, one project had 313 edits by lines and has 13 now.
+- 48,000 random merges and 120 damaged copies of zlib ran under GCC's address and undefined-behaviour checks. Merging a release with itself changes nothing, and merging a copy into its own release gives the copy.
+- Names such as `::error::x`, `$(...)`, line breaks and terminal codes in folders, files and code; links to `/etc/passwd` and `/` in the project and in the new release; pipes in place of files; 120 MB of line ends (0.7 GB of memory).
+- On Linux, as an ordinary user: the project with `.git`, both releases, the home folder and the folder for temporary files are the same before and after, also if they can only be read. A full disk, a folder that cannot be written and a file size limit leave no result under the final name. Stopped with KILL, INT and TERM at 13 different moments each, in two rounds, the result was whole or not there, and `.part` was left over 2 times of 78. `strace` shows no network, no other program and no write outside `.part`. Programs called `git`, `sh` and `curl` in the current folder and in the project did not run.
+- Windows and macOS only ran the tests, which cover links, places for the result and line ends, but no full disk and no stop in the middle.
 
 What was wrong before 1.0.12:
 
@@ -218,16 +231,7 @@ Dates: the last day is 7 January 2027. If a version is not ready by then, write 
 
 A new first number needs something big that people notice when they use the program. Fixes, checks and documents get a small number.
 
-2.0.0 carries the edits over to a newer release. Now rsCopied says that line 191 is somebody's own, and the update is still work by hand: find the old release, compare, put the edit into the new files. The program has nearly all it takes for that. It knows the release a copy comes from, which files were changed and which edits upstream has made since.
-
-- The user unpacks two releases, the one the copy comes from and the one to go to. rsCopied has no source text and stays off the network, so it names both and links to them.
-- It checks with its data that the old folder is that release. If it is not, it stops.
-- Every changed file is merged from three sides, by lines: old release, project, new release. The result goes to a folder that must not exist yet. Nothing in the project is written.
-- Where both sides changed the same lines, the file gets conflict marks as Git writes them, and the report counts them. An edit that upstream has made too is named as no longer needed.
-- Files that upstream moved, renamed or deleted, and files that only the project has, are listed. None is dropped without a word.
-- To try it: real projects of the measured sets with changed zlib, libjpeg, Lua and stb, each result compared with `git merge-file`; hostile input, links in all three folders, a full disk and a stop in the middle, as for 1.0.11.
-
-Not started. The idea for 3.0.0 is open. It has to be another big thing and not a second half of this one.
+2.0.0 takes edits along to a later release. The idea for 3.0.0 is open. It has to be another big thing and not a second half of this one.
 
 ## Known gaps
 
@@ -249,8 +253,15 @@ Not started. The idea for 3.0.0 is open. It has to be another big thing and not 
 - lwIP's older `contrib` comes from Savannah and utfcpp 2.3.2 from snapshot.debian.org, SQLite 3.12.0 and 3.12.1 from ftp.osuosl.org. If one of them is down, the data cannot be built. On 26 December 2026 SourceForge answered with error 503 for a while. `rscopied-build` lets curl try eight times since then, which takes about four minutes. The overlays need about 3,600 single files, and one of them failed on 27 December because the connection broke, which curl did not count as a reason to try again. After 1.0.6 it does (`--retry-all-errors`, curl 7.71 or newer). What is in the cache stays, so the build can go on where it stopped. Before a release, look whether `downloads.sourceforge.net` answers with 200.
 - FreeType 1 is another library than FreeType 2, but a few of its headers are called changed copies of early FreeType 2.
 
+- A merge knows lines, not C. If upstream renames a function, an edit that calls it by the old name goes over without a conflict.
+- In a file that is not code, nothing tells whether it comes from another release than the rest. Its differences are taken for edits, and all of them are listed.
+- Files that upstream puts together for a release, such as miniz's, are not in a checkout of its repository. With one as the old folder rsCopied stops.
+
 ## Decisions
 
+- The old and the new release are folders the user has unpacked. The data has no source text, and fetching something would mean going online.
+- An edited file from another release than the old folder is not merged. The merge would see what upstream did in between as edits and undo it. It is found by statements that tell the copy from the old release only because its origin does, and that the new release has like the old one.
+- What cannot be merged is not written, so copying the result over the project never loses anything. It is listed, and the exit code is 1.
 - The data holds hashes and no source text. A unit is a statement, a long comma list or a preprocessor directive, without comments and blanks.
 - A file counts as a changed copy from 70% shared units. Below that it "holds library code" and is shown only with `--all`.
 - Rows made only of numbers are evidence only if the file name fits. Unrelated projects share key tables and CRC constants.

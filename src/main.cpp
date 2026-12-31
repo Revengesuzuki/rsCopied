@@ -9,6 +9,7 @@
 #include <string>
 
 #include "accept.hpp"
+#include "carry.hpp"
 #include "report.hpp"
 
 #ifdef _WIN32
@@ -25,6 +26,7 @@ namespace {
 
 constexpr const char* kHelp =
     "usage: rscopied [options] [folder]\n"
+    "       rscopied --old DIR --new DIR --out DIR [folder]\n"
     "\n"
     "Finds libraries pasted into a C or C++ project, names their version and\n"
     "lists what was changed in them.\n"
@@ -39,8 +41,17 @@ constexpr const char* kHelp =
     "  --list        print the libraries it knows\n"
     "  --version     print the version\n"
     "\n"
+    "To take the edits in a copy along to a later release, unpack the release it comes\n"
+    "from and the one to go to:\n"
+    "\n"
+    "  --old DIR     the release the copy comes from\n"
+    "  --new DIR     the release to go to\n"
+    "  --out DIR     a new folder for the result; nothing is written anywhere else\n"
+    "\n"
     "Exit code: 0 no changed copy (or all accepted), 1 a copy was changed,\n"
-    "2 something could not be checked.\n";
+    "2 something could not be checked. With --out: 0 all edits carried over, 1 there\n"
+    "are conflicts or files left to do by hand, 2 nothing was written or something\n"
+    "could not be checked.\n";
 
 // The system says where the program is. Its first argument does not if it was found
 // through PATH, and data from the current folder may be anybody's.
@@ -68,6 +79,7 @@ fs::path beside_program(const char* argv0) {
 int main(int argc, char** argv) try {
     fs::path root = ".", data = beside_program(argv[0]);
     bool as_json = false, all = false, github = false, accept = false, list = false, have_root = false;
+    rsc::Carry carry;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         if (a == "--help" || a == "-h") {
@@ -84,12 +96,20 @@ int main(int argc, char** argv) try {
         else if (a == "--accept") accept = true;
         else if (a == "--list") list = true;
         else if (a == "--data" && i + 1 < argc) data = argv[++i];
+        else if (a == "--old" && i + 1 < argc) carry.from = argv[++i];
+        else if (a == "--new" && i + 1 < argc) carry.to = argv[++i];
+        else if (a == "--out" && i + 1 < argc) carry.out = argv[++i];
         else if (a.size() > 1 && a[0] == '-') throw std::runtime_error("unknown option " + a);
         else if (have_root) throw std::runtime_error("give one folder");
         else root = a, have_root = true;
     }
     if (as_json + github + accept + list > 1)
         throw std::runtime_error("use only one of --json, --github, --accept and --list");
+    const bool carrying = !carry.from.empty() || !carry.to.empty() || !carry.out.empty();
+    if (carrying && (carry.from.empty() || carry.to.empty() || carry.out.empty()))
+        throw std::runtime_error("--old, --new and --out belong together");
+    if (carrying && (as_json || github || accept || list))
+        throw std::runtime_error("--out does not go with --json, --github, --accept and --list");
     std::ifstream f(data, std::ios::binary | std::ios::ate);
     if (!f) throw std::runtime_error("no library data at " + data.string());
     if (!fs::is_regular_file(data)) throw std::runtime_error("cannot read " + data.string());
@@ -103,6 +123,14 @@ int main(int argc, char** argv) try {
         return 0;
     }
     rsc::Matcher matcher(d);
+    if (carrying) {
+        carry.project = root;
+        carry.all = all;
+        const int code = rsc::carry_over(std::cout, matcher, carry);
+        std::cout.flush();
+        if (!std::cout) throw std::runtime_error("cannot write the report");
+        return code;
+    }
     rsc::Scan s = matcher.scan(root);
     const fs::path accept_file = root / rsc::kAcceptFile;
     if (accept) {

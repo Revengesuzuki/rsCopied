@@ -117,6 +117,8 @@ void in_parallel(std::size_t n, Fn fn) {
 
 } // namespace
 
+bool is_code(const fs::path& p) { return extensions().count(text_of(p.extension())) > 0; }
+
 // Which upstream files ever had a unit. A sorted table with a second one that says
 // where each range of hashes starts: quicker to fill than a hash map.
 struct Matcher::Index {
@@ -353,7 +355,7 @@ Scan Matcher::scan(const fs::path& root) const {
                 note(e.path(), err.message());
                 it.disable_recursion_pending();
             }
-        } else if (fs::is_regular_file(st) && extensions().count(text_of(e.path().extension()))) {
+        } else if (fs::is_regular_file(st) && is_code(e.path())) {
             if (e.file_size(err) > kBiggest || err) note(e.path(), err ? err.message() : "too big");
             else todo.push_back(e.path());
         }

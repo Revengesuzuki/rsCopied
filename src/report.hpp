@@ -15,6 +15,12 @@ struct Totals {
 Totals count(const Scan& s);
 // File names and code can hold anything. This is one line of UTF-8 without terminal codes.
 std::string shown(std::string_view s);
+// The start of a line of code, without the blanks before it.
+std::string snippet(std::string_view line);
+// "1.2.11 (2017-01-15)", the folder all files of a copy are in, and where one of them is from.
+std::string copy_version(const Copy& c);
+std::string copy_folder(const Copy& c);
+std::string copy_origin(const Copy& c, const FileMatch& m);
 void print_text(std::ostream& o, const Data& d, const Scan& s, const std::filesystem::path& root, bool all);
 // For GitHub Actions: the text report, a mark on every changed file and a table
 // for the summary page. prefix is the scanned folder inside the repository.

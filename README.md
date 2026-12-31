@@ -14,7 +14,7 @@ thirdparty/zlib: zlib 1.2.11 (2017-01-15)
 Known: 121 libraries and the edited copies in 34 projects, data from 2026-12-31.
 ```
 
-Update that folder without knowing about line 191 and the patch is gone. The version number in the header does not help: a copy that calls itself 1.2.11 may already have a later fix.
+Update that folder without knowing about line 191 and the patch is gone. rsCopied can [take it along](#take-your-edits-to-a-later-release). The version number in the header does not help: a copy that calls itself 1.2.11 may already have a later fix.
 
 <picture><source media="(prefers-color-scheme: light)" srcset="docs/images/art/how-light.webp"><img width="100%" src="docs/images/art/how-dark.webp" alt="Three steps. Somebody pasted a library in years ago. rsCopied compares it with the original releases. You get the version and the edited lines."></picture>
 
@@ -25,8 +25,8 @@ Update that folder without knowing about line 191 and the patch is gone. The ver
 Each [release](https://github.com/Revengesuzuki/rsCopied/releases) has a package for macOS, x64 Linux and x64 Windows. It holds the program and the library data, so there is nothing to install:
 
 ```sh
-tar xzf rscopied-1.0.12-linux-x64.tar.gz
-rscopied-1.0.12/rscopied path/to/your/project
+tar xzf rscopied-2.0.0-linux-x64.tar.gz
+rscopied-2.0.0/rscopied path/to/your/project
 ```
 
 On Windows, unpack the zip file and run `rscopied.exe` the same way. The program reads the C and C++ files in the folder, changes none of them and does not use the network.
@@ -64,13 +64,35 @@ Known: 121 libraries and the edited copies in 34 projects, data from 2026-12-31.
 
 A few old versions of utfcpp, stb_image and stb_truetype that their authors no longer offer were taken from copies in other projects. They are in `data/old`, and [docs/NOTES.md](docs/NOTES.md) says how they were checked.
 
+## Take your edits to a later release
+
+Download the release your copy comes from and the one you want, and unpack both. rsCopied puts your edits into the new one:
+
+```console
+$ rscopied --old zlib-1.2.11 --new zlib-1.3.1 --out merged engine
+thirdparty/zlib: zlib 1.2.11 (2017-01-15), to go to 1.3.1
+  25 files without edits, as in 1.3.1
+  thirdparty/zlib/inflate.c: 1 edit
+    174: carried over  if (windowBits > 0 && windowBits < 9) windowBits = 9;
+26 files written to merged: 1 edit carried over, no conflict.
+A merge without a conflict can still be wrong. Build it and run your tests.
+```
+
+The result goes to a new folder and nowhere else. Copy it over your project when you are happy with it, then build and run your tests.
+
+Each edited file is merged by lines from three sides: the old release, your copy and the new release. If upstream changed the same lines, both versions are in the file between the marks that Git uses, and the exit code is 1. zlib 1.4 has such a conflict with the edit above. An edit that upstream has made too is named and not made twice. In C and C++ files a formatter's work is no edit, as long as it only moved blanks and line ends; the result looks like upstream's file then.
+
+rsCopied checks first that the old folder is the release your copy comes from, and stops if it is not. A file that comes from another release than the rest is left to you, because the merge could undo a fix in it. So are edited files that the new release does not have any more and files that are no text. All of them are listed, together with files that upstream moved or added and files that only you have.
+
+If the folder holds more than one copy of the library, give the folder of one of them. If rsCopied is stopped in the middle, `merged.part` is left over and can be deleted.
+
 ## In GitHub Actions
 
 <picture><source media="(prefers-color-scheme: light)" srcset="docs/images/art/action-light.webp"><img align="right" width="110" src="docs/images/art/action-dark.webp" alt=""></picture>
 
 ```yaml
 - uses: actions/checkout@v6
-- uses: Revengesuzuki/rsCopied@v1.0.12
+- uses: Revengesuzuki/rsCopied@v2.0.0
   with:
     path: .
 ```
@@ -86,7 +108,7 @@ The step fails if a copy was changed, marks the first edit in every changed file
 48923734dbcad374 thirdparty/zlib/inflate.c
 ```
 
-The first part is a hash of the code. If someone edits `inflate.c` again, it no longer fits and the file is reported again. Notes that start with `#` are yours; running `--accept` once more keeps them. This list is the only file that rsCopied writes in your project. If it is stopped in the middle, the old list is still whole, and `rscopied.accept.new` may be left over. Delete that before the next `--accept`.
+The first part is a hash of the code. If someone edits `inflate.c` again, it no longer fits and the file is reported again. Notes that start with `#` are yours; running `--accept` once more keeps them. This list is the only file that rsCopied ever writes in your project. If it is stopped in the middle, the old list is still whole, and `rscopied.accept.new` may be left over. Delete that before the next `--accept`.
 
 ## Options
 
@@ -94,6 +116,7 @@ The first part is a hash of the code. If someone edits `inflate.c` again, it no 
 
 ```
 rscopied [--data FILE] [--all] [--json | --github | --accept | --list] [folder]
+rscopied [--data FILE] [--all] --old DIR --new DIR --out DIR [folder]
 ```
 
 `--all` lists unchanged files too, `--json` prints everything for another program, and `rscopied --help` explains the rest.
@@ -103,6 +126,8 @@ rscopied [--data FILE] [--all] [--json | --github | --accept | --list] [folder]
 | 0 | no changed copy, or all changes are accepted |
 | 1 | at least one copy was changed |
 | 2 | something could not be checked, or the program could not run |
+
+With `--out`, 0 means that every edit is in the result, 1 that there are conflicts or files left to you, and 2 that nothing was written or something could not be checked.
 
 If a copy was changed and another file could not be read, the exit code is 1 and the file is listed as not checked.
 
@@ -140,6 +165,8 @@ If a library and your project both took a file from a third place, the library i
 Edits are found by statement. A change inside a comment is not listed, and a long macro counts as one statement. A formatter that sorts `#include` or `using` lines changes their order, and that is listed.
 
 Links in the folder are not followed.
+
+A merge without a conflict can still be wrong, for example if upstream renamed something that your edit uses. rsCopied does not compile anything. A formatter that also adds brackets around single statements makes real changes, so nearly every `if` is an edit then.
 
 Your own edits are not found in a file that was made from an `.in` file or by a generator or that holds build settings, such as `jconfig.h`, nor in one that is too old or too new to compare. Such files do not fail the check. In GitHub Actions the second kind gets a warning.
 
