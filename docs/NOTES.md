@@ -38,7 +38,7 @@ What was wrong before 1.0.10. Most of it came up when everything was read once m
 - JSON held bytes that are not UTF-8 if a file name did. Names from `rscopied.accept` were printed as they are, with a carriage return in them if somebody had put one there.
 - On a system that allows no more threads it stopped. It goes on with the ones it has.
 - `rscopied` starts no other program. `rscopied-build` starts git, curl and cmake by name, and on Windows cmd.exe looks into the current folder first. That is turned off now.
-- One of 27 changed files in set 17 was a false alarm: somebody's `jconfig.h` for Linux under another name. It looks most like `win/jconfig.h`, which is `built` now too.
+- One of 27 changed files in set 17 was a false alarm: somebody's `jconfig.h` for Linux under another name. It looks most like `win/jconfig.h`, which is `built` now too. All overlay lists were made again, and only the one of GZDoom is different: its `jconfig.h` is gone for the same reason.
 - 460 files at a time with random edits, cut off, in UTF-16 or full of noise did not make a build with GCC's address and undefined-behaviour checks fail. That was tried on Linux only.
 
 All but the memory, the threads and the noise have a test that failed before. For the faults that only Windows and macOS had, it failed there. The data has the same bytes with the old and the new way of reading strings.
