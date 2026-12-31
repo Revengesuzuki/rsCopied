@@ -2,7 +2,7 @@
 
 The numbers behind the entries are in [docs/NOTES.md](docs/NOTES.md).
 
-## Not released yet
+## 1.0.12 (31 December 2026)
 
 - The action leaves nothing in the home folder. `gh` had put a folder for its own notes there on Linux.
 

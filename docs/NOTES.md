@@ -1,11 +1,11 @@
 # Working notes
 
-State on 31 December 2026. 1.0.11 is released. Findings in other people's projects are left out on purpose: they are not written down in this repository.
+State on 31 December 2026. 1.0.12 is released. Findings in other people's projects are left out on purpose: they are not written down in this repository.
 
 ## Where things stand
 
 - 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 to 1.0.9 fix its data and 1.0.10 the program. 1.0.10 knows 121 libraries and the edited copies in 34 bigger projects, and has packages for macOS, x64 Linux and x64 Windows.
-- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10, 1.0.4 on set 11, 1.0.5 on sets 12 and 13, 1.0.6 on set 14, 1.0.7 on set 15, 1.0.8 on set 16, 1.0.9 on set 17, 1.0.10 on set 18, 1.0.11 on set 19.
+- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10, 1.0.4 on set 11, 1.0.5 on sets 12 and 13, 1.0.6 on set 14, 1.0.7 on set 15, 1.0.8 on set 16, 1.0.9 on set 17, 1.0.10 on set 18, 1.0.11 on set 19. 1.0.12 has the program and the data of 1.0.11, only the action is different.
 
 | Set | How it was chosen | Files | As upstream | Other comments | Changed | Made by the build | Holds library code |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -31,7 +31,7 @@ State on 31 December 2026. 1.0.11 is released. Findings in other people's projec
 
 Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105, set 10 with 109, set 11 with 115, set 12 with 132, set 13 with 139, set 14 with 150, set 15 with 153, sets 16 to 19 with 155. Set 15 also has eight files that are too old to compare, set 17 has one. `tools/verify.py` finds nothing wrong in sets 5 to 13, 16 to 19 and in the 156 older projects.
 
-What was wrong before the next version, fixed on `next`:
+What was wrong before 1.0.12:
 
 - `gh` left `.local/state` in the home folder when the action ran on Linux. `try-action.yml` compares the project, the home folder and the folder for temporary files now, and that failed with 1.0.11. The action keeps the notes of `gh` in its own folder and deletes them, and it turns off the usage reports of `gh`.
 - `tools/format.py` with seed 32 shows one file of fmt as changed. That is right: the GNU style made `U "..."` out of `U"..."`, which is other code. Seed 31 finds nothing.
