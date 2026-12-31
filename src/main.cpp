@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include <cstdint>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -9,6 +10,14 @@
 
 #include "accept.hpp"
 #include "report.hpp"
+
+#ifdef _WIN32
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#elif defined(__APPLE__)
+#include <mach-o/dyld.h>
+#endif
 
 namespace fs = std::filesystem;
 
@@ -33,14 +42,25 @@ constexpr const char* kHelp =
     "Exit code: 0 no changed copy (or all accepted), 1 a copy was changed,\n"
     "2 something could not be checked.\n";
 
+// The system says where the program is. Its first argument does not if it was found
+// through PATH, and data from the current folder may be anybody's.
 fs::path beside_program(const char* argv0) {
     std::error_code ec;
-#ifdef __linux__
-    fs::path self = fs::read_symlink("/proc/self/exe", ec);
-    if (!ec) return self.parent_path() / "rscopied.dat";
+    fs::path self;
+#ifdef _WIN32
+    std::wstring name(32768, L'\0');
+    name.resize(GetModuleFileNameW(nullptr, name.data(), static_cast<DWORD>(name.size())));
+    self = name;
+#elif defined(__APPLE__)
+    std::uint32_t size = 0;
+    _NSGetExecutablePath(nullptr, &size);
+    std::string name(size, '\0');
+    if (_NSGetExecutablePath(name.data(), &size) == 0) self = fs::canonical(name.c_str(), ec);
+#elif defined(__linux__)
+    self = fs::read_symlink("/proc/self/exe", ec);
 #endif
-    fs::path p = fs::weakly_canonical(argv0, ec);
-    return p.parent_path() / "rscopied.dat";
+    if (ec || self.empty()) self = fs::weakly_canonical(argv0, ec);
+    return self.parent_path() / "rscopied.dat";
 }
 
 } // namespace
