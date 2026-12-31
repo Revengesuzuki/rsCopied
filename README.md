@@ -25,8 +25,8 @@ Update that folder without knowing about line 191 and the patch is gone. The ver
 Each [release](https://github.com/Revengesuzuki/rsCopied/releases) has a package for macOS, x64 Linux and x64 Windows. It holds the program and the library data, so there is nothing to install:
 
 ```sh
-tar xzf rscopied-1.0.11-linux-x64.tar.gz
-rscopied-1.0.11/rscopied path/to/your/project
+tar xzf rscopied-1.0.12-linux-x64.tar.gz
+rscopied-1.0.12/rscopied path/to/your/project
 ```
 
 On Windows, unpack the zip file and run `rscopied.exe` the same way. The program reads the C and C++ files in the folder, changes none of them and does not use the network.
@@ -70,12 +70,12 @@ A few old versions of utfcpp, stb_image and stb_truetype that their authors no l
 
 ```yaml
 - uses: actions/checkout@v6
-- uses: Revengesuzuki/rsCopied@v1.0.11
+- uses: Revengesuzuki/rsCopied@v1.0.12
   with:
     path: .
 ```
 
-The step fails if a copy was changed, marks the first edit in every changed file and writes a table to the summary page. It runs on GitHub's macOS, x64 Linux and x64 Windows machines.
+The step fails if a copy was changed, marks the first edit in every changed file and writes a table to the summary page. It runs on GitHub's macOS, x64 Linux and x64 Windows machines. For that it downloads the package of its own version from this repository with `gh`, compares the SHA-256 and unpacks it in the folder for temporary files. It changes nothing in your project or in the home folder.
 
 ## Edits you want to keep
 

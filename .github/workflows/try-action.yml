@@ -41,6 +41,7 @@ jobs:
           temp="${RUNNER_TEMP//\\//}"
           find "$temp" -mindepth 1 -maxdepth 1 ! -name '_*' ! -name '*.sh' ! -name 'list.*' ! -name 'rscopied-*' | sort
           find "$HOME" -maxdepth 2 ! -path '*/runners*' ! -path '*/work*' ! -path '*/_diag*' ! -path '*/AppData*' ! -path '*/Library*' | sort
+          ls -d "$HOME"/AppData/*/GitHub* 2> /dev/null || true
           E
           bash "${RUNNER_TEMP//\\//}/list.sh" > "${RUNNER_TEMP//\\//}/list.before"
       - uses: ./
