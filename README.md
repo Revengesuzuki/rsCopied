@@ -75,7 +75,7 @@ A few old versions of utfcpp, stb_image and stb_truetype that their authors no l
     path: .
 ```
 
-The step fails if a copy was changed, marks the first edit in every changed file and writes a table to the summary page. It runs on GitHub's macOS, x64 Linux and x64 Windows machines.
+The step fails if a copy was changed, marks the first edit in every changed file and writes a table to the summary page. It runs on GitHub's macOS, x64 Linux and x64 Windows machines. For that it downloads the package of its own version from this repository with `gh`, compares the SHA-256 and unpacks it in the folder for temporary files. It changes nothing in your project or in the home folder.
 
 ## Edits you want to keep
 

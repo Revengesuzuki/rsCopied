@@ -15,6 +15,9 @@ runs:
     - shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
+        GH_TELEMETRY: "false"
+        DO_NOT_TRACK: "1"
+        GH_NO_UPDATE_NOTIFIER: "1"
         FOLDER: ${{ inputs.path }}
       run: |
         set -euo pipefail
@@ -28,8 +31,11 @@ runs:
         dir="$RUNNER_TEMP/rscopied-$version"
         if [ ! -d "$dir" ]; then
           rm -rf "$dir.part"
-          mkdir -p "$dir.part"
+          mkdir -p "$dir.part/gh"
+          # gh keeps notes in the home folder, which may be somebody's own on a runner of their own.
+          export GH_CONFIG_DIR="$dir.part/gh" XDG_STATE_HOME="$dir.part/gh" XDG_DATA_HOME="$dir.part/gh" XDG_CACHE_HOME="$dir.part/gh"
           gh release download "v$version" -R Revengesuzuki/rsCopied -D "$dir.part" -p "$package" -p SHA256SUMS
+          rm -rf "$dir.part/gh"
           (
             cd "$dir.part"
             sum=sha256sum
