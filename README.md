@@ -11,7 +11,7 @@ thirdparty/zlib: zlib 1.2.11 (2017-01-15)
     191: added  if (windowBits > 0 && windowBits < 9) windowBits = 9;
     upstream: https://github.com/madler/zlib/blob/v1.2.11/inflate.c
 26 C/C++ files looked at, 1 library copy found, 1 changed file.
-Known: 121 libraries and the edited copies in 34 projects, data from 2026-12-31.
+Known: 121 libraries and the edited copies in 34 projects, data from 2027-01-01.
 ```
 
 Update that folder without knowing about line 191 and the patch is gone. rsCopied can [take it along](#take-your-edits-to-a-later-release). The version number in the header does not help: a copy that calls itself 1.2.11 may already have a later fix.
@@ -59,7 +59,7 @@ cmsis: CMSIS-Core older than 4.3.0
   21 later releases, latest 6.4.0 (2026-10-08)
   cmsis/core_cm3.h: states version 1.30, older than any known (4.10)
 1 C/C++ file looked at, 1 library copy found, 0 changed files, 1 too old to compare.
-Known: 121 libraries and the edited copies in 34 projects, data from 2026-12-31.
+Known: 121 libraries and the edited copies in 34 projects, data from 2027-01-01.
 ```
 
 A few old versions of utfcpp, stb_image and stb_truetype that their authors no longer offer were taken from copies in other projects. They are in `data/old`, and [docs/NOTES.md](docs/NOTES.md) says how they were checked.
@@ -182,7 +182,7 @@ thirdparty/gme: game-music-emu 0.6.5
     146: added  if ( size > 64000000 ) return "File too big";
     upstream: gme-0.6.5/gme/gme.cpp
 114 C/C++ files looked at, 1 library copy found, 1 changed file.
-Known: 121 libraries and the edited copies in 34 projects, data from 2026-12-31, and 1 library of your own.
+Known: 121 libraries and the edited copies in 34 projects, data from 2027-01-01, and 1 library of your own.
 ```
 
 `--also` works with everything else: `--json`, `--accept`, `--list`, and `--old` and `--new` to [take the edits along](#take-your-edits-to-a-later-release). You can give it more than once. The data file holds hashes, names of files and folders, macro names and version numbers, but no source text. The releases are only read.

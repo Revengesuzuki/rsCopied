@@ -28,7 +28,7 @@ State on 1 January 2027. 3.1.0 has fixes only and is meant to be the end of the 
 | 17 | the next 60 by that rule | 21,584 | 526 | 1 | 26 | 1 | 10 |
 | 18 | the next 60 by that rule | 16,541 | 1,591 | 1 | 30 | 0 | 6 |
 | 19 | the next 60 by that rule | 28,910 | 1,162 | 2 | 151 | 4 | 24 |
-| 20 | the next 60 by that rule | 27,171 | 1,710 | 15 | 46 | 0 | SET20 |
+| 20 | the next 60 by that rule | 27,171 | 1,710 | 15 | 46 | 0 | 12 |
 
 Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105, set 10 with 109, set 11 with 115, set 12 with 132, set 13 with 139, set 14 with 150, set 15 with 153, sets 16 to 20 with 155. Set 15 also has eight files that are too old to compare, set 17 has one. `tools/verify.py` finds nothing wrong in sets 5 to 13, 16 to 20 and in the 156 older projects.
 
@@ -38,7 +38,7 @@ What was wrong before 3.1.0:
 - None of the 46 changed files in set 20 is a false alarm, and 3.0.0 and 3.1.0 say the same about all 60 projects, but for `--all`: four files with SHA-1 code "held code" of SQLite3 Multiple Ciphers, whose shell has that code from elsewhere.
 - Files with a carriage return only are cut into statements in another way now. `kMagic` stays as it is, because a release with such files is hardly ever learned. If one was, learn it again.
 - 60,000 damaged data files and 150,000 random merges ran under GCC's address and undefined-behaviour checks without a fault.
-- HARM
+- A full disk and stops in the middle were tried on Ubuntu 24.04, Windows Server 2025 and macOS 15 with `--out`, `--learn` and, for the full disk, `--accept`: a disk of 8 to 32 MB with six amounts of room left, and 50 runs that were killed at different moments on each system. Every result was whole or not there, the old `rscopied.accept` stayed, and project and releases were the same afterwards. Losing power was not tried.
 
 How 3.0.0 was tried. `--learn` is in `src/learn.cpp`:
 
