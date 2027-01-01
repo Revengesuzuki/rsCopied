@@ -17,6 +17,7 @@ import os
 import re
 import subprocess
 import sys
+import urllib.parse
 
 from common import HERE, archives, findings, git, recipes, slug
 
@@ -122,7 +123,7 @@ def sources(lib, m):
     path, name = m["upstream_path"], os.path.basename(m["upstream_path"])
     version = m["upstream_version"].split(" to ")[-1]
     released = re.fullmatch(r"[\w.-]+", version)
-    link = re.search(r"/(?:blob|\+)/(?P<rev>[^/]+)/(?P<path>.+)$|/tree/(?P<path2>.+)\?id=(?P<rev2>.+)$", m["upstream_link"])
+    link = re.search(r"/(?:blob|\+)/(?P<rev>[^/]+)/(?P<path>.+)$|/tree/(?P<path2>.+)\?id=(?P<rev2>.+)$", urllib.parse.unquote(m["upstream_link"]))
     out = []
     if lib == "miniz" and path.startswith("release/"):
         out.append(join_miniz(version if released else m["commit"], name))

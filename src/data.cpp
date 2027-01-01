@@ -3,6 +3,7 @@
 
 #include "units.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <map>
@@ -389,6 +390,7 @@ Data read_data(std::string bytes) {
             f.built = kind & 1;
             f.theirs = kind & 2;
             f.versions.resize(r.count());
+            if (f.versions.empty()) damaged();
             day = 0;
             for (std::size_t i = 0; i < f.versions.size(); ++i) {
                 Version& v = f.versions[i];
@@ -438,6 +440,23 @@ bool natural_less(std::string_view a, std::string_view b) {
         }
     }
     return a.size() - i < b.size() - j;
+}
+
+bool is_candidate(std::string_view label, std::string* base) {
+    auto letter = [](char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); };
+    std::string low(label);
+    for (char& c : low)
+        if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+    std::size_t at = std::string::npos;
+    for (const char* s : {"alpha", "beta", "pre", "rc"})
+        for (std::size_t p = 0; (p = low.find(s, p)) != std::string::npos; ++p)
+            if (p > 0 && !letter(low[p - 1])) at = std::min(at, p);
+    const bool found = at != std::string::npos;
+    if (base) {
+        *base = label.substr(0, at);
+        while (found && !base->empty() && !(base->back() >= '0' && base->back() <= '9')) base->pop_back();
+    }
+    return found;
 }
 
 std::string format_day(std::int32_t day) {

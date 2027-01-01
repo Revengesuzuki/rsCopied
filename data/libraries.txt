@@ -1694,4 +1694,5 @@ overlay
 archives sqlite3mc.txt
 url-path ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/(.*)$
 files ^(?!src/sqlite3patched\.c$).*\.(c|h)$
+borrowed ^src/sha1\.c$
 browse https://github.com/utelle/SQLite3MultipleCiphers/blob/v{tag}/{path}

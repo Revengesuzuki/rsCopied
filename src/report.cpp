@@ -10,6 +10,7 @@
 #include <set>
 
 #include "folders.hpp"
+#include "units.hpp"
 
 namespace rsc {
 namespace {
@@ -110,7 +111,9 @@ std::string copy_version(const Copy& c) {
 namespace {
 
 // Release candidates and side branches are not what "latest" should point to.
-bool plain(const Release& r) {
+bool plain(const Library& lib, const Release& r) {
+    // The user's own releases are all meant, whatever their names look like: 2026-01-31.
+    if (lib.own) return !is_candidate(r.label);
     for (const char* s : {"-", "rc", "beta", "alpha", "pre"})
         if (r.label.find(s) != std::string::npos) return false;
     return true;
@@ -169,6 +172,8 @@ std::string link(const Copy& c, const FileMatch& m) {
     else if (ref.find("://") != std::string::npos) s = ref; // Git does not have this release
     for (auto [key, to] : {std::pair<std::string, std::string>{"{tag}", ref}, {"{path}", path}})
         if (std::size_t p = s.find(key); p != std::string::npos) s.replace(p, key.size(), to);
+    if (s.compare(0, 4, "http") == 0)
+        for (std::size_t p = 0; (p = s.find(' ', p)) != std::string::npos;) s.replace(p, 1, "%20");
     return s;
 }
 
@@ -223,8 +228,12 @@ std::map<std::uint32_t, std::string> snippets(const std::filesystem::path& p, co
     std::ifstream f(p, std::ios::binary);
     std::string line;
     std::uint32_t n = 0;
+    char end = '\n';
+    if (!out.empty() && std::getline(f, line) && f.eof() && old_mac(line)) end = '\r';
+    f.clear();
+    f.seekg(0);
     for (auto& [want, text] : out) {
-        while (n < want && std::getline(f, line)) ++n;
+        while (n < want && std::getline(f, line, end)) ++n;
         if (n < want) break;
         text = snippet(line);
     }
@@ -298,7 +307,7 @@ void print_text(std::ostream& o, const Data& d, const Scan& s, const std::filesy
             o << "\n";
             std::vector<const Release*> later;
             for (std::size_t r = 0; r < lib.releases.size(); ++r)
-                if (plain(lib.releases[r]) && (c.snapshot ? lib.releases[r].day > c.snapshot
+                if (plain(lib, lib.releases[r]) && (c.snapshot ? lib.releases[r].day > c.snapshot
                                                : (c.known == State::older && (c.edge == UINT32_MAX || r >= c.edge)) || (!c.releases.empty() && r > c.releases.back())))
                     later.push_back(&lib.releases[r]);
             if (const Release* latest = newest(later))
@@ -459,7 +468,8 @@ void print_libraries(std::ostream& o, const Data& d) {
         o << lib.name;
         std::vector<const Release*> all;
         for (const Release& r : lib.releases)
-            if (plain(r)) all.push_back(&r);
+            if (plain(lib, r)) all.push_back(&r);
+        if (all.empty() && lib.own && !lib.releases.empty()) all.push_back(&lib.releases.back());
         if (const Release* latest = newest(all)) o << ", up to " << latest->label;
         else {
             std::int32_t day = 0;
@@ -467,7 +477,8 @@ void print_libraries(std::ostream& o, const Data& d) {
                 for (const Version& v : f.versions) day = std::max(day, v.day);
             o << ", up to " << format_day(day);
         }
-        o << "  " << lib.home << "\n";
+        if (!lib.home.empty()) o << "  " << lib.home;
+        o << "\n";
     }
 }
 

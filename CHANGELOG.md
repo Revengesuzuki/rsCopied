@@ -2,6 +2,22 @@
 
 The numbers behind the entries are in [docs/NOTES.md](docs/NOTES.md).
 
+## 3.1.0 (1 January 2027)
+
+Fixes only.
+
+- Taking edits along: blanks count in `Makefile.in` and other Makefiles. An edit that only put a tab in place of blanks was lost there, or the other way round.
+- Edits are found in files with the line ends of old Macs, a carriage return only. Most of them were missed, and files were called changed that are not. If such a file has edits, `--out` leaves it to you.
+- Learned libraries: 1.2-rc1 comes before 1.2. The candidate was called the latest release.
+- Learned libraries: releases called by their day, such as 2026-01-31, are listed as later releases, and `--list` does not say 1970-01-01 any more.
+- Learned libraries: in a folder such as `kit_1_83_0` the macro that states 1.83.0 is found.
+- `rscopied.accept` can be saved with a byte order mark, as some editors on Windows do.
+- An option without its value is named as that and not as unknown.
+- Links to upstream have `%20` in place of blanks.
+- A data file with a file but no version of it is refused. It could make the program read outside its memory.
+- `--all` does not take SHA-1 code for a part of SQLite3 Multiple Ciphers.
+- `rscopied-build --only` with a name that is not in the list is an error, and `cmake --install` takes the library data along if it is there.
+
 ## 3.0.0 (31 December 2026)
 
 - rsCopied can be taught a library: `rscopied --learn NAME --out FILE DIR...` makes library data from unpacked releases, and `--also FILE` looks for copies of that library too. This works for libraries that are not public. The file holds no source text.

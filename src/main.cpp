@@ -5,6 +5,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -104,6 +105,7 @@ int main(int argc, char** argv) try {
     rsc::Learn learn;
     bool learning = false;
     std::vector<fs::path> also;
+    const std::set<std::string> with_value{"--data", "--also", "--old", "--new", "--out", "--learn"};
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         if (a == "--help" || a == "-h") {
@@ -114,6 +116,7 @@ int main(int argc, char** argv) try {
             std::cout << "rscopied " RSCOPIED_VERSION "\n";
             return 0;
         }
+        if (i + 1 == argc && with_value.count(a)) throw std::runtime_error(a + " needs a value");
         if (a == "--json") as_json = true;
         else if (a == "--all") all = true;
         else if (a == "--github") github = true;

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(rscopied VERSION 3.0.0 LANGUAGES CXX)
+project(rscopied VERSION 3.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -44,3 +44,5 @@ if(BUILD_TESTING AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/test.cpp)
 endif()
 
 install(TARGETS rscopied RUNTIME DESTINATION bin)
+# The program looks for it next to itself.
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/rscopied.dat DESTINATION bin OPTIONAL)

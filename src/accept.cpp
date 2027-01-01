@@ -27,6 +27,7 @@ std::vector<Line> read_lines(const std::filesystem::path& file) {
     int no = 0;
     for (std::string s; std::getline(in, s);) {
         ++no;
+        if (no == 1 && s.compare(0, 3, "\xef\xbb\xbf") == 0) s.erase(0, 3);  // some editors on Windows
         if (!s.empty() && s.back() == '\r') s.pop_back();
         Line l;
         l.text = s;

@@ -65,10 +65,26 @@ std::vector<Macro> macros_of(std::string_view text) {
 }
 
 // 1.3.0 is the same version as 1.3.
-bool same_version(std::string a, std::string b) {
-    for (std::string* s : {&a, &b})
-        while (s->size() > 2 && s->compare(s->size() - 2, 2, ".0") == 0) s->resize(s->size() - 2);
-    return a == b;
+std::string short_version(std::string s) {
+    while (s.size() > 2 && s.compare(s.size() - 2, 2, ".0") == 0) s.resize(s.size() - 2);
+    return s;
+}
+
+// A folder may be called kit_1_3_0.
+bool same_version(const std::string& stated, std::string label) {
+    for (std::size_t i = 1; i + 1 < label.size(); ++i)
+        if (label[i] == '_' && digit(label[i - 1]) && digit(label[i + 1])) label[i] = '.';
+    return short_version(stated) == short_version(label);
+}
+
+// 1.3-rc1 comes before 1.3.
+bool comes_before(const Unpacked& a, const Unpacked& b) {
+    std::string x, y;
+    const bool early_a = is_candidate(a.label, &x), early_b = is_candidate(b.label, &y);
+    x = short_version(x), y = short_version(y);
+    if (x != y) return natural_less(x, y);
+    if (early_a != early_b) return early_a;
+    return natural_less(a.label, b.label);
 }
 
 // A macro that says which version a release is. It has to be right in three of four
@@ -255,7 +271,7 @@ void learn(std::ostream& o, const Data& known, const Matcher& matcher, const Lea
         if (u.text.empty()) fail("no C or C++ files of its own in " + given.string());
         all.push_back(std::move(u));
     }
-    std::stable_sort(all.begin(), all.end(), [](const Unpacked& a, const Unpacked& b) { return natural_less(a.label, b.label); });
+    std::stable_sort(all.begin(), all.end(), comes_before);
 
     Data d;
     d.day = static_cast<std::int32_t>(std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now()).time_since_epoch().count());
