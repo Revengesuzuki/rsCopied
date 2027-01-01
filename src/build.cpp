@@ -828,11 +828,15 @@ int main(int argc, char** argv) try {
     // cmd.exe would take a git.exe from the current folder before the one in PATH.
     _putenv_s("NoDefaultCurrentDirectoryInExePath", "1");
 #endif
+    const std::vector<Recipe> all = read_recipes(recipes);
+    for (const std::string& name : only)
+        if (std::none_of(all.begin(), all.end(), [&](const Recipe& r) { return r.name == name; }))
+            throw std::runtime_error("no library called " + name + " in " + recipes.string());
     fs::create_directories(cache);
     Data d;
     d.day = static_cast<std::int32_t>(
         std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now()).time_since_epoch().count());
-    for (const Recipe& r : read_recipes(recipes)) {
+    for (const Recipe& r : all) {
         if (!only.empty() && !only.count(r.name)) continue;
         d.libraries.push_back(Builder(r, cache, recipes.parent_path()).run());
     }

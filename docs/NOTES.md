@@ -1,11 +1,11 @@
 # Working notes
 
-State on 31 December 2026. 3.0.0 can be taught libraries. Findings in other people's projects are left out on purpose: they are not written down in this repository.
+State on 1 January 2027. 3.1.0 has fixes only and is meant to be the end of the work. Findings in other people's projects are left out on purpose: they are not written down in this repository.
 
 ## Where things stand
 
 - 0.1.0 to 0.5.0 were pre-releases, 1.0.0 is the first full release, 1.0.1 to 1.0.9 fix its data and 1.0.10 the program. 1.0.10 knows 121 libraries and the edited copies in 34 bigger projects, and has packages for macOS, x64 Linux and x64 Windows.
-- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10, 1.0.4 on set 11, 1.0.5 on sets 12 and 13, 1.0.6 on set 14, 1.0.7 on set 15, 1.0.8 on set 16, 1.0.9 on set 17, 1.0.10 on set 18, 1.0.11 on set 19. 1.0.12 has the program and the data of 1.0.11, only the action is different. 2.0.0 and 3.0.0 have the data of 1.0.11 too, which was built on the same day.
+- 0.3.0 was measured on sets 1 to 3 and 0.4.0 on set 4. 0.5.0 was measured on set 5 and on 156 older projects, 1.0.0 on set 6, 1.0.1 on set 7, 1.0.2 on sets 8 and 9, 1.0.3 on set 10, 1.0.4 on set 11, 1.0.5 on sets 12 and 13, 1.0.6 on set 14, 1.0.7 on set 15, 1.0.8 on set 16, 1.0.9 on set 17, 1.0.10 on set 18, 1.0.11 on set 19. 1.0.12 has the program and the data of 1.0.11, only the action is different. 2.0.0 and 3.0.0 have the data of 1.0.11 too, which was built on the same day. 3.1.0 was measured on set 20.
 
 | Set | How it was chosen | Files | As upstream | Other comments | Changed | Made by the build | Holds library code |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -28,8 +28,17 @@ State on 31 December 2026. 3.0.0 can be taught libraries. Findings in other peop
 | 17 | the next 60 by that rule | 21,584 | 526 | 1 | 26 | 1 | 10 |
 | 18 | the next 60 by that rule | 16,541 | 1,591 | 1 | 30 | 0 | 6 |
 | 19 | the next 60 by that rule | 28,910 | 1,162 | 2 | 151 | 4 | 24 |
+| 20 | the next 60 by that rule | 27,171 | 1,710 | 15 | 46 | 0 | SET20 |
 
-Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105, set 10 with 109, set 11 with 115, set 12 with 132, set 13 with 139, set 14 with 150, set 15 with 153, sets 16 to 19 with 155. Set 15 also has eight files that are too old to compare, set 17 has one. `tools/verify.py` finds nothing wrong in sets 5 to 13, 16 to 19 and in the 156 older projects.
+Sets 1 to 3 were counted with 63 libraries, set 4 with 98, sets 5 to 7 with 102, sets 8 and 9 with 105, set 10 with 109, set 11 with 115, set 12 with 132, set 13 with 139, set 14 with 150, set 15 with 153, sets 16 to 20 with 155. Set 15 also has eight files that are too old to compare, set 17 has one. `tools/verify.py` finds nothing wrong in sets 5 to 13, 16 to 20 and in the 156 older projects.
+
+What was wrong before 3.1.0:
+
+- The program was read once from beginning to end. CHANGELOG.md has what came out of it. Every fix in the program has a test that failed before.
+- None of the 46 changed files in set 20 is a false alarm, and 3.0.0 and 3.1.0 say the same about all 60 projects, but for `--all`: four files with SHA-1 code "held code" of SQLite3 Multiple Ciphers, whose shell has that code from elsewhere.
+- Files with a carriage return only are cut into statements in another way now. `kMagic` stays as it is, because a release with such files is hardly ever learned. If one was, learn it again.
+- 60,000 damaged data files and 150,000 random merges ran under GCC's address and undefined-behaviour checks without a fault.
+- HARM
 
 How 3.0.0 was tried. `--learn` is in `src/learn.cpp`:
 
@@ -229,13 +238,13 @@ Still left out: FatFs (its site refused downloads here), the Khronos headers (ge
 
 ## Next
 
-1. Measure on the next 60 projects of `tools/pick.py` (set 20), look at every changed and partial file, fix false alarms with a test first.
+There is no more work planned. If somebody goes on:
+
+1. Measure on the next 60 projects of `tools/pick.py` (set 21), look at every changed and partial file, fix false alarms with a test first.
 2. Look for libraries that have got new source files since their recipe was written, as LodePNG has. `tools/trees.py` shows them only if they look like another file of the library.
 3. Rebuild the data before each release, so that new versions of the libraries are in it. `rscopied-build` never updates what is in the cache, so start with an empty cache folder. That takes 21 minutes with two cores.
 4. Look for more forks and overlays. `tools/copies.py` shows them as edits that many projects share. For a project that might be one, run what `tools/overlay.py` does and look up the hashes of random copies among its changed files. Not looked at yet: what else package managers such as PlatformIO and Arduino hand out with edits, as with Unity 2.5.2.
 5. Run `tools/overlay.py` for all overlays before a release. Their lists do not grow by themselves. The program it runs must not know the overlays, so build the data without the last section of `data/libraries.txt` for it. The 29 of 1.0.7 took about 30 minutes, the clones included, since blobs are fetched in one go. The lists for Node and LLVM were made by hand.
-
-Dates: the last day is 7 January 2027. If a version is not ready by then, write down where it stopped. No test gets easier for the date.
 
 ## Plan for 2.0.0 and 3.0.0
 
@@ -266,6 +275,8 @@ A new first number needs something big that people notice when they use the prog
 - FreeType 1 is another library than FreeType 2, but a few of its headers are called changed copies of early FreeType 2.
 
 - A library learned with `--learn` has only the releases it was given. There is no history between them, no `borrowed` code and no dates.
+- Learned releases that are called by their day: a newer copy is called changed, because only plain numbers count as newer.
+- An edited file with a carriage return only at the end of its lines is not merged.
 - A merge knows lines, not C. If upstream renames a function, an edit that calls it by the old name goes over without a conflict.
 - In a file that is not code, nothing tells whether it comes from another release than the rest. Its differences are taken for edits, and all of them are listed.
 - Files that upstream puts together for a release, such as miniz's, are not in a checkout of its repository. With one as the old folder rsCopied stops.

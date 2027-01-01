@@ -45,6 +45,7 @@ bool same_code(std::string_view a, std::string_view b) { return split_units(a).c
 void test_units() {
     check(same_code("int f(int a){return a;}", "int f ( int a )\n{\n\treturn a;\n}\n"), "layout is ignored");
     check(same_code("int a; // one\nint b;", "int a;\r\n/* two\n lines */ int b;\r\n"), "comments and line ends are ignored");
+    check(same_code("#define A 1\r// one\rint b;\r", "#define A 1\n// one\nint b;\n"), "line ends of old Macs");
     check(same_code("\xef\xbb\xbfint a;", "int a;"), "byte order mark is ignored");
     check(!same_code("int a;", "inta;"), "words stay apart");
     check(!same_code("a = b - -c;", "a = b --c;"), "operators stay apart");
@@ -1134,6 +1135,10 @@ void test_carry() {
         r = run(q(program) + " --data " + q(work / "tiny.dat") + " --old " + q(v11) + " --new " + q(v12) + " --out " + q(to) + " " + q(app));
         check(r.code == 2 && state_of(at) == before, "not into " + to.string() + ": " + r.out);
     }
+    for (const char* some : {"--old", "--new", "--out", "--also", "--learn", "--data"}) {
+        r = run(q(program) + " " + q(app) + " " + some);
+        check(r.code == 2 && r.has(std::string(some) + " needs"), "an option without its value: " + r.out);
+    }
     for (const char* some : {"--old x", "--new x", "--out x", "--old x --new y", "--old x --new y --out z --json", "--old x --new y --out z --accept"})
         check(scan(app, some).code == 2, some);
     check(state_of(at) == before, "options that do not fit write nothing");
@@ -1204,6 +1209,31 @@ void test_carry() {
     write(lib / "logo.bin", "logo" + zero + "1!");
     r = carry(v11, v12, app);
     check(r.code == 1 && r.has("logo.bin") && !fs::exists(out / "lib/tiny/logo.bin"), "an edited file that is no text: " + r.out);
+
+    // In a Makefile a tab and eight blanks are two things, whatever its name ends in.
+    for (const char* name : {"Makefile.in", "makefile.inc"}) {
+        reset();
+        const std::string make = "all:\n\tcc core.c\n\nclean:\n\trm core.o\n\n# the end\n", mine = "all:\n\tcc core.c\n\nclean:\n        rm core.o\n\n# the end\n";
+        write(v11 / name, make);
+        write(v12 / name, "# tiny\n" + make);
+        write(lib / name, mine);
+        r = carry(v11, v12, app);
+        check(r.code == 0 && read(out / "lib/tiny" / name) == "# tiny\n" + mine && r.has("1 edit carried over"), "blanks in a Makefile: " + r.out);
+        fs::remove(v11 / name);
+        fs::remove(v12 / name);
+    }
+
+    // Line ends of old Macs: untouched files are fine, edited ones cannot be merged by lines.
+    reset();
+    for (const char* f : {"core.c", "extra.c"}) {
+        std::string s = read(lib / f);
+        std::replace(s.begin(), s.end(), '\n', '\r');
+        write(lib / f, s);
+    }
+    edit(lib / "core.c", "value * 344", "value * 345");
+    r = carry(v11, v12, app);
+    check(r.code == 1 && r.has("core.c: not written") && !fs::exists(out / "lib/tiny/core.c") && read(out / "lib/tiny/extra.c") == read(v12 / "extra.c"),
+          "line ends of old Macs: " + r.out);
     fs::remove(v11 / "logo.bin");
     fs::remove(v12 / "logo.bin");
 }
@@ -1320,6 +1350,48 @@ void test_learn() {
         check(learn("kit", at / "linked.dat", all).has("4 files in"), "links in a release");
         fs::remove(at / "kit-1.2/leak.c");
     }
+
+    // A release candidate comes before its release.
+    auto stamp = [&](const std::string& folder, const std::string& v, const std::string& n) {
+        std::string g = gear;
+        replace(g, "size * 344", "size * " + n);
+        write(at / folder / "kit.h", header(v));
+        write(at / folder / "gear.c", g);
+        return q(at / folder) + " ";
+    };
+    r = learn("kit", at / "rc.dat", stamp("rc/kit-2.0", "2.0", "500") + stamp("rc/kit-2.0-rc1", "2.0-rc1", "501") + stamp("rc/kit-2.0-beta2", "2.0-beta2", "502") + stamp("rc/kit-1.9", "1.9", "503"));
+    check(r.code == 0 && r.has("4 releases, 1.9 to 2.0\n"), "release candidates: " + r.out);
+    r = scan(at / "rc/kit-2.0-rc1", "--also " + q(at / "rc.dat"));
+    check(r.has("1 later release, latest 2.0\n"), "a release after its candidate: " + r.out);
+    fs::remove(at / "rc.dat");
+    learn("kit", at / "rc.dat", q(at / "rc/kit-2.0-rc1"));
+    r = scan(app, "--list --also " + q(at / "rc.dat"));
+    check(r.has("kit, up to 2.0-rc1\n"), "a library with nothing but a candidate: " + r.out);
+
+    // Dates as versions.
+    r = learn("kit", at / "day.dat", stamp("day/kit-2024-06-01", "2024-06-01", "500") + stamp("day/kit-2024-01-05", "2024-01-05", "501"));
+    r = scan(at / "day/kit-2024-01-05", "--also " + q(at / "day.dat"));
+    check(r.has("1 later release, latest 2024-06-01\n"), "releases called by their day: " + r.out);
+    r = scan(app, "--list --also " + q(at / "day.dat"));
+    check(r.has("kit, up to 2024-06-01\n"), "the last of them: " + r.out);
+
+    // kit_1_83_0 states 1.83.0.
+    r = learn("kit", at / "under.dat", stamp("under/kit_1_83_0", "1.83.0", "500"));
+    check(r.code == 0 && r.has("states its version in kit.h: KIT_VERSION"), "underscores in the name of a folder: " + r.out);
+
+    // A link has no blanks in it.
+    learn("kit", at / "blank.dat", stamp("kit 3.1", "3.1", "500"));
+    Data web = read_data(read(at / "blank.dat"));
+    web.libraries.at(0).browse = "https://example.com/{tag}/{path}";
+    write(at / "web.dat", write_data(web));
+    stamp("web", "3.1", "555");
+    r = scan(at / "web", "--also " + q(at / "web.dat"));
+    check(r.code == 1 && r.has("upstream: https://example.com/kit%203.1/gear.c\n"), "a link with blanks: " + r.out);
+    web.libraries.at(0).files.at(0).versions.clear();
+    web.libraries.at(0).files.at(0).runs.clear();
+    write(at / "web.dat", write_data(web));
+    r = scan(at / "web", "--also " + q(at / "web.dat"));
+    check(r.code == 2 && r.has("damaged"), "a file without versions in the data: " + r.out);
 
     // The version in the name of a folder, and in three macros.
     write(at / "v2/lib3d2-4.5.6-src/three.h", "#define THREE_VERSION_MAJOR 4\n#define THREE_VERSION_MINOR 5\n#define THREE_VERSION_PATCH 6\n" + code("three", 6));
@@ -1453,6 +1525,22 @@ void test_hostile() {
     check(r.code == 1 && r.has("12 changed files"), "big files do not fill the memory: " + r.out);
     fs::remove_all(project("big"));
 #endif
+
+    // The same file with the line ends of old Macs, and a list that Notepad has saved.
+    write(project("unix") / "core.c", edited);
+    std::string mac = edited;
+    std::replace(mac.begin(), mac.end(), '\n', '\r');
+    write(project("mac") / "core.c", mac);
+    r = scan(project("unix"));
+    check(r.code == 1 && scan(project("mac")).out == r.out, "line ends of old Macs: " + scan(project("mac")).out);
+    scan(project("unix"), "--accept");
+    const fs::path saved = project("unix") / "rscopied.accept";
+    write(saved, "\xef\xbb\xbf" + read(saved).substr(read(saved).rfind('\n', read(saved).size() - 2) + 1));
+    r = scan(project("unix"));
+    check(r.code == 0 && r.has("1 more accepted"), "a list with a byte order mark: " + r.out);
+
+    r = run(q(builder) + " --recipes " + q(work / "recipes/libraries.txt") + " --cache " + q(work / "cache") + " --out " + q(work / "none.dat") + " --only tinny");
+    check(r.code == 2 && r.has("tinny") && !fs::exists(work / "none.dat"), "building a library that is not there: " + r.out);
 
     r = run(q(program) + " --data " + q(work) + " " + q(project("edit")));
     check(r.code == 2 && (r.has("cannot read") || r.has("no library data")), "a folder as data: " + r.out);

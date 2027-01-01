@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "units.hpp"
 
+#include <algorithm>
 #include <stdexcept>
 
 namespace rsc {
@@ -333,6 +334,15 @@ std::uint64_t hash_bytes(std::string_view s) {
     return mix(h);
 }
 
-Source split_units(std::string_view text) { return Splitter(text).run(); }
+Source split_units(std::string_view text) {
+    if (!old_mac(text)) return Splitter(text).run();
+    std::string lines(text);
+    std::replace(lines.begin(), lines.end(), '\r', '\n');
+    return Splitter(lines).run();
+}
+
+bool old_mac(std::string_view text) {
+    return text.find('\n') == std::string_view::npos && text.find('\r') != std::string_view::npos;
+}
 
 } // namespace rsc

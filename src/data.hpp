@@ -102,6 +102,10 @@ Data read_data(std::string bytes);    // throws std::runtime_error if damaged
 // "1.9" before "1.10".
 bool natural_less(std::string_view a, std::string_view b);
 
+// Whether a version is a release candidate, a beta or the like. base gets what it is
+// one of: 1.2 for 1.2-rc1. Otherwise base is the version.
+bool is_candidate(std::string_view label, std::string* base = nullptr);
+
 std::string format_day(std::int32_t day);
 std::int32_t parse_day(std::string_view iso);
 

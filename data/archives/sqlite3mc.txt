@@ -1,3 +1,4 @@
+- 2024-10-22 https://raw.githubusercontent.com/utelle/SQLite3MultipleCiphers/v1.9.0/src/sha1.c
 1.0.0 2020-08-15 https://raw.githubusercontent.com/utelle/SQLite3MultipleCiphers/v1.0.0/src/csv.c
 1.0.0 2020-08-15 https://raw.githubusercontent.com/utelle/SQLite3MultipleCiphers/v1.0.0/src/rekeyvacuum.c
 1.0.0 2020-08-15 https://raw.githubusercontent.com/utelle/SQLite3MultipleCiphers/v1.0.0/src/shathree.c

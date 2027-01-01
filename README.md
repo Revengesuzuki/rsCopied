@@ -25,8 +25,8 @@ Update that folder without knowing about line 191 and the patch is gone. rsCopie
 Each [release](https://github.com/Revengesuzuki/rsCopied/releases) has a package for macOS, x64 Linux and x64 Windows. It holds the program and the library data, so there is nothing to install:
 
 ```sh
-tar xzf rscopied-3.0.0-linux-x64.tar.gz
-rscopied-3.0.0/rscopied path/to/your/project
+tar xzf rscopied-3.1.0-linux-x64.tar.gz
+rscopied-3.1.0/rscopied path/to/your/project
 ```
 
 On Windows, unpack the zip file and run `rscopied.exe` the same way. The program reads the C and C++ files in the folder, changes none of them and does not use the network.
@@ -80,9 +80,9 @@ A merge without a conflict can still be wrong. Build it and run your tests.
 
 The result goes to a new folder and nowhere else. Copy it over your project when you are happy with it, then build and run your tests.
 
-Each edited file is merged by lines from three sides: the old release, your copy and the new release. If upstream changed the same lines, both versions are in the file between the marks that Git uses, and the exit code is 1. zlib 1.4 has such a conflict with the edit above. An edit that upstream has made too is named and not made twice. In C and C++ files a formatter's work is no edit, as long as it only moved blanks and line ends; the result looks like upstream's file then.
+Each edited file is merged by lines from three sides: the old release, your copy and the new release. If upstream changed the same lines, both versions are in the file between the marks that Git uses, and the exit code is 1. zlib 1.4 has such a conflict with the edit above. An edit that upstream has made too is named and not made twice. In C and C++ files, but not in Makefiles, a formatter's work is no edit, as long as it only moved blanks and line ends; the result looks like upstream's file then.
 
-rsCopied checks first that the old folder is the release your copy comes from, and stops if it is not. A file that comes from another release than the rest is left to you, because the merge could undo a fix in it. So are edited files that the new release does not have any more and files that are no text. All of them are listed, together with files that upstream moved or added and files that only you have.
+rsCopied checks first that the old folder is the release your copy comes from, and stops if it is not. A file that comes from another release than the rest is left to you, because the merge could undo a fix in it. So are edited files that the new release does not have any more, files that are no text and edited files with the line ends of old Macs (a carriage return only). All of them are listed, together with files that upstream moved or added and files that only you have.
 
 If the folder holds more than one copy of the library, give the folder of one of them. If rsCopied is stopped in the middle, `merged.part` is left over and can be deleted.
 
@@ -92,7 +92,7 @@ If the folder holds more than one copy of the library, give the folder of one of
 
 ```yaml
 - uses: actions/checkout@v6
-- uses: Revengesuzuki/rsCopied@v3.0.0
+- uses: Revengesuzuki/rsCopied@v3.1.0
   with:
     path: .
 ```
@@ -188,7 +188,8 @@ Known: 121 libraries and the edited copies in 34 projects, data from 2026-12-31,
 `--also` works with everything else: `--json`, `--accept`, `--list`, and `--old` and `--new` to [take the edits along](#take-your-edits-to-a-later-release). You can give it more than once. The data file holds hashes, names of files and folders, macro names and version numbers, but no source text. The releases are only read.
 
 - Only the releases you give it are known. A copy of something between two of them is called changed.
-- If a macro such as `KIT_VERSION` states the version, rsCopied finds it and can tell that a copy is older or newer than your releases.
+- If a macro such as `KIT_VERSION` states the version, rsCopied finds it and can tell that a copy is older or newer than your releases. With days as versions, such as 2026-01-31, it cannot tell that a copy is newer.
+- 1.2-rc1, 1.2-beta and the like come before 1.2.
 - What a release holds unchanged from one of the libraries below is left out. If your library took code from anywhere else, a copy of that code is taken for your library.
 - Keep the releases. A later rsCopied may need the data file made again, and says so then.
 - A data file from somebody else is only as good as the person who made it. A damaged one is refused.

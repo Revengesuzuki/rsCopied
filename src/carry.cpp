@@ -216,6 +216,15 @@ std::vector<std::string> line_starts(std::string_view text, const std::vector<Me
     return out;
 }
 
+// Whether blanks at the start of a line mean nothing. rscopied looks at every .in and
+// .inc file, and Makefiles may be called that.
+bool free_layout(const std::string& path) {
+    std::string name = base_name(path);
+    if (name.compare(0, 8, "Makefile") == 0 || name.compare(0, 8, "makefile") == 0 || name.compare(0, 11, "GNUmakefile") == 0) return false;
+    if (name.size() > 3 && name.compare(name.size() - 3, 3, ".in") == 0) name.resize(name.size() - 3);
+    return is_code(name) && fs::path(name).extension() != ".in";
+}
+
 bool is_text(std::string_view s) { return s.find('\0') == std::string_view::npos; }
 
 // The folder for the result. It gets its name when all is written, so half a result
@@ -473,6 +482,10 @@ int carry_over(std::ostream& o, const Matcher& matcher, const Carry& what) {
             refuse(path, "because it is no text and has edits");
             continue;
         }
+        if (!untouched && old_mac(*my_text)) {
+            refuse(path, "because its lines end as on old Macs, with a carriage return only, and it has edits");
+            continue;
+        }
         std::string result = path;
         if (base_name(path) == base_name(from_path)) result = folder_of(path) + base_name(to_path);
         targets.insert(to_path);
@@ -488,7 +501,7 @@ int carry_over(std::ostream& o, const Matcher& matcher, const Carry& what) {
             ++plain;
             continue;
         }
-        const Merged r = merge_lines(*old_text, *my_text, *new_text, "yours", new_name, is_code(at));
+        const Merged r = merge_lines(*old_text, *my_text, *new_text, "yours", new_name, free_layout(path));
         output.write(result, r.text, at);
         layout += r.layout;
         if (r.parts.empty()) {

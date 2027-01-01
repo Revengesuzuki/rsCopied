@@ -33,4 +33,7 @@ inline constexpr int kUnitBits = kUnitBytes * 8;
 std::uint64_t hash_bytes(std::string_view s);
 Source split_units(std::string_view text);
 
+// Whether all lines end with a carriage return only, as they did before Mac OS X.
+bool old_mac(std::string_view text);
+
 } // namespace rsc
